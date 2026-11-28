@@ -197,13 +197,13 @@ Styled formatting runs at runtime, including with compiled format strings;
 it cannot be constant-evaluated because it accesses mutable static storage.
 Raw SGR embedded in strings and external terminal styling are not tracked.
 
-The [output functions](print.md) emit escape sequences even when output is
-redirected to a file. The [formatting functions](format.md) store those
-sequences in their result. For format string syntax, see the
+The [output functions](print.md) emit escape sequences only when output is
+directed to a terminal (typically `stdout` or `stderr).
+The [formatting functions](format.md) store those sequences in their result.
+For format string syntax, see the
 [C++23 format specifiers](https://timsong-cpp.github.io/cppwp/n4950/format.string.std).
 
 [SGR]: https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters
-
 
 ## Standard formatting
 
