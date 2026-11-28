@@ -30,7 +30,17 @@
 
 namespace tjg::color::detail {
 
-[[nodiscard]] auto get_style_state() -> text_style&;
+[[nodiscard]] auto get_style_state() noexcept -> text_style&;
+[[nodiscard]] auto get_sgr_enable()  noexcept -> bool&;
+[[nodiscard]] auto get_force_tty()   noexcept -> bool&;
+
+[[nodiscard]] inline bool sgr_enabled() noexcept { return get_sgr_enable(); }
+
+inline
+void enable_sgr(bool enable = true) noexcept { get_sgr_enable() = enable; }
+
+inline
+void force_tty(bool force = true) noexcept { get_force_tty() = force; }
 
 class style_scope {
   text_style& _state;
@@ -69,10 +79,6 @@ auto write_debug_value(OutputIt out, const text_style& value) -> OutputIt {
   }
   return out;
 } // write_debug_value text_style
-
-auto get_sgr_enable() -> bool&;
-
-[[nodiscard]] inline bool sgr_enabled() noexcept { return get_sgr_enable(); }
 
 class sgr_enable_scope {
   bool& _enable;

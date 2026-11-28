@@ -7,12 +7,12 @@ namespace tjg::color {
 
 namespace detail {
 
-[[nodiscard]] auto get_style_state() -> text_style& {
+[[nodiscard]] auto get_style_state() noexcept -> text_style& {
   static text_style _state{};
   return _state;
 }
 
-[[nodiscard]] auto get_sgr_enable() -> bool& {
+[[nodiscard]] auto get_sgr_enable() noexcept -> bool& {
   static bool _state = true;
   return _state;
 }

@@ -11,9 +11,17 @@
 
 namespace tjg::color::detail {
 
+[[nodiscard]] auto get_force_tty() noexcept -> bool& {
+  static bool force_tty_flag = false;
+  return force_tty_flag;
+}
+
 [[nodiscard]] auto is_tty(FILE* fp) noexcept -> bool {
   if (!fp)
     return false;
+
+  if (get_force_tty())
+    return true;
 
 #if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__MSYS__)
   // The Windows CRT also recognizes character devices other than terminals.
