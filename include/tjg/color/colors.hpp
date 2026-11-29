@@ -53,8 +53,9 @@ inline constexpr no_color_t no_color{};
  */
 enum class term_color : std::int8_t {
   black, red, green, yellow, blue, magenta, cyan, white,
-  gray,         bright_red    , bright_green, bright_yellow,
-  bright_blue , bright_magenta, bright_cyan , bright_white
+  bright_black, bright_red    , bright_green, bright_yellow,
+  bright_blue , bright_magenta, bright_cyan , bright_white,
+  gray = bright_black
 }; // term_color
 
 [[nodiscard]] inline constexpr
