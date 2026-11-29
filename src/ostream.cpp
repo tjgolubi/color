@@ -10,6 +10,8 @@ namespace detail {
 
 // Assumes the standard streams use their usual buffers.
 [[nodiscard]] auto is_tty(std::ostream& os) noexcept -> bool {
+  if (get_force_tty())
+    return true;
   if (&os == &std::cout)
     return is_tty(stdout);
   if (&os == &std::cerr || &os == &std::clog)
@@ -19,6 +21,8 @@ namespace detail {
 
 // Assumes the standard streams use their usual buffers.
 [[nodiscard]] auto is_tty(std::wostream& os) noexcept -> bool {
+  if (get_force_tty())
+    return true;
   if (&os == &std::wcout)
     return is_tty(stdout);
   if (&os == &std::wcerr || &os == &std::wclog)
