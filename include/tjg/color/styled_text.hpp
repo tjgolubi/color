@@ -48,7 +48,9 @@ private:
   text_style _style{};
   leaf       _text{};
   branch     _children{}; // A node is a leaf when this is empty.
+  mutable leaf _flat_text{};
 
+  auto cached_text(leaf candidate = {}) const -> leaf;
   void append_plain_text(string_type& result) const;
 
  public:
@@ -64,13 +66,18 @@ private:
   basic_styled_text(const Char* text, const text_style& style = {})
     : basic_styled_text{string_type{text}, style} {}
 
-  basic_styled_text(const basic_styled_text&) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
-    = default;
+  basic_styled_text(const basic_styled_text& other) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+    : _style{other._style}
+    , _text{other._text}
+    , _children{other._children}
+    , _flat_text{_children.empty() ? leaf{} : other.cached_text()}
+    {}
 
   basic_styled_text(basic_styled_text&& other) noexcept
     : _style{std::exchange(other._style, text_style{})}
     , _text{std::move(other._text)}
     , _children{std::move(other._children)}
+    , _flat_text{std::move(other._flat_text)}
   {
     other._children.clear();
   }
@@ -88,6 +95,7 @@ private:
     _style    = std::exchange(other._style, text_style{});
     _text     = std::move(other._text);
     _children = std::move(other._children);
+    _flat_text = std::move(other._flat_text);
     return *this;
   }
 
@@ -121,6 +129,14 @@ private:
 
   // Empty leaves are concatenation identities.
   auto empty() const noexcept -> bool { return _children.empty() && !_text; }
+
+  /**
+   * Returns a view of the leaf text in order. A branch builds a contiguous
+   * buffer on first access and may allocate. Embedded nulls and escapes are
+   * preserved. The view is valid until the value is destroyed, moved from,
+   * assigned to, or its text changes. Style changes preserve the view.
+   */
+  [[nodiscard]] auto text_view() const -> view_type;
 
   /**
    * Returns an independent string containing all leaf text in order, without
