@@ -5,14 +5,14 @@
 
 namespace tjg::color {
 
-template<CharType Char>
+template<StyledChar Char>
 void basic_styled_text<Char>::append_plain_text(string_type& result) const {
   if (_text) result.append(*_text);
   for (const auto& child : _children)
     child.append_plain_text(result);
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::overlay(const text_style& overrides) noexcept
   -> basic_styled_text&
 {
@@ -23,14 +23,14 @@ auto basic_styled_text<Char>::overlay(const text_style& overrides) noexcept
   return *this;
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::plain_text() const -> string_type {
   auto result = string_type{};
   append_plain_text(result);
   return result;
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::operator+=(basic_styled_text rhs)
   -> basic_styled_text&
 {
@@ -49,33 +49,15 @@ auto basic_styled_text<Char>::operator+=(basic_styled_text rhs)
   return *this;
 }
 
-template void basic_styled_text<char>::append_plain_text(std::string&) const;
-
-template
-auto basic_styled_text<char>::overlay(const text_style&) noexcept
-  -> styled_text&;
-
-template auto basic_styled_text<char>::plain_text() const -> std::string;
-
-template auto basic_styled_text<char>::operator+=(styled_text) -> styled_text&;
-
-template
-void basic_styled_text<wchar_t>::append_plain_text(std::wstring&) const;
-
-template
-auto basic_styled_text<wchar_t>::overlay(const text_style&) noexcept
-  -> wstyled_text&;
-
-template auto basic_styled_text<wchar_t>::plain_text() const -> std::wstring;
-
-template
-auto basic_styled_text<wchar_t>::operator+=(wstyled_text) -> wstyled_text&;
+template class basic_styled_text<char>;
+template class basic_styled_text<wchar_t>;
+template class basic_styled_text<char8_t>;
 
 namespace detail {
 
 struct styled_text_ansi_stripper {
 
-  template<CharType Char>
+  template<StyledChar Char>
   static void strip(basic_styled_text<Char>& text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   {
     if (!text._children.empty()) {
@@ -100,6 +82,9 @@ void strip_styled_ansi(styled_text& text)
 { styled_text_ansi_stripper::strip(text); }
 
 void strip_styled_ansi(wstyled_text& text)
+{ styled_text_ansi_stripper::strip(text); }
+
+void strip_styled_ansi(u8styled_text& text)
 { styled_text_ansi_stripper::strip(text); }
 
 } // detail

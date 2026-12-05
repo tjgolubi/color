@@ -28,6 +28,7 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/TaggedColors.inc"
 
 add_library(tjg STATIC
   src/format.cpp
+  src/grapheme.cpp
   src/is_tty.cpp
   src/ostream.cpp
   src/parse_styled_text.cpp
@@ -35,6 +36,8 @@ add_library(tjg STATIC
   src/styled_text_value.cpp
   src/tagged.cpp
   src/unicode.cpp
+  src/unicode_ostream.cpp
+  src/unicode_word_wrap.cpp
   src/word_wrap.cpp)
 add_library(tjg::tjg ALIAS tjg)
 set_target_properties(tjg PROPERTIES OUTPUT_NAME color)

@@ -232,15 +232,19 @@ and grouping rules apply.
 
 ### Measuring text width
 
-The formatter estimates display width for narrow text from UTF-8 code points
-using tables generated from Unicode 18.0.0. For example, `Café` occupies four
-columns and `界` occupies two. Each malformed UTF-8 byte counts as one column.
-Wide text uses code-unit counts. With 16-bit `wchar_t`, truncation keeps
-surrogate pairs together within a text span.
+`styled_text` uses single-byte text, with one column per byte. To measure UTF-8
+by grapheme, use `u8styled_text` with a `u8` literal or a `std::u8string`.
+It formats into a narrow output stream or format string. `wstyled_text`
+uses the same grapheme rules for wide text.
 
-Each concatenated text span is measured independently, so keep each encoded
-character within a single span. Generated SGR sequences take no columns. Raw
-escape sequences stored in text spans are measured as text.
+Grapheme boundaries use Unicode 18.0.0. The terminal width estimate generally
+uses the first code point of each grapheme, so `Café` occupies four columns,
+`界` two, and `π̂` one. Malformed Unicode code units count as one column each.
+Every grapheme must be wholly contained in a single styled leaf.
+
+Generated SGR sequences take no columns. Leaf text should contain only the
+text to render. The separate `display_symbols<Char, true>` view skips
+complete SGR sequences between symbols when measuring raw text.
 
 ### Wrapping text into lines
 
@@ -285,11 +289,10 @@ blank lines are removed. Empty or whitespace-only input returns no lines.
 Raw ANSI sequences are stripped independently from each text span; remaining
 non-whitespace C0/C1 controls are discarded.
 
-Both `styled_text` and `wstyled_text` use the narrow formatter's estimated
-one/two-column Unicode width model for wrapping. Wide wrapping decodes UTF-16
-or UTF-32 according to `wchar_t` size. Keep each encoded character within one
-text span. Malformed code units are preserved and each counts as one column.
-Combining marks and emoji sequences do not receive grapheme-cluster handling.
+The Unicode line-breaking behavior applies to `u8styled_text` and `wstyled_text`.
+Their lines break between graphemes. `styled_text` uses byte boundaries and
+ASCII whitespace, punctuation, and controls. High bytes are ordinary text in
+that mode.
 See the [`word_wrap` reference](ref/color/styled_text/word_wrap.md) for the
 complete rules, including blank lines and invalid widths.
 

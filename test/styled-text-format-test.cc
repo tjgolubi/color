@@ -467,7 +467,7 @@ TEST(styled_text_format_test, stream_insertion_wide_and_utf8) {
   EXPECT_EQ(wide.str(), L"abcd\u2603");
   EXPECT_EQ(wide.width(), 0);
   EXPECT_EQ(wide.fill(), L'\u2603');
-  const auto tree = tjg::color::bold(tjg::color::styled_text{"\xe6\x9d\xb1\xe4\xba\xac"} + "abc");
+  const auto tree = tjg::color::bold(tjg::color::u8styled_text{u8"東京"} + u8"abc");
   std::ostringstream utf8;
   utf8 << std::left << std::setprecision(3) << std::setw(9) << tree;
   EXPECT_EQ(utf8.str(), "\xe6\x9d\xb1\xe4\xba\xac" "abc  ");
@@ -598,34 +598,33 @@ TEST(styled_text_format_test, string_specifications) {
 
 TEST(styled_text_format_test, unicode_precision) {
   struct unicode_case {
-    std::string text;
+    std::u8string text;
     int precision;
     std::string prefix;
     std::size_t width;
   };
-  // Explicit code-point expectations retain our width contract independently
-  // of the standard library's grapheme-aware string formatter.
   const unicode_case cases[] = {
-      {"caf\xc3\xa9", 3, "caf", 3},
-      {"caf\xc3\xa9", 4, "caf\xc3\xa9", 4},
-      {"\xe7\x95\x8c!", 1, "", 0},
-      {"\xe7\x95\x8c!", 2, "\xe7\x95\x8c", 2},
-      {"\xe7\x95\x8c!", 3, "\xe7\x95\x8c!", 3},
-      {"\xf0\x9f\x98\x80!", 1, "", 0},
-      {"\xf0\x9f\x98\x80!", 2, "\xf0\x9f\x98\x80", 2},
-      {"e\xcc\x81", 1, "e", 1},
-      {"e\xcc\x81", 2, "e\xcc\x81", 2},
-      {"\xff!", 1, "\xff", 1},
-      {std::string{"a\0b", 3}, 2, std::string{"a\0", 2}, 2}};
+      {u8"caf\xc3\xa9", 3, "caf", 3},
+      {u8"caf\xc3\xa9", 4, "caf\xc3\xa9", 4},
+      {u8"\xe7\x95\x8c!", 1, "", 0},
+      {u8"\xe7\x95\x8c!", 2, "\xe7\x95\x8c", 2},
+      {u8"\xe7\x95\x8c!", 3, "\xe7\x95\x8c!", 3},
+      {u8"\xf0\x9f\x98\x80!", 1, "", 0},
+      {u8"\xf0\x9f\x98\x80!", 2, "\xf0\x9f\x98\x80", 2},
+      {u8"e\xcc\x81", 1, "e\xcc\x81", 1},
+      {u8"e\xcc\x81!", 2, "e\xcc\x81!", 2},
+      {u8"\xff!", 1, "\xff", 1},
+      {std::u8string{u8"a\0b", 3}, 2, std::string{"a\0b", 3}, 2}};
   for (const auto& sample : cases) {
-    const auto tree = tjg::color::styled_text{"x"} + tjg::color::styled_text{sample.text} + "later";
+    const auto tree = tjg::color::u8styled_text{u8"x"}
+                    + tjg::color::u8styled_text{sample.text} + u8"later";
     const auto padding = std::size_t{14} - 1 - sample.width;
     const auto expected = std::string(padding / 2, '*') + "x" + sample.prefix +
                           std::string(padding - padding / 2, '*');
     EXPECT_EQ(std::format("{:*^14.{}}", tree, sample.precision + 1), expected);
   }
-  // A wide code point that cannot fit stops the traversal, including later leaves.
-  const auto tree = tjg::color::styled_text{"a"} + "\xe7\x95\x8c" + "b";
+  // A wide grapheme that cannot fit stops the traversal, including later leaves.
+  const auto tree = tjg::color::u8styled_text{u8"a"} + u8"界" + u8"b";
   EXPECT_EQ(std::format("{:.2}", tree), "a");
   EXPECT_EQ(std::format("{:\xc2\xb7^5.1}", tree),
             std::format("{:\xc2\xb7^5.1}", "a"));
@@ -633,6 +632,34 @@ TEST(styled_text_format_test, unicode_precision) {
   EXPECT_THROW((void)runtime_format("{:>{}}", tree, -1), std::format_error);
   EXPECT_THROW((void)runtime_format("{:.{}}", tree, -1), std::format_error);
 #endif
+}
+
+TEST(styled_text_format_test, byte_precision) {
+  const auto text = tjg::color::styled_text{"\xcf\x80\xcc\x82"};
+  EXPECT_EQ(std::format("{:>5}", text), " \xcf\x80\xcc\x82");
+  EXPECT_EQ(std::format("{:.1}", text), "\xcf");
+}
+
+TEST(styled_text_format_test, display_symbol_iteration) {
+  using namespace tjg::color;
+  constexpr auto bytes = std::string_view{"a\x1b[31mb\x1b[m"};
+  constexpr auto visible = display_symbols<char, true>{bytes};
+  static_assert(std::ranges::forward_range<decltype(visible)>);
+  static_assert(!std::ranges::bidirectional_range<decltype(visible)>);
+  static_assert(display_width(visible.begin(), visible.end()) == 2);
+  static_assert(display_width(bytes.data(), bytes.data() + bytes.size()) == bytes.size());
+
+  const auto utf8 = display_symbols{std::u8string_view{u8"π̂👩‍💻"}};
+  const auto utf16 = display_symbols{std::u16string_view{u"π̂👩‍💻"}};
+  const auto utf32 = display_symbols{std::u32string_view{U"π̂👩‍💻"}};
+  EXPECT_EQ(utf8.front().text, u8"π̂");
+  EXPECT_EQ(utf16.front().text, u"π̂");
+  EXPECT_EQ(utf32.front().text, U"π̂");
+  EXPECT_EQ(display_width(utf8.begin(), utf8.end()), 3u);
+  EXPECT_EQ(display_width(utf16.begin(), utf16.end()), 3u);
+  EXPECT_EQ(display_width(utf32.begin(), utf32.end()), 3u);
+  EXPECT_EQ(std::format("{:>4.1}", u8styled_text{u8"π̂²"}), "   π̂");
+  EXPECT_EQ(std::format("{:4}", wrapped(u8styled_text{u8"12π̂34"})), "12π̂-\n34");
 }
 
 namespace {

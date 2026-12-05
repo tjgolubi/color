@@ -11,9 +11,17 @@ constexpr auto decode(std::string_view text) noexcept -> utf8_character {
   return decode_utf8(text);
 }
 
-constexpr auto decode(std::wstring_view text) noexcept -> utf8_character {
+constexpr auto decode(std::u8string_view text) noexcept -> utf8_character {
+  return decode_utf8(text);
+}
+
+template<TextCodeUnit Char>
+  requires (sizeof(Char) >= 2)
+constexpr auto decode(std::basic_string_view<Char> text) noexcept
+  -> utf8_character
+{
   auto cp = static_cast<std::uint32_t>(text.front());
-  if constexpr (sizeof(wchar_t) == 2) {
+  if constexpr (sizeof(Char) == 2) {
     if (cp >= 0xd800 && cp <= 0xdbff && text.size() > 1) {
       const auto low = static_cast<std::uint32_t>(text[1]);
       if (low >= 0xdc00 && low <= 0xdfff)

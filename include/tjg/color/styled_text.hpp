@@ -24,13 +24,13 @@ namespace detail {
 struct styled_text_ansi_stripper;
 struct styled_text_word_wrapper;
 inline constexpr std::size_t min_wrap_width = 4;
-template<CharType Char> class styled_text_renderer;
+template<StyledChar Char> class styled_text_renderer;
 template<CharType Char> class tagged_parser;
 
 } // detail
 
 /// An owned string or sequence of styled children, with a style for this node.
-template<CharType Char>
+template<StyledChar Char>
 class basic_styled_text {
 public:
   using char_type   = Char;
@@ -43,7 +43,7 @@ private:
   friend class detail::styled_text_renderer<Char>;
   friend struct detail::styled_text_ansi_stripper;
   friend struct detail::styled_text_word_wrapper;
-  friend class detail::tagged_parser<Char>;
+  template<CharType> friend class detail::tagged_parser;
 
   text_style _style{};
   leaf       _text{};
@@ -156,6 +156,7 @@ private:
 
 using styled_text  = basic_styled_text<char>;
 using wstyled_text = basic_styled_text<wchar_t>;
+using u8styled_text = basic_styled_text<char8_t>;
 
 /**
  * Parses inline color and emphasis markup into styled text. Supports named
@@ -193,9 +194,10 @@ template<CharType Char>
  * hyphen when used. Breaks between ideographic characters need no hyphen.
  * If no preferred break fits, an oversized word can split at a no-break space
  * and consume it without adding a hyphen.
- * Falls back to splitting at a decoded character boundary with an ASCII hyphen.
- * Uses the UTF-8 formatter's one/two-column model for both character types;
- * malformed code units are preserved and count as one column each.
+ * Falls back to splitting at a symbol boundary with an ASCII hyphen.
+ * Narrow text uses byte widths and ASCII whitespace and punctuation.
+ * UTF-8 and wide text apply the Unicode rules above and keep each grapheme
+ * in one piece. Malformed Unicode code units each occupy one column.
  */
 [[nodiscard]]
 auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
@@ -206,14 +208,19 @@ auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 
 auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<wstyled_text>;
 
+/// UTF-8 overload; graphemes are wholly contained within a leaf.
+[[nodiscard]]
+auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u8styled_text>;
+
 namespace detail {
 
-template<CharType Char>
+template<StyledChar Char>
 auto to_styled_text(basic_styled_text<Char> text) -> basic_styled_text<Char>
 { return text; }
 
 template<typename S,
-          CharType Char = typename decltype(std::basic_string_view{
+          StyledChar Char = typename decltype(std::basic_string_view{
               std::declval<S&>()})::value_type>
   requires std::constructible_from<basic_styled_text<Char>, S&&>
 auto to_styled_text(S&& text) -> basic_styled_text<Char>

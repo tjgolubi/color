@@ -25,3 +25,11 @@ Ideographic (`ID`) line-break class from `LineBreak.txt`. Punctuation break
 preferences exclude opening punctuation and quotation marks. The same table
 provides the Letter, Number, and Mark categories for `tagged()` emphasis
 boundaries, including ranges expressed as `First` and `Last` records.
+
+To regenerate `src/GraphemeData.hpp`, download the following files from the
+same Unicode version into one directory, then run
+`python3 support/unicode/gen-grapheme-tables.py <directory>`.
+
+- `auxiliary/GraphemeBreakProperty.txt`
+- `emoji/emoji-data.txt`
+- `DerivedCoreProperties.txt`

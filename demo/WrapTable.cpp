@@ -22,7 +22,7 @@
 namespace {
 
 using tjg::color::rgb;
-using tjg::color::styled_text;
+using tjg::color::u8styled_text;
 using tjg::color::text_style;
 
 /// Where to place a cell's text within its column width.
@@ -34,7 +34,7 @@ enum class alignment {
 
 /// Layout and default background for one table column.
 struct column {
-  const char* heading; ///< Heading text displayed in the header row.
+  const char8_t* heading; ///< Heading text displayed in the header row.
   std::size_t width;   ///< Content width in display columns, excluding gutters.
   alignment align;     ///< Alignment of the heading and each wrapped cell line.
   rgb background;      ///< Default background for body text and padding.
@@ -64,7 +64,7 @@ class table {
 
 public:
   /// One styled text value per column, in display order.
-  using row = std::array<styled_text, N>;
+  using row = std::array<u8styled_text, N>;
 
   /**
    * Sets the layout and default colors for all columns.
@@ -130,7 +130,7 @@ public:
   void print_row(const row& cells, bool header = false) const {
     using tjg::color::print;
     using tjg::color::println;
-    auto wrapped = std::array<std::vector<styled_text>, N>{};
+    auto wrapped = std::array<std::vector<u8styled_text>, N>{};
     auto height = std::size_t{1}; // Even an entirely empty row has a line.
     for (std::size_t i = 0; i < N; ++i) {
       auto indent = (i == 0) ? 4 : 0;
@@ -138,7 +138,7 @@ public:
       height = std::max(height, wrapped[i].size());
     }
 
-    const auto blank = styled_text{};
+    const auto blank = u8styled_text{};
     for (std::size_t line = 0; line < height; ++line) {
       print("│");
       for (std::size_t i = 0; i < N; ++i) {
@@ -186,9 +186,9 @@ int main() {
   using tjg::color::println;
 
   const auto work = table<3>{{{
-    {"Work item / handoff notes", 40, alignment::left,   rgb{30, 42, 54}},
-    {"Status",                    18, alignment::center, rgb{31, 46, 39}},
-    {"Est. effort",               12, alignment::right,  rgb{49, 40, 49}},
+    {u8"Work item / handoff notes", 40, alignment::left,   rgb{30, 42, 54}},
+    {u8"Status",                    18, alignment::center, rgb{31, 46, 39}},
+    {u8"Est. effort",               12, alignment::right,  rgb{49, 40, 49}},
   }}};
 
   using em = tjg::color::emphasis;
@@ -198,40 +198,40 @@ int main() {
   work.print_header();
 
   work.print_row({
-    underline(bold("Rotate production credentials"))
-      + "\nUpdate the API workers first, then verify that scheduled exports "
-        "can still read the reporting database.",
-    "Ready\nApproved by security",
-    "3.5 h\n2 engineers",
+    underline(bold(u8"Rotate production credentials"))
+      + u8"\nUpdate the API workers first, then verify that scheduled exports "
+        u8"can still read the reporting database.",
+    u8"Ready\nApproved by security",
+    u8"3.5 h\n2 engineers",
   });
   work.print_rule("├", "┼", "┤");
 
   work.print_row({
-    underline(bold("Restore rehearsal — 東京"))
-      + "\nRecover last night's backup into an isolated instance. "
-        "Compare row counts before deleting the rehearsal environment.",
-    styled_text{"Blocked", fg(yellow).reverse()}
-      + "\nWaiting for temporary storage allocation",
-    "6.0 h\n1 engineer",
+    underline(bold(u8"Restore rehearsal — 東京"))
+      + u8"\nRecover last night's backup into an isolated instance. "
+        u8"Compare row counts before deleting the rehearsal environment.",
+    u8styled_text{u8"Blocked", fg(yellow).reverse()}
+      + u8"\nWaiting for temporary storage allocation",
+    u8"6.0 h\n1 engineer",
   });
   work.print_rule("├", "┼", "┤");
 
   work.print_row({
-    underline(bold("Café office network"))
-      + "\nReplace the " + styled_text{"lobby", fg(bright_magenta)}
-      + " access point after closing. "
-        "Keep the guest network available during the change.",
-    "Scheduled\nAfter 18:00",
-    "1.5 h",
+    underline(bold(u8"Café office network"))
+      + u8"\nReplace the " + u8styled_text{u8"lobby", fg(bright_magenta)}
+      + u8" access point after closing. "
+        u8"Keep the guest network available during the change.",
+    u8"Scheduled\nAfter 18:00",
+    u8"1.5 h",
   });
   work.print_rule("├", "┼", "┤");
 
   work.print_row({
-    underline(bold("Retire the legacy export job"))
-      + "\nFinance has confirmed the new reports. "
-        "Keep the old configuration for one billing cycle.",
-    styled_text{"Complete", fg(green)},
-    "2.0 h",
+    underline(bold(u8"Retire the legacy export job"))
+      + u8"\nFinance has confirmed the new reports. "
+        u8"Keep the old configuration for one billing cycle.",
+    u8styled_text{u8"Complete", fg(green)},
+    u8"2.0 h",
   });
   work.print_rule("└", "┴", "┘", false);
 

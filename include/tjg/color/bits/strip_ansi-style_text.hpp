@@ -16,6 +16,7 @@ namespace detail {
 
 void strip_styled_ansi(styled_text& text);
 void strip_styled_ansi(wstyled_text& text);
+void strip_styled_ansi(u8styled_text& text);
 
 } // detail
 
@@ -25,7 +26,7 @@ void strip_styled_ansi(wstyled_text& text);
  * including leaves that become empty. Sequences spanning leaves are retained.
  * Does not modify the input; unchanged leaf strings remain shared.
  */
-template<CharType Char>
+template<StyledChar Char>
 [[nodiscard]]
 auto strip_ansi(basic_styled_text<Char> input) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> basic_styled_text<Char>

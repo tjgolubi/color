@@ -22,15 +22,15 @@ template<typename Char>
 auto encoded(std::u32string_view value) -> std::basic_string<Char> {
   auto result = std::basic_string<Char>{};
   for (auto cp : value) {
-    if constexpr (std::is_same_v<Char, char>) {
+    if constexpr (std::is_same_v<Char, char8_t>) {
       if (cp < 0x80) {
-        result.push_back(static_cast<char>(cp));
+        result.push_back(static_cast<Char>(cp));
       } else {
         const int count = cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
-        result.push_back(static_cast<char>(
+        result.push_back(static_cast<Char>(
           (0xff << (8 - count)) | (cp >> (6 * (count - 1)))));
         for (int i = count - 2; i >= 0; --i)
-          result.push_back(static_cast<char>(0x80 | ((cp >> (6 * i)) & 63)));
+          result.push_back(static_cast<Char>(0x80 | ((cp >> (6 * i)) & 63)));
       }
     } else {
       if constexpr (sizeof(Char) == 2) {
@@ -59,14 +59,16 @@ auto plain(const std::vector<basic_styled_text<Char>>& lines)
 
 template<typename Char>
 auto rendered(const basic_styled_text<Char>& text) -> std::basic_string<Char> {
-  if constexpr (std::is_same_v<Char, char>)
-    return std::format("{}", text);
-  else
+  if constexpr (std::is_same_v<Char, wchar_t>) {
     return std::format(L"{}", text);
+  } else {
+    const auto bytes = std::format("{}", text);
+    return ascii<Char>(bytes);
+  }
 }
 
 template<typename Char> class WordWrap : public testing::Test {};
-using Characters = testing::Types<char, wchar_t>;
+using Characters = testing::Types<char8_t, wchar_t>;
 TYPED_TEST_SUITE(WordWrap, Characters);
 
 TYPED_TEST(WordWrap, AsciiAndPhysicalLines) {
@@ -109,8 +111,8 @@ TYPED_TEST(WordWrap, BlankLinesPreservePaddingStyle) {
     for (const auto i : {0, 2, 3}) {
       EXPECT_TRUE(lines[i].empty());
       EXPECT_EQ(lines[i].style(), style);
-      if constexpr (std::is_same_v<Char, char>) {
-        EXPECT_EQ(std::format("{:16}", lines[i]), padding);
+      if constexpr (std::is_same_v<Char, char8_t>) {
+        EXPECT_EQ(ascii<Char>(std::format("{:16}", lines[i])), padding);
       } else {
         EXPECT_EQ(std::format(L"{:16}", lines[i]), padding);
       }
@@ -221,11 +223,12 @@ TYPED_TEST(WordWrap, UnicodeWidthsAndWhitespace) {
     text{encoded<Char>(U"a\u0085\u00a0\u2003\u2028\u2029b")}, 16));
   ASSERT_EQ(lines.size(), 1u);
   EXPECT_EQ(lines[0], encoded<Char>(U"a \u00a0   b"));
-  // Combining marks count as one, matching the UTF-8 formatter's model.
+  // A base and its combining mark occupy one column and stay together.
   lines = plain(word_wrap(text{encoded<Char>(U"123456789012345a\u0301")}, 16));
-  ASSERT_EQ(lines.size(), 2u);
-  EXPECT_EQ(lines[0], ascii<Char>("123456789012345-"));
-  EXPECT_EQ(lines[1], encoded<Char>(U"a\u0301"));
+  EXPECT_EQ(lines, (std::vector{encoded<Char>(U"123456789012345a\u0301")}));
+  lines = plain(word_wrap(text{encoded<Char>(U"12\u03c0\u030234")}, 4));
+  EXPECT_EQ(lines, (std::vector{encoded<Char>(U"12\u03c0\u0302-"),
+                                ascii<Char>("34")}));
 }
 
 TYPED_TEST(WordWrap, SoftHyphenBreaks) {
@@ -371,14 +374,23 @@ TYPED_TEST(WordWrap, StylesHyphensAndInputPreservation) {
 }
 
 TEST(WordWrapEncoding, MalformedUtf8AndSplitSequences) {
-  const auto invalid = std::string{"\x80\xc0\xaf\xed\xa0\x80\xf4\x90\x80\x80"};
-  EXPECT_EQ(plain(word_wrap(styled_text{invalid}, 16)), (std::vector{invalid}));
-  const auto input = styled_text{std::string(14, 'a') + "\xe7"}
-                   + styled_text{"\x95\x8c"};
+  const auto invalid = std::u8string{u8"\x80\xc0\xaf\xed\xa0\x80\xf4\x90\x80\x80"};
+  EXPECT_EQ(plain(word_wrap(u8styled_text{invalid}, 16)), (std::vector{invalid}));
+  const auto input = u8styled_text{std::u8string(14, 'a') + u8"\xe7"}
+                   + u8styled_text{u8"\x95\x8c"};
   const auto lines = plain(word_wrap(input, 16));
   ASSERT_EQ(lines.size(), 2u);
-  EXPECT_EQ(lines[0], std::string(14, 'a') + "\xe7-");
-  EXPECT_EQ(lines[1], "\x95\x8c");
+  EXPECT_EQ(lines[0], std::u8string(14, 'a') + u8"\xe7-");
+  EXPECT_EQ(lines[1], u8"\x95\x8c");
+}
+
+TEST(WordWrapEncoding, ByteTextUsesAsciiBreaks) {
+  const auto sbcs = styled_text{"ab\xad" "cde"};
+  EXPECT_EQ(plain(word_wrap(sbcs, 4)), (std::vector<std::string>{"ab\xad-", "cde"}));
+  const auto byte = styled_text{"ab\xa0" "cde"};
+  EXPECT_EQ(plain(word_wrap(byte, 4)), (std::vector<std::string>{"ab\xa0-", "cde"}));
+  EXPECT_EQ(plain(word_wrap(styled_text{"ab cd"}, 4)),
+            (std::vector<std::string>{"ab", "cd"}));
 }
 
 TEST(WordWrapEncoding, MalformedWideAndSplitSurrogates) {

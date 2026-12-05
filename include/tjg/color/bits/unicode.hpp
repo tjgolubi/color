@@ -66,7 +66,11 @@ struct utf8_character {
  * @return The decoded scalar value and its byte count. A malformed or
  *         truncated sequence returns `0xffffffffu` and consumes one byte.
  */
-constexpr auto decode_utf8(std::string_view input) noexcept -> utf8_character {
+template<typename Char>
+  requires std::same_as<Char, char> || std::same_as<Char, char8_t>
+constexpr auto decode_utf8(std::basic_string_view<Char> input) noexcept
+  -> utf8_character
+{
   TJG_EXPECTS(!input.empty(), "unicode::decode_utf8: empty input");
   const auto first = static_cast<unsigned char>(input[0]);
   if (first < 0x80)
@@ -92,39 +96,32 @@ constexpr auto decode_utf8(std::string_view input) noexcept -> utf8_character {
 } // decode_utf8
 
 /**
- * Finds the longest prefix that fits within the width limit.
- * For `char` text, the limit is in estimated display columns. Each malformed
- * UTF-8 byte counts as one column. For other character types, the limit is
- * in code units. With a 16-bit character type, the prefix ends before any
- * surrogate pair that would cross the limit.
- * @return The prefix length in code units and its measured width, in that order.
- */
-auto text_prefix(std::string_view text, size_t limit)
-  -> std::pair<size_t, size_t>;
-auto text_prefix(std::wstring_view text, size_t limit)
-  -> std::pair<size_t, size_t>;
-
-/**
  * Writes a double-quoted debug representation of text.
  * Escapes newlines, carriage returns, tabs, double quotes, and backslashes.
  * Other nonprintable code points use `\x`, `\u`, or `\U` with 2, 4, or 8
- * lowercase hexadecimal digits, respectively. For `char` text, UTF-8 is
- * decoded and each malformed byte is escaped individually as `\x`. Other
- * character types are processed one code unit at a time. A code unit above
+ * lowercase hexadecimal digits, respectively. Byte text escapes each
+ * non-ASCII byte as `\x`. UTF-8 text escapes malformed bytes individually.
+ * Wide text is processed one code unit at a time. A code unit above
  * U+10FFFF is escaped as `\x` followed by the two digits of its low byte.
  * @pre Writing to the output preserves unread input.
  * @return The advanced output iterator.
  */
-template<CharType Char, std::output_iterator<Char> OutputIt>
+template<StyledChar Char, typename OutputIt>
 auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
   *out++ = Char('"');
   for (size_t pos = 0; pos < text.size();) {
     auto cp = utf8_character{
       static_cast<uint32_t>(static_cast<std::make_unsigned_t<Char>>(text[pos])),
       1};
-    if constexpr (std::is_same_v<Char, char>)
+    if constexpr (std::same_as<Char, char8_t>)
       cp = decode_utf8(text.substr(pos));
     const auto value = cp.value;
+    const auto printable = [](uint32_t code_point) {
+      if constexpr (std::same_as<Char, char>)
+        return code_point >= 0x20 && code_point < 0x7f;
+      else
+        return is_printable(code_point);
+    };
     if (value == '\n' || value == '\r' || value == '\t' || value == '"'
      || value == '\\')
     {
@@ -133,14 +130,16 @@ auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
                   : value == '\r' ? 'r'
                   : value == '\t' ? 't'
                                   : static_cast<char>(value));
-    } else if (value < 0x20 || value == 0x7f || !is_printable(value)) {
+    } else if (value < 0x20 || value == 0x7f || !printable(value)) {
       auto hex = [&](uint32_t number, int digits, char prefix) {
         *out++ = Char('\\');
         *out++ = Char(prefix);
         for (int shift = (digits - 1) * 4; shift >= 0; shift -= 4)
           *out++ = Char("0123456789abcdef"[(number >> shift) & 15]);
       };
-      if (     value < 0x100)
+      if constexpr (std::same_as<Char, char>)
+        hex(value, 2, 'x');
+      else if (value < 0x100)
         hex(value, 2, 'x');
       else if (value < 0x10000)
         hex(value, 4, 'u');
