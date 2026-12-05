@@ -86,7 +86,7 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | Name                                        | Description                                                             |
 | ---                                         | ---                                                                     |
 | [`tagged`](../tagged.md)                     | Creates styled text from inline markup.                                 |
-| [`operator==`](operator-equal.md)           | Returns true when text, styles, and grouping match.                     |
+| [`operator==`](operator-equal.md)           | Compares text and effective styles independently of grouping.                     |
 | [`operator!=`](operator-not-equal.md)       | Returns the negation of `operator==`.                                   |
 | [`operator+`](operator-addition.md)         | Returns the concatenated value, preserving the styles of both operands. |
 | [`overlay`](../overlay.md)                  | Applies specified colors and emphasis throughout relative groups.       |

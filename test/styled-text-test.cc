@@ -73,7 +73,7 @@ void check_construction_and_composition() {
   EXPECT_EQ(appended, joined);
   appended += c;
   EXPECT_EQ(appended, a + b + c);
-  EXPECT_NE(appended, a + (b + c));
+  EXPECT_EQ(appended, a + (b + c));
   auto styled = joined;
   EXPECT_EQ(&styled.style(tjg::color::italic()), &styled);
   EXPECT_EQ(styled.style(), tjg::color::italic());
@@ -247,6 +247,47 @@ void check_plain_text() {
   EXPECT_EQ(survivor.plain_text(), large + text<Char>(" a "));
 }
 } // namespace
+
+namespace {
+template<typename Char>
+void check_flat_equality() {
+  using namespace tjg::color;
+  using node = basic_styled_text<Char>;
+  using string = typename node::string_type;
+  const auto red = fg(term_color::red);
+  const auto blue = fg(term_color::blue);
+  const auto a = text<Char>("a");
+  const auto b = text<Char>("b");
+  const auto c = text<Char>("c");
+  const auto ab = a + b;
+  const auto abc = ab + c;
+
+  EXPECT_EQ((node{abc, red}), underlay(red, node{ab} + node{c}));
+  EXPECT_EQ((node{abc, red}), (node{a, red}) + (node{b + c, red}));
+  EXPECT_NE((node{abc, red}), (node{ab, red}) + (node{c, blue}));
+  EXPECT_NE((node{abc, red}), (node{ab, red}));
+  EXPECT_NE((node{abc, red}), (node{ab + b, red}));
+
+  const auto bold_red = bold(red);
+  EXPECT_EQ(underlay(red, node{a} + bold(b)),
+            (node{a, red}) + (node{b, bold_red}));
+  const auto protected_text = underlay(blue, absolute(node{a} + bold(b)));
+  EXPECT_EQ(protected_text, (node{a, absolute(blue)}) + (node{b, absolute(bold(blue))}));
+  EXPECT_NE(protected_text, (node{a, blue}) + (node{b, bold(blue)}));
+
+  EXPECT_NE(node{a}, absolute(a));
+  EXPECT_NE(node{a}, (node{a, fg(term_color::black)}));
+  EXPECT_NE((node{a, fg(term_color::black)}), (node{a, fg(rgb{0, 0, 0})}));
+  EXPECT_NE((node{a, fg(rgb{0, 0, 0})}), (node{a, fg(cube{0, 0, 0})}));
+  EXPECT_EQ((node{string{}, red}), node{});
+
+  const auto nul = string(1, Char{});
+  EXPECT_EQ((node{a + nul + b, red}), (node{a + nul, red}) + (node{b, red}));
+}
+} // namespace
+
+TEST(styled_text_test, narrow_flat_equality) { check_flat_equality<char>(); }
+TEST(styled_text_test, wide_flat_equality) { check_flat_equality<wchar_t>(); }
 
 TEST(styled_text_test, narrow_plain_text) { check_plain_text<char>(); }
 TEST(styled_text_test, wide_plain_text) { check_plain_text<wchar_t>(); }

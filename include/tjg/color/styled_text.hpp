@@ -50,6 +50,8 @@ private:
   branch     _children{}; // A node is a leaf when this is empty.
 
   void append_plain_text(string_type& result) const;
+  auto equal_runs(const basic_styled_text& other) const
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool;
 
  public:
   constexpr basic_styled_text() noexcept = default;
@@ -131,19 +133,13 @@ private:
 
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&; // operator+=
 
-  friend
-  bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
-    noexcept
-  {
-    if (lhs._style != rhs._style || lhs._children != rhs._children)
-      return false;
-    return lhs._text == rhs._text
-        || (lhs._text && rhs._text && *lhs._text == *rhs._text);
-  }
+  /// Compares the text and effective styles independently of grouping.
+  friend bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  { return lhs.equal_runs(rhs); }
 
-  friend
-  bool operator!=(const basic_styled_text& lhs, const basic_styled_text& rhs)
-    noexcept
+  friend bool operator!=(const basic_styled_text& lhs, const basic_styled_text& rhs)
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   { return !(lhs == rhs); }
 
   friend auto operator+(basic_styled_text lhs, basic_styled_text rhs)

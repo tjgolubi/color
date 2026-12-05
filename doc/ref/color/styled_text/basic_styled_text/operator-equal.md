@@ -12,4 +12,11 @@ bool operator==(const basic_styled_text&, const basic_styled_text&);
 
 ## Description
 
-Returns true when text, styles, and grouping match. Equal plain text alone is insufficient.
+Returns true when both values contain the same text with the same effective
+style at every position. Grouping and the boundaries between runs with equal
+styles do not affect the result.
+
+Effective styles preserve whether they inherit from an enclosing style or
+start from terminal defaults. Colors compare by their stored representation.
+Values with no text compare equal. Comparing nested values may allocate
+temporary traversal state.
