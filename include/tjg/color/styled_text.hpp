@@ -52,6 +52,8 @@ private:
 
   auto cached_text(leaf candidate = {}) const -> leaf;
   void append_plain_text(string_type& result) const;
+  auto equal_runs(const basic_styled_text& other) const
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool;
 
  public:
   constexpr basic_styled_text() noexcept = default;
@@ -152,20 +154,18 @@ private:
 
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&; // operator+=
 
-  friend
-  bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
-    noexcept
-  {
-    if (lhs._style != rhs._style || lhs._children != rhs._children)
-      return false;
-    return lhs._text == rhs._text
-        || (lhs._text && rhs._text && *lhs._text == *rhs._text);
-  }
+  /// Compares the text and effective styles independently of grouping.
+  friend bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  { return lhs.equal_runs(rhs); }
 
-  friend
-  bool operator!=(const basic_styled_text& lhs, const basic_styled_text& rhs)
-    noexcept
+  friend bool operator!=(const basic_styled_text& lhs, const basic_styled_text& rhs)
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   { return !(lhs == rhs); }
+
+  template<CharType C>
+  friend auto strictly_equal(const basic_styled_text<C>& lhs,
+                             const basic_styled_text<C>& rhs) noexcept -> bool;
 
   friend auto operator+(basic_styled_text lhs, basic_styled_text rhs)
     -> basic_styled_text
@@ -177,6 +177,37 @@ private:
 
 using styled_text  = basic_styled_text<char>;
 using wstyled_text = basic_styled_text<wchar_t>;
+
+/**
+ * Compares the outermost styles as well as the text and its effective styles.
+ * Formatting uses the outermost style for padding. Grouping is ignored.
+ */
+template<CharType Char>
+[[nodiscard]] auto equal_with_outer_style(const basic_styled_text<Char>& lhs,
+                                         const basic_styled_text<Char>& rhs)
+  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool
+{ return lhs.style() == rhs.style() && lhs == rhs; }
+
+/// Compares stored styles, leaf text, and grouping at every level.
+template<CharType Char>
+[[nodiscard]] auto strictly_equal(const basic_styled_text<Char>& lhs,
+                                  const basic_styled_text<Char>& rhs)
+  noexcept -> bool
+{
+  if (&lhs == &rhs) return true;
+  if (lhs._style != rhs._style || lhs._children.size() != rhs._children.size())
+    return false;
+
+  if (lhs._text != rhs._text
+      && (!lhs._text || !rhs._text || *lhs._text != *rhs._text))
+    return false;
+
+  for (std::size_t i = 0; i < lhs._children.size(); ++i) {
+    if (!strictly_equal(lhs._children[i], rhs._children[i]))
+      return false;
+  }
+  return true;
+} // strictly_equal
 
 /**
  * Parses inline color and emphasis markup into styled text. Supports named

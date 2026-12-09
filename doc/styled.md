@@ -242,6 +242,16 @@ styled text. Terminal support and themes can affect the displayed appearance.
 For wide text, use `wstyled_text` and a wide format string. The same composition
 and grouping rules apply.
 
+### Comparing styled text
+
+`operator==` compares the text and its effective styles regardless of
+grouping. Use
+[`equal_with_outer_style()`](ref/color/styled_text/basic_styled_text/operator-equal.md#compare-the-outermost-style)
+when you also need the outermost style to match. Formatting uses that style
+for any padding it adds. Use
+[`strictly_equal()`](ref/color/styled_text/basic_styled_text/operator-equal.md#compare-the-tree)
+when the groups and their stored styles must match at every level.
+
 ### Measuring text width
 
 The formatter estimates display width for narrow text from UTF-8 code points

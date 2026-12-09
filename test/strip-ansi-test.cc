@@ -2,6 +2,7 @@
 #include "tjg/color.hpp"
 #include "test-support.h"
 
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -77,7 +78,11 @@ void check_styled_text() {
           text{chars<Char>("tail"), tjg::color::italic()}));
   const auto original = input;
   auto result = tjg::color::strip_ansi(input);
-  EXPECT_EQ(result, expected); // Equality checks exact structure and styles.
+  EXPECT_EQ(result, expected);
+  if constexpr (std::same_as<Char, char>)
+    EXPECT_EQ(std::format("{:?}", result), std::format("{:?}", expected));
+  else
+    EXPECT_EQ(std::format(L"{:?}", result), std::format(L"{:?}", expected));
   EXPECT_EQ(input, original);
   EXPECT_EQ(tjg::color::strip_ansi(result), result);
   result += text{chars<Char>("changed")};
@@ -90,7 +95,8 @@ void check_styled_text() {
                              text{chars<Char>("\x1b[2J"), absolute};
   const auto empty_branch = tjg::color::strip_ansi(only_controls);
   EXPECT_EQ(empty_branch.plain_text(), std::basic_string<Char>{});
-  EXPECT_NE(empty_branch, text{}); // Empty children are not collapsed.
+  EXPECT_EQ(empty_branch, text{});
+  EXPECT_FALSE(empty_branch.empty()); // Empty children remain in the tree.
   EXPECT_EQ(tjg::color::strip_ansi(empty_branch), empty_branch);
 
   // Incomplete CSI and control strings cannot consume text in another leaf.

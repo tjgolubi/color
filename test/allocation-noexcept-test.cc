@@ -49,14 +49,14 @@ template <typename Char> constexpr bool check_tree_policy() {
   static_assert(std::is_nothrow_copy_assignable_v<text> == allocation_noexcept);
   static_assert(noexcept(tjg::color::strip_ansi(std::declval<text>())) ==
                 allocation_noexcept);
-  // Existing unconditional guarantees stay intact.
+  static_assert(noexcept(std::declval<const text&>() ==
+                        std::declval<const text&>()) == allocation_noexcept);
+  static_assert(noexcept(std::declval<const text&>() !=
+                        std::declval<const text&>()) == allocation_noexcept);
+  // Construction and moves do not allocate characters.
   static_assert(std::is_nothrow_default_constructible_v<text>);
   static_assert(std::is_nothrow_move_constructible_v<text>);
   static_assert(std::is_nothrow_move_assignable_v<text>);
-  static_assert(noexcept(std::declval<const text&>() ==
-                        std::declval<const text&>()));
-  static_assert(noexcept(std::declval<const text&>() !=
-                        std::declval<const text&>()));
   static_assert(!noexcept(std::declval<const text&>().plain_text()));
   static_assert(!noexcept(std::declval<text&>() += std::declval<text>()));
   return true;

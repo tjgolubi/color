@@ -4,6 +4,8 @@
 #include <tjg/strip_ansi.hpp>
 
 #include <mutex>
+#include <algorithm>
+#include <span>
 
 namespace tjg::color {
 
@@ -83,6 +85,72 @@ auto basic_styled_text<Char>::operator+=(basic_styled_text rhs)
 }
 
 template auto basic_styled_text<char>::text_view() const -> std::string_view;
+
+template<CharType Char>
+auto basic_styled_text<Char>::equal_runs(const basic_styled_text& other) const
+  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool
+{
+  if (this == &other) return true;
+
+  struct run {
+    view_type text;
+    text_style style;
+  };
+  struct traversal {
+    struct frame {
+      std::span<const basic_styled_text> children;
+      text_style style;
+    };
+
+    const basic_styled_text* root;
+    std::vector<frame> parents{};
+
+    auto next() -> run {
+      auto node = std::exchange(root, nullptr);
+      auto enclosing = text_style{};
+      for (;;) {
+        if (!node) {
+          while (!parents.empty() && parents.back().children.empty())
+            parents.pop_back();
+          if (parents.empty()) return {};
+          auto& parent = parents.back();
+          node = &parent.children.front();
+          parent.children = parent.children.subspan(1);
+          enclosing = parent.style;
+        }
+
+        auto style = node->_style;
+        if (!style.is_absolute())
+          style.underlay(enclosing);
+        if (node->_text)
+          return {*node->_text, style};
+        if (!node->_children.empty())
+          parents.push_back({node->_children, style});
+        node = nullptr;
+      }
+    } // next
+  }; // traversal
+
+  auto left  = traversal{this};
+  auto right = traversal{&other};
+  auto lhs = left.next();
+  auto rhs = right.next();
+  while (!lhs.text.empty() && !rhs.text.empty()) {
+    if (lhs.style != rhs.style) return false;
+    const auto size = std::min(lhs.text.size(), rhs.text.size());
+    if (lhs.text.substr(0, size) != rhs.text.substr(0, size)) return false;
+    lhs.text.remove_prefix(size);
+    rhs.text.remove_prefix(size);
+    if (lhs.text.empty()) lhs = left.next();
+    if (rhs.text.empty()) rhs = right.next();
+  }
+  return lhs.text.empty() && rhs.text.empty();
+} // equal_runs
+
+template auto basic_styled_text<char>::equal_runs(const styled_text&) const
+  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool;
+template auto basic_styled_text<wchar_t>::equal_runs(const wstyled_text&) const
+  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool;
 
 template
 auto basic_styled_text<char>::overlay(const text_style&) noexcept
