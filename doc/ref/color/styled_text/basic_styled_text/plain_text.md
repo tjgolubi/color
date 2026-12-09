@@ -13,3 +13,6 @@ auto plain_text() const -> string_type;
 ## Description
 
 Returns an independent string containing the text in order. Embedded nulls and escape sequences already present in the text are copied verbatim.
+
+Use [`text_view()`](text_view.md) to borrow the same text while the styled
+value is alive.

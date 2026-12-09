@@ -48,7 +48,9 @@ private:
   text_style _style{};
   leaf       _text{};
   branch     _children{}; // A node is a leaf when this is empty.
+  mutable leaf _flat_text{};
 
+  auto cached_text(leaf candidate = {}) const -> leaf;
   void append_plain_text(string_type& result) const;
 
  public:
@@ -64,13 +66,23 @@ private:
   basic_styled_text(const Char* text, const text_style& style = {})
     : basic_styled_text{string_type{text}, style} {}
 
-  basic_styled_text(const basic_styled_text&) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
-    = default;
+  /// Copies the view into owned text, preserving embedded nulls and applying
+  /// the optional style.
+  basic_styled_text(view_type sv, const text_style& style = {})
+    : basic_styled_text{string_type{sv}, style} {}
+
+  basic_styled_text(const basic_styled_text& other) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+    : _style{other._style}
+    , _text{other._text}
+    , _children{other._children}
+    , _flat_text{_children.empty() ? leaf{} : other.cached_text()}
+    {}
 
   basic_styled_text(basic_styled_text&& other) noexcept
     : _style{std::exchange(other._style, text_style{})}
     , _text{std::move(other._text)}
     , _children{std::move(other._children)}
+    , _flat_text{std::move(other._flat_text)}
   {
     other._children.clear();
   }
@@ -88,6 +100,7 @@ private:
     _style    = std::exchange(other._style, text_style{});
     _text     = std::move(other._text);
     _children = std::move(other._children);
+    _flat_text = std::move(other._flat_text);
     return *this;
   }
 
@@ -121,6 +134,14 @@ private:
 
   // Empty leaves are concatenation identities.
   auto empty() const noexcept -> bool { return _children.empty() && !_text; }
+
+  /**
+   * Returns a view of the leaf text in order. A branch builds a contiguous
+   * buffer on first access and may allocate. Embedded nulls and escapes are
+   * preserved. The view is valid until the value is destroyed, moved from,
+   * assigned to, or its text changes. Style changes preserve the view.
+   */
+  [[nodiscard]] auto text_view() const -> view_type;
 
   /**
    * Returns an independent string containing all leaf text in order, without
@@ -223,11 +244,11 @@ auto to_styled_text(S&& text) -> basic_styled_text<Char>
 
 /**
  * Returns styled text with `overrides` applied recursively, skipping absolute
- * nodes and their entire subtrees. Specified colors replace matching channels;
- * Emphasis attributes are combined. Accepts styled text, character strings,
- * and std::basic_string. String
- * inputs become owned leaves. Styled-text lvalues copy their structure;
- * rvalues move it. Only the returned value is modified.
+ * nodes and their entire subtrees. Specified colors replace matching channels
+ * and emphasis attributes are combined. Accepts styled text, null-terminated
+ * character strings, std::basic_string, and std::basic_string_view.
+ * String inputs become owned leaves. Styled-text lvalues copy their structure
+ * and rvalues move it. Only the returned value is modified.
  */
 template<typename T>
 [[nodiscard]] auto overlay(const text_style& overrides, T&& text)
@@ -240,9 +261,10 @@ template<typename T>
 
 /**
  * Returns styled text with `style` underlaid on its root. Accepts styled text,
- * character strings, and std::basic_string. String inputs become owned leaves.
- * Styled-text lvalues copy their structure; rvalues move it. Children retain
- * their styles. Only the returned value is modified.
+ * null-terminated character strings, std::basic_string, and
+ * std::basic_string_view. String inputs become owned leaves. Styled-text
+ * lvalues copy their structure and rvalues move it. Children retain their
+ * styles. Only the returned value is modified.
  */
 template<typename T>
 [[nodiscard]] auto underlay(const text_style& style, T&& text)

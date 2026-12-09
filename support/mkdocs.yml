@@ -201,6 +201,7 @@ nav:
                   - ref/color/styled_text/basic_styled_text/operator-not-equal.md
                   - ref/color/styled_text/basic_styled_text/overlay.md
                   - ref/color/styled_text/basic_styled_text/plain_text.md
+                  - ref/color/styled_text/basic_styled_text/text_view.md
                   - ref/color/styled_text/basic_styled_text/style.md
                   - ref/color/styled_text/basic_styled_text/underlay.md
               - ref/color/styled_text/blink.md

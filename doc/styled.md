@@ -15,6 +15,11 @@ Styled text keeps its own text, so the original strings need not remain alive.
 Copies can be styled and regrouped independently; their unchanged text is
 shared. Moves leave the source empty and unstyled.
 
+You can also construct `styled_text` from a `std::string_view` or
+`wstyled_text` from a `std::wstring_view`. The
+[constructor](ref/color/styled_text/basic_styled_text/constructor.md) copies
+the characters in the view, including any embedded nulls.
+
 ### Concatenation preserves each part's style
 
 Both `+` and `+=` concatenate complete styled spans. `+` returns a new value;
@@ -214,16 +219,23 @@ including for empty text or precision zero. Styles within the group apply to
 their own text. After any right padding, the formatter restores the enclosing
 shared style directly from the last emitted style.
 
-Use `plain_text` when you need an independent string containing just the stored
-text, without applying the styles:
+Use [`text_view()`](ref/color/styled_text/basic_styled_text/text_view.md)
+to inspect the stored text while the styled value is alive. For a group, the
+first call joins the text into a contiguous buffer and may allocate. Later
+calls reuse the buffer. Style changes preserve the view. Destruction, moving
+from the value, assignment, or a change to the text can invalidate it.
+
+Use [`plain_text()`](ref/color/styled_text/basic_styled_text/plain_text.md)
+when you need an independent string:
 
 ```cpp
-auto plain = line.plain_text();
-// "plain | red text with nested bold still red | plain again"
+auto view = line.text_view();   // Borrows the stored text from line.
+auto plain = line.plain_text(); // Owns a copy with the same contents.
 ```
 
-Stored text is copied as supplied, including braces, embedded nulls, and raw
-terminal escapes. Raw escapes are not interpreted or removed and can interfere
+Both return the text in order without applying styles. They preserve braces,
+embedded nulls, and raw terminal escapes. Raw escapes are not interpreted or
+removed and can interfere
 with the expected appearance. Express styling through the API when composing
 styled text. Terminal support and themes can affect the displayed appearance.
 

@@ -1,4 +1,5 @@
 #include "tjg/color/styled_text.hpp"
+#include "tjg/color/bits/strip_ansi-style_text.hpp"
 #include "test-support.h"
 
 #include <string>
@@ -247,6 +248,53 @@ void check_plain_text() {
   EXPECT_EQ(survivor.plain_text(), large + text<Char>(" a "));
 }
 } // namespace
+
+namespace {
+template<typename Char>
+void check_text_view() {
+  using namespace tjg::color;
+  using node = basic_styled_text<Char>;
+  using string = typename node::string_type;
+  using view = typename node::view_type;
+  const auto left = string{Char{'a'}, Char{}, Char{'b'}};
+  const auto right = text<Char>("cd");
+  const auto leaf = node{left};
+  EXPECT_EQ(leaf.text_view(), view{left});
+  EXPECT_TRUE(node{}.text_view().empty());
+
+  auto branch = leaf + node{right};
+  const auto cached = branch.text_view();
+  EXPECT_EQ(cached, left + right);
+  EXPECT_EQ(branch.text_view().data(), cached.data());
+  branch.overlay(fg(term_color::red));
+  EXPECT_EQ(branch.text_view().data(), cached.data());
+
+  auto extended = leaf + node{right};
+  EXPECT_EQ(extended.text_view(), left + right);
+  extended += node{text<Char>("ef")};
+  EXPECT_EQ(extended.text_view(), left + right + text<Char>("ef"));
+
+  auto copy = branch;
+  branch += node{text<Char>("ef")};
+  EXPECT_EQ(branch.text_view(), left + right + text<Char>("ef"));
+  EXPECT_EQ(copy.text_view().data(), cached.data());
+  EXPECT_EQ(copy.plain_text(), left + right);
+
+  auto moved = std::move(copy);
+  EXPECT_TRUE(copy.text_view().empty());
+  EXPECT_EQ(moved.text_view().data(), cached.data());
+
+  const auto escaped = bold(node{text<Char>("a\x1b[31mb")} + node{right})
+                       + node{text<Char>("e")};
+  EXPECT_EQ(escaped.text_view(), text<Char>("a\x1b[31mbcde"));
+  const auto stripped = strip_ansi(escaped);
+  EXPECT_EQ(stripped.text_view(), text<Char>("abcde"));
+  EXPECT_EQ(escaped.text_view(), text<Char>("a\x1b[31mbcde"));
+}
+} // namespace
+
+TEST(styled_text_test, narrow_text_view) { check_text_view<char>(); }
+TEST(styled_text_test, wide_text_view) { check_text_view<wchar_t>(); }
 
 TEST(styled_text_test, narrow_plain_text) { check_plain_text<char>(); }
 TEST(styled_text_test, wide_plain_text) { check_plain_text<wchar_t>(); }

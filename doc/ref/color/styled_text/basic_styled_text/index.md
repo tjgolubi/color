@@ -15,6 +15,7 @@ public:
   basic_styled_text();
   basic_styled_text(string_type text, const text_style& style = {});
   basic_styled_text(const Char* text, const text_style& style = {});
+  basic_styled_text(view_type sv, const text_style& style = {});
   basic_styled_text(const basic_styled_text& other);
   basic_styled_text(basic_styled_text&& other) noexcept;
   auto operator=(const basic_styled_text& other) -> basic_styled_text&;
@@ -25,6 +26,7 @@ public:
   auto overlay(text_style overrides) noexcept -> basic_styled_text&;
   auto underlay(text_style style) noexcept -> basic_styled_text&;
   auto empty() const noexcept -> bool;
+  auto text_view() const -> view_type;
   auto plain_text() const -> string_type;
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&;
 
@@ -78,6 +80,7 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`overlay`](overlay.md)                         | Applies specified colors and combines emphasis throughout the styled text in place. |
 | [`underlay`](underlay.md)                       | Applies the supplied style as defaults for the outermost group in place.            |
 | [`empty`](empty.md)                             | Returns true if the value contains no text.                                         |
+| [`text_view`](text_view.md)                     | Views the text in order, caching the joined text lazily.                            |
 | [`plain_text`](plain_text.md)                   | Returns an independent string containing the text in order.                         |
 | [`operator+=`](operator-addition-assignment.md) | Appends `rhs`, preserving the styles of the original pieces, and returns `*this`.   |
 
