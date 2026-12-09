@@ -14,7 +14,9 @@ with `<format>` and `<print>`.
 
 int main() {
   const auto green = tjg::color::fg(tjg::color::term_color::green);
-  tjg::color::println(tjg::color::bold(), "Build {}", tjg::color::styled("passed", green));
+  const auto out = tjg::color::sgr_writer_adapter(stdout);
+  tjg::color::println(out, tjg::color::bold(), "Build {}",
+                      tjg::color::styled("passed", green));
 }
 ```
 

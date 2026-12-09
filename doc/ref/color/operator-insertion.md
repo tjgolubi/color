@@ -18,8 +18,7 @@ auto operator<<(std::basic_ostream<Char>& os,
 ## Description
 
 Supports `char` and `wchar_t` streams where the wrapped value is insertable.
-Styled insertion emits SGR only on a detected terminal. See
-[Terminal detection](print.md#terminal-detection) for the stream mapping.
+Styled insertion uses the [selected writer](print.md#writer-selection).
 
 ### Readable values
 
@@ -28,9 +27,9 @@ Color values, `color_t`, `no_color_t`, and emphasis use readable notation via
 
 ### Opening style: `const text_style&`
 
-On a terminal, writes opening SGR or a reset for an empty style. Other
-destinations receive no bytes for this operand. Pending stream width is
-preserved.
+With the SGR writer, writes opening SGR or a reset for an empty style.
+The plain, HTML, and tagged writers emit nothing for this operand. Pending stream
+width is preserved.
 
 ### Styled value: `styled` result
 
@@ -52,7 +51,7 @@ insertion. The default is 80 display columns.
 | Right operand                                                 | Output                                                                                                          |
 | ---                                                           | ---                                                                                                             |
 | Color value, `color_t`, `no_color_t`, or `emphasis`           | Readable notation via [`write_value`](write_value.md), with width, fill, and alignment as for string insertion. |
-| [`text_style`](text_style/text_style/index.md)                | Opening SGR only. An empty style emits a terminal reset. Pending stream width is preserved.                     |
+| [`text_style`](text_style/text_style/index.md)                | Writes a standalone style through the selected writer. Pending stream width is preserved. |
 | [`styled`](styled.md) result                                  | Inserts the value with its style. Width, fill, precision, and alignment apply to the wrapped insertion.         |
 | [`basic_styled_text`](styled_text/basic_styled_text/index.md) | Renders the styled text with its nested styles. Stream width applies to the visible width of the result.        |
 

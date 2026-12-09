@@ -33,6 +33,8 @@ public:
   }
 
   static auto render(const text& value) -> string {
+    auto writer = detail::sgr_writer<Char>{};
+    const auto selected = scoped_style_writer{writer};
     if constexpr (std::same_as<Char, char>) return std::format("{}", value);
     else return std::format(L"{}", value);
   }
@@ -47,6 +49,45 @@ public:
 
 using Characters = testing::Types<char, wchar_t>;
 TYPED_TEST_SUITE(Tagged, Characters);
+
+TYPED_TEST(Tagged, writer_preserves_text_and_palette_colors) {
+  const auto text = TestFixture::leaf("a<_*`~>\\\n", fg(rgb::aqua))
+                  + TestFixture::leaf("b", fg(rgb::fuchsia).bg(rgb::silver))
+                  + TestFixture::leaf("c", fg(rgb{1, 2, 3}).bg(term_color::red))
+                  + TestFixture::leaf("d", fg(cube{1, 2, 3}).bg(gray{23}).bold())
+                  + TestFixture::leaf("e", bg(gray{0}))
+                  + TestFixture::leaf("f", bold())
+                  + TestFixture::leaf("g", bold().underline())
+                  + TestFixture::leaf("h", fg(rgb::cyan))
+                  + TestFixture::leaf("i", fg(rgb::cyan).underline())
+                  + TestFixture::leaf("j", fg(rgb::cyan));
+  auto writer = detail::tagged_writer<TypeParam>{};
+  const auto markup = [&] {
+    const auto selected = scoped_style_writer{writer};
+    if constexpr (std::same_as<TypeParam, char>) return std::format("{}", text);
+    else return std::format(L"{}", text);
+  }();
+  EXPECT_EQ(markup, TestFixture::ascii(
+      "<cyan>a\\<\\_\\*\\`\\~\\>\\\\\n</>"
+      "<color=magenta on light_gray>b</>"
+      "<color=#010203 on term_red>c</>"
+      "<color=cube123 on gray23><b>d</></>"
+      "<color=on gray0>e</><b>f<u>g</></>"
+      "<cyan>h<u>i</>j</>"));
+  const auto parsed = tagged<TypeParam>(markup);
+  EXPECT_EQ(parsed.plain_text(), text.plain_text());
+  EXPECT_EQ(TestFixture::render(parsed), TestFixture::render(text));
+}
+
+TYPED_TEST(Tagged, parses_indexed_palette_names) {
+  TestFixture::check("<cube000 on gray12>x</>",
+                     TestFixture::leaf("x", fg(cube{0, 0, 0}).bg(gray{12})));
+  TestFixture::check("<gray23 on cube555>x</>",
+                     TestFixture::leaf("x", fg(gray{23}).bg(cube{5, 5, 5})));
+  for (const auto markup : {"<cube:123>x</>", "<gray:12>x</>",
+                            "<cube126>x</>", "<cube12>x</>", "<gray24>x</>"})
+    TestFixture::check(markup, TestFixture::leaf(markup));
+}
 
 TYPED_TEST(Tagged, NamedAndShorthandStyles) {
   using T = TestFixture;

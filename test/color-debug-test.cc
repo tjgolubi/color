@@ -75,6 +75,7 @@ TEST(color_debug_test, color_notation) {
 }
 
 TEST(color_debug_test, style_notation) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_style(tjg::color::text_style{}, "{}");
   check_style(tjg::color::absolute(tjg::color::text_style{}), "=");
   for (int mask = 0; mask < 256; ++mask) {

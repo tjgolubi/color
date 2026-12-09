@@ -1,76 +1,119 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #include <tjg/color/bits/color-ostream.hpp>
 
+#include <algorithm>
 #include <iostream>
 #include <limits>
 
 namespace tjg::color {
 
-namespace detail {
+namespace {
 
-// Assumes the standard streams use their usual buffers.
-[[nodiscard]] auto is_tty(std::ostream& os) noexcept -> bool {
-  if (&os == &std::cout)
-    return is_tty(stdout);
-  if (&os == &std::cerr || &os == &std::clog)
-    return is_tty(stderr);
-  return false;
-} // is_tty
+auto standard_file(std::ostream& os) noexcept -> FILE* {
+  if (&os == &std::cout) return stdout;
+  if (&os == &std::cerr || &os == &std::clog) return stderr;
+  return nullptr;
+}
 
-// Assumes the standard streams use their usual buffers.
-[[nodiscard]] auto is_tty(std::wostream& os) noexcept -> bool {
-  if (&os == &std::wcout)
-    return is_tty(stdout);
-  if (&os == &std::wcerr || &os == &std::wclog)
-    return is_tty(stderr);
-  return false;
-} // is_tty
+} // local
 
-} // detail
+detail::print_writer_scope::print_writer_scope(std::ostream& os)
+  : print_writer_scope{standard_file(os)}
+{}
 
 void vprint_nonunicode(std::ostream& os,
                       std::string_view fmt, std::format_args args)
 {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{os};
+  const auto scope = detail::reset_style_scope<char>{};
   std::vprint_nonunicode(os, fmt, args);
 }
 
 void vprint_unicode(std::ostream& os,
                     std::string_view fmt, std::format_args args)
 {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{os};
+  const auto scope = detail::reset_style_scope<char>{};
   std::vprint_unicode(os, fmt, args);
 }
 
 void vprint_nonunicode(std::ostream& os, const text_style& style,
                       std::string_view fmt, std::format_args args)
 {
+  const auto writer_scope = detail::print_writer_scope{os};
   auto writer = [&](const char* data, std::size_t size)
-    { os.write(data, static_cast<std::streamsize>(size)); };
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  TJG_SGR_SCOPE(writer, style);
+    { detail::write_stream(os, data, size); };
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::vprint_nonunicode(os, fmt, args);
+  scope.finish();
 }
 
 void vprint_unicode(std::ostream& os, const text_style& style,
                     std::string_view fmt, std::format_args args)
 {
+  const auto writer_scope = detail::print_writer_scope{os};
   auto writer = [&](const char* data, std::size_t size)
-    { os.write(data, static_cast<std::streamsize>(size)); };
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  TJG_SGR_SCOPE(writer, style);
+    { detail::write_stream(os, data, size); };
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::vprint_unicode(os, fmt, args);
+  scope.finish();
 }
 
 namespace {
+
+struct short_stream_write {};
+
+template<typename Char>
+class stream_output final : public detail::render_context<Char> {
+  std::basic_streambuf<Char>& _buffer;
+  bool _failed = false;
+
+  void fail() {
+    _failed = true;
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    throw short_stream_write{};
+#endif
+  }
+
+public:
+  explicit stream_output(std::basic_streambuf<Char>& buffer) : _buffer{buffer} {}
+
+  bool failed() const noexcept { return _failed; }
+
+  void write(std::basic_string_view<Char> text, std::size_t count) override {
+    constexpr auto max_size =
+      static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max());
+    for (std::size_t i = 0; i < count && !_failed; ++i) {
+      auto remaining = text;
+      while (!remaining.empty()) {
+        const auto size = std::min(remaining.size(), max_size);
+        const auto length = static_cast<std::streamsize>(size);
+        if (_buffer.sputn(remaining.data(), length) != length) {
+          fail();
+          return;
+        }
+        remaining.remove_prefix(size);
+      }
+    }
+  }
+
+  void write(Char ch, std::size_t count) override {
+    using traits = std::char_traits<Char>;
+    for (std::size_t i = 0; i < count && !_failed; ++i) {
+      if (traits::eq_int_type(_buffer.sputc(ch), traits::eof()))
+        fail();
+    }
+  }
+};
 
 template<bool Wrap = false, CharType Char>
 auto insert_styled_text(std::basic_ostream<Char>& os,
                         const basic_styled_text<Char>& value)
   -> std::basic_ostream<Char>&
 {
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
   auto sentry = typename std::basic_ostream<Char>::sentry{os};
   if (!sentry)
     return os;
@@ -94,22 +137,24 @@ auto insert_styled_text(std::basic_ostream<Char>& os,
     specs.width = alignment == 0 ? 0 : wrap_width;
   }
 
-  auto output = std::ostreambuf_iterator<Char>{os};
-  auto guard  = detail::sgr_enable_scope(detail::is_tty(os));
+  auto output = stream_output<Char>{*os.rdbuf()};
+  auto& writer = detail::get_style_writer<Char>();
 
-  bool failed;
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+  const auto initial_style = writer.style();
   try {
 #endif
     if constexpr (Wrap) {
-      failed = detail::render_wrapped(value, wrap_width, specs, output)
-                .failed();
+      detail::render_wrapped(value, wrap_width, specs, writer, output);
     } else {
       auto renderer = detail::styled_text_renderer<Char>{specs};
-      failed = renderer.format(value, output).failed();
+      renderer.format(value, writer, output);
     }
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+  } catch (const short_stream_write&) {
+    // Apply the stream's exception mask below, after unwinding the renderer.
   } catch (...) {
+    writer.reset(initial_style);
     const bool rethrow = (os.exceptions() & std::ios_base::badbit) != 0;
     // Keep the stream buffer's exception if setstate() also throws.
     try { os.setstate(std::ios_base::badbit); }
@@ -119,7 +164,7 @@ auto insert_styled_text(std::basic_ostream<Char>& os,
   }
 #endif
 
-  if (failed)
+  if (output.failed())
     os.setstate(std::ios_base::badbit);
   return os;
 } // << styled_text

@@ -3,6 +3,7 @@ project(TJG LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+find_package(Threads REQUIRED)
 
 option(TJG_INSTALL "Generate TJG install rules." ON)
 option(TJG_TEST "Build TJG tests." OFF)
@@ -28,7 +29,6 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/TaggedColors.inc"
 
 add_library(tjg STATIC
   src/format.cpp
-  src/is_tty.cpp
   src/ostream.cpp
   src/parse_styled_text.cpp
   src/sgr.cpp
@@ -39,6 +39,7 @@ add_library(tjg STATIC
 add_library(tjg::tjg ALIAS tjg)
 set_target_properties(tjg PROPERTIES OUTPUT_NAME color)
 target_compile_features(tjg PUBLIC cxx_std_23)
+target_link_libraries(tjg PUBLIC Threads::Threads)
 target_include_directories(
   tjg PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
                 $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>

@@ -19,9 +19,8 @@ void vprint_unicode(std::ostream& os, const text_style& style, std::string_view 
 
 Writes styled output using the standard Unicode printing path. `fmt` and `args` are runtime formatting inputs. The destination defaults to `stdout`; explicit overloads take a `FILE*` or `std::ostream&`. These overloads append no newline. See [`print`](print.md) for compile-time format checking.
 
-Overloads without a style still apply the destination check to styled
-arguments. See [Terminal detection](print.md#terminal-detection) for the
-rules shared by the printing overloads.
+Overloads without a style still use the installed writer for styled
+arguments. See [Writer selection](print.md#writer-selection).
 
 ### File output: `FILE* f`
 

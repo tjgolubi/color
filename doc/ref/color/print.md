@@ -23,7 +23,7 @@ void print(std::ostream& os, const text_style& style, std::format_string<T...> f
 
 Formats arguments and writes to the supplied `FILE*` or narrow
 `std::ostream`. With no destination, writes to `stdout`. The format string
-supplies any desired trailing newline. On a terminal, the overloads with
+supplies any desired trailing newline. The overloads with
 `style` apply it to the message and restore the enclosing style afterward.
 The overloads without `style` still honor styles on individual arguments.
 
@@ -41,19 +41,19 @@ Writes the formatted result to the supplied narrow C++ output stream `os`.
 Use a qualified call such as `clr::print(os, fmt, args...)` with
 `namespace clr = tjg::color;` to avoid ambiguity with `std::print`.
 
-### Terminal detection
+### Writer selection
 
-Printing and styled stream insertion emit SGR when the destination is
-detected as a terminal. The `FILE*` overloads check the supplied stream's file
-descriptor. The standard narrow and wide output streams check their associated
-C streams. `cout` and `wcout` check `stdout`, and `cerr`, `clog`, `wcerr`,
-and `wclog` check `stderr`. That mapping assumes the usual stream buffers
-and still checks the same C streams after a call to replace `rdbuf()`.
-Other C++ streams, including string streams, receive plain text.
+Printing, formatting, and styled insertion use the
+[installed writer](style-writers.md). The initial writer emits SGR. Escape
+sequences already present in a string are written as supplied.
 
-This policy applies to SGR generated while rendering styles. Escape sequences
-already present in a string are written as supplied. On native Windows, the
-CRT check can also classify other character devices as terminals.
+When printing with the default SGR writer, {color} temporarily selects plain
+text for non-terminal destinations. For C++ streams, it checks the underlying
+C stream for `std::cout`, `std::cerr`, and `std::clog` and treats other
+C++ streams as non-terminal. Formatting and stream insertion use the
+installed writer directly.
+
+See [Concurrent output](../../print.md#concurrent-output) for the lock scope.
 
 ## Parameters
 

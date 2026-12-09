@@ -13,9 +13,9 @@ constexpr auto styled(const T& value, const text_style& style);
 ## Description
 
 Applies the specified text style when formatting a value. Formatting restores
-the enclosing style afterward. Stream insertion applies the style and then
-resets to terminal defaults when styling is enabled. See
-[Terminal detection](print.md#terminal-detection) for printing and insertion.
+the enclosing style afterward. Stream insertion also restores the enclosing
+style. See [Writer selection](print.md#writer-selection) for printing and
+insertion.
 
 ## Parameters
 

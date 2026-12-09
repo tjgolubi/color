@@ -2,6 +2,7 @@
 #include "test-support.h"
 
 TEST(color_wide_test, format) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   EXPECT_EQ(tjg::color::format(fg(tjg::color::rgb(255, 20, 30)), L"rgb(255,20,30) wide"),
             L"\x1b[38;2;255;20;30mrgb(255,20,30) wide\x1b[0m");
   const auto style = tjg::color::text_style{tjg::color::emphasis::bold, tjg::color::rgb{0, 9, 255},

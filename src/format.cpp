@@ -3,18 +3,69 @@
 
 #include <system_error>
 
+#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__MSYS__)
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
 namespace tjg::color {
 
 namespace detail {
 
-[[nodiscard]] auto get_style_state() -> text_style& {
-  static text_style _state{};
-  return _state;
+namespace {
+
+template<CharType Char>
+auto default_sgr_writer() noexcept -> sgr_writer<Char>& {
+  static sgr_writer<Char> sgr;
+  return sgr;
 }
 
-[[nodiscard]] auto get_sgr_enable() -> bool& {
-  static bool _state = true;
-  return _state;
+template<CharType Char>
+auto selected_writer() noexcept -> style_writer<Char>*& {
+  static style_writer<Char>* selected = &default_sgr_writer<Char>();
+  return selected;
+}
+
+auto is_tty(FILE* fp) noexcept -> bool {
+  if (!fp) return false;
+#if defined(_WIN32) && !defined(__CYGWIN__) && !defined(__MSYS__)
+  const int fd = ::_fileno(fp);
+  return fd >= 0 && ::_isatty(fd) != 0;
+#else
+  const int fd = ::fileno(fp);
+  return fd >= 0 && ::isatty(fd) == 1;
+#endif
+}
+
+} // local
+
+auto style_writer_mutex() -> std::recursive_mutex& {
+  static std::recursive_mutex mutex;
+  return mutex;
+}
+
+template<CharType Char>
+auto get_style_writer() noexcept -> style_writer<Char>&
+{ return *selected_writer<Char>(); }
+
+template<CharType Char>
+auto exchange_style_writer(style_writer<Char>& writer) noexcept
+  -> style_writer<Char>*
+{ return std::exchange(selected_writer<Char>(), &writer); }
+
+template auto get_style_writer<char>() noexcept -> style_writer<char>&;
+template auto get_style_writer<wchar_t>() noexcept -> style_writer<wchar_t>&;
+template auto exchange_style_writer<char>(style_writer<char>&) noexcept
+  -> style_writer<char>*;
+template auto exchange_style_writer<wchar_t>(style_writer<wchar_t>&) noexcept
+  -> style_writer<wchar_t>*;
+
+print_writer_scope::print_writer_scope(FILE* fp) {
+  if (&get_style_writer<char>() == &default_sgr_writer<char>() && !is_tty(fp)) {
+    static style_writer<char> plain;
+    _selection.emplace(plain);
+  }
 }
 
 void write_file(FILE* fp, const char* data, std::size_t size) {
@@ -29,48 +80,54 @@ void write_file(FILE* fp, const char* data, std::size_t size) {
 } // detail
 
 void vprint_nonunicode(FILE* fp, std::string_view fmt, std::format_args args) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{fp};
+  const auto scope = detail::reset_style_scope<char>{};
   std::vprint_nonunicode(fp, fmt, args);
 }
 
 void vprint_unicode(FILE* fp, std::string_view fmt, std::format_args args) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{fp};
+  const auto scope = detail::reset_style_scope<char>{};
   std::vprint_unicode(fp, fmt, args);
 }
 
 auto vformat(std::string_view fmt, std::format_args args) -> std::string {
-  auto scope = detail::style_scope{};
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
+  const auto scope = detail::reset_style_scope<char>{};
   return std::vformat(fmt, args);
 }
 
 auto vformat(std::wstring_view pattern, std::wformat_args args) -> std::wstring
 {
-  auto scope = detail::style_scope{};
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
+  const auto scope = detail::reset_style_scope<wchar_t>{};
   return std::vformat(pattern, args);
 }
 
 void vprint_nonunicode(FILE* fp, const text_style& style, std::string_view fmt,
                       std::format_args args)
 {
+  const auto writer_scope = detail::print_writer_scope{fp};
   auto writer = [&](const char* data, std::size_t size)
                 { detail::write_file(fp, data, size); };
 
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  TJG_SGR_SCOPE(writer, style);
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::vprint_nonunicode(fp, fmt, args);
+  scope.finish();
 }
 
 void vprint_unicode(FILE* fp, const text_style& style, std::string_view fmt,
                     std::format_args args)
 {
+  const auto writer_scope = detail::print_writer_scope{fp};
   auto writer = [&](const char* data, std::size_t size)
                 { detail::write_file(fp, data, size); };
 
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  TJG_SGR_SCOPE(writer, style);
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::vprint_unicode(fp, fmt, args);
+  scope.finish();
 }
 
 auto vformat(const text_style& style, std::string_view fmt, std::format_args args)
@@ -80,7 +137,9 @@ auto vformat(const text_style& style, std::string_view fmt, std::format_args arg
   auto writer = [&](const char* data, std::size_t size)
                 { result.append(data, size); };
 
-  TJG_SGR_SCOPE(writer, style);
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::vformat_to(std::back_inserter(result), fmt, args);
   scope.finish();
   return result;
@@ -91,10 +150,13 @@ auto vformat(const text_style& style,
   -> std::wstring
 {
   auto result = std::wstring{};
-  auto writer = [&](const char* data, std::size_t size)
-                { result.append(data, data + size); };
+  auto writer = [&](const wchar_t* data, std::size_t size)
+                { result.append(data, size); };
 
-  TJG_SGR_SCOPE(writer, style);
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
+  auto& active = detail::get_style_writer<wchar_t>();
+  TJG_ASSERT(active.style().empty(), " non-default style state");
+  auto scope = detail::styled_output_scope{writer, style, active};
   std::vformat_to(std::back_inserter(result), pattern, args);
   scope.finish();
   return result;

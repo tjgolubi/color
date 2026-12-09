@@ -49,6 +49,9 @@ struct string_format_specs {
 
   constexpr string_format_specs() noexcept { _fill.push_back(Char{' '}); }
 
+  constexpr auto fill() const noexcept -> std::basic_string_view<Char>
+  { return _fill.view(); }
+
   constexpr void set_fill(std::basic_string_view<Char> value) {
     _fill.clear();
     _fill.append(value.data(), value.data() + value.size());

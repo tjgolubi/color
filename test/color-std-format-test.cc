@@ -3,6 +3,7 @@
 #include "test-support.h"
 
 #include <format>
+#include <sstream>
 #include <string>
 
 #include <vector>
@@ -79,6 +80,7 @@ TEST(color_std_format_test, invalid_specs) {
 }
 
 TEST(color_std_format_test, output_iterators_and_counts) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto style = tjg::color::absolute(tjg::color::bold(tjg::color::fg(tjg::color::term_color::red)));
   const auto expected = std::string_view{"\x1b[0;1;31m"};
   auto text = std::string{"prefix:"};
@@ -95,6 +97,7 @@ TEST(color_std_format_test, output_iterators_and_counts) {
 }
 
 TEST(color_std_format_test, styled_underlying_specs_and_padding) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto style = tjg::color::bold(tjg::color::fg(tjg::color::term_color::red));
   const int integer = 42;
   const auto number = tjg::color::styled(integer, style);
@@ -115,12 +118,13 @@ TEST(color_std_format_test, styled_underlying_specs_and_padding) {
   const auto bounded = std::format_to_n(output, 5, "{}", number);
   EXPECT_EQ(bounded.size, static_cast<std::ptrdiff_t>(text.size()));
   EXPECT_EQ(std::string(output, output + 5), text.substr(0, 5));
-  EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
   static_assert(!std::formattable<decltype(tjg::color::styled(not_formattable{}, {})),
                                   char>);
 }
 
 TEST(color_std_format_test, nested_native_formatting_and_absolute_styles) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline();
   for (bool absolute : {false, true}) {
     const auto body = native_nested{absolute};
@@ -134,7 +138,7 @@ TEST(color_std_format_test, nested_native_formatting_and_absolute_styles) {
     EXPECT_EQ(std::format("{}", value), expected);
     EXPECT_EQ(std::format(L"{}", value),
               (std::wstring{expected.begin(), expected.end()}));
-    EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+    EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
   }
   const int integer = 42;
   const auto red = tjg::color::fg(tjg::color::term_color::red);
@@ -143,22 +147,30 @@ TEST(color_std_format_test, nested_native_formatting_and_absolute_styles) {
   EXPECT_EQ(std::format("{}", nested), tjg::color::to_sgr(outer) + tjg::color::to_sgr(tjg::color::overlay(outer, tjg::color::fg(tjg::color::term_color::red)), outer) + "42" + tjg::color::to_sgr(outer, tjg::color::overlay(outer, tjg::color::fg(tjg::color::term_color::red))) + tjg::color::to_sgr(tjg::color::text_style{}, outer));
 }
 
-TEST(color_std_format_test, exception_restores_shared_state) {
-  tjg::color::detail::style_scope scope{};
+TEST(color_std_format_test, exception_keeps_last_applied_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline(tjg::color::bg(tjg::color::term_color::blue));
-  tjg::color::detail::get_style_state() = outer;
+  auto& writer = tjg::color::detail::get_style_writer<char>();
+  writer.reset(outer);
   const auto body = native_throwing{};
   const auto style = tjg::color::bold();
   const auto value = tjg::color::styled(body, style);
   EXPECT_THROW((void)std::format("{}", value), std::format_error);
-  EXPECT_EQ(tjg::color::detail::get_style_state(), outer);
+  EXPECT_EQ(writer.style(), tjg::color::bold(outer));
+  writer.reset(outer);
   auto output = std::string{};
   EXPECT_THROW(std::format_to(std::back_inserter(output), "{}", value),
                std::format_error);
-  EXPECT_EQ(tjg::color::detail::get_style_state(), outer);
+  EXPECT_EQ(writer.style(), tjg::color::bold(outer));
+
+  writer.reset();
+  auto stream = std::ostringstream{};
+  EXPECT_THROW(tjg::color::print(stream, "{}", value), std::format_error);
+  EXPECT_TRUE(writer.style().empty());
 }
 
 TEST(color_std_format_test, styled_character_arrays_use_c_string_semantics) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto style = tjg::color::bold();
   EXPECT_EQ(std::format("{}", tjg::color::styled("text", style)), "\x1b[1mtext\x1b[0m");
   EXPECT_EQ(std::format(L"{}", tjg::color::styled(L"text", style)), L"\x1b[1mtext\x1b[0m");

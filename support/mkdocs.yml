@@ -74,6 +74,7 @@ nav:
           - ref/color/operator-insertion.md
           - ref/color/print.md
           - ref/color/println.md
+          - ref/color/style-writers.md
           - ref/color/styled.md
           - ref/color/vformat.md
           - ref/color/vformat_to.md

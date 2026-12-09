@@ -15,8 +15,8 @@ auto wrapped(wstyled_text text) noexcept;
 Formats or inserts `text` as styled lines using [`word_wrap()`](styled_text/word_wrap.md).
 Newlines separate the lines, with no trailing newline. Empty or whitespace-only
 input produces no output.
-Printing with {color} or inserting into a stream applies
-[terminal detection](print.md#terminal-detection).
+Formatting, printing, and stream insertion use the
+[selected writer](print.md#writer-selection).
 
 In a format string of the matching character type, the field width sets the
 wrap width in display columns and defaults to 80. Precision sets the hanging

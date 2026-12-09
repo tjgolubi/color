@@ -171,18 +171,15 @@ and `overlay()` on the same line, including an absolute span.
 ### Formatting and plain text
 
 Formatting leaves the value unchanged. Relative styled text inherits the
-enclosing shared terminal state's colors and emphasis. After the complete
-replacement field, the enclosing style is restored. The shared state initially
-assumes terminal defaults. See the [shared-state rules](index.md) for
-single-threaded use and nested formatting calls.
+active writer's enclosing colors and emphasis. After the complete replacement
+field, the enclosing style is restored. The initial style uses terminal
+defaults. See [Text style rendering](index.md#TextStyleRendering) for nested
+formatting and [Concurrent output](print.md#concurrent-output) for locking.
 
-The formatter tracks the last style emitted to the terminal separately from the
-enclosing group style. Relative groups emit no SGR on entry or exit.
-Immediately before writing a text span or its padding, it emits the transition
-from the recorded terminal state to the required style. Successive text spans
-therefore transition directly without first restoring intermediate group
-styles. At field completion, it restores the enclosing shared style from the
-last emitted state.
+The writer tracks the last applied style separately from each enclosing group
+style. Immediately before writing a text span or its padding, it emits any
+transition needed for that span. Successive spans transition directly between
+styles. At field completion, it restores the enclosing style.
 
 ```cpp
 using namespace tjg::color;

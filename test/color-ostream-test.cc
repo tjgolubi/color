@@ -14,6 +14,71 @@
 #include <sstream>
 #include <locale>
 #include <iomanip>
+#include <barrier>
+#include <thread>
+
+TEST(color_ostream_test, serializes_styled_print_and_insertion) {
+  namespace clr = tjg::color;
+  const auto printed = clr::bold("printed");
+  const auto inserted = clr::underline("inserted\n");
+  const auto expected_insert = std::format("{}", inserted);
+  constexpr int repetitions = 100;
+  std::ostringstream os;
+  std::barrier start{2};
+  {
+    std::jthread print_thread{[&] {
+      start.arrive_and_wait();
+      for (int i = 0; i < repetitions; ++i)
+        clr::println(os, "{}", printed);
+    }};
+    std::jthread insert_thread{[&] {
+      start.arrive_and_wait();
+      for (int i = 0; i < repetitions; ++i)
+        os << inserted;
+    }};
+  }
+
+  const auto output = os.str();
+  std::string_view remaining{output};
+  constexpr std::string_view print_record = "printed\n";
+  int prints = 0;
+  int insertions = 0;
+  while (!remaining.empty()) {
+    if (remaining.starts_with(print_record)) {
+      ++prints;
+      remaining.remove_prefix(print_record.size());
+    } else {
+      ASSERT_TRUE(remaining.starts_with(expected_insert));
+      ++insertions;
+      remaining.remove_prefix(expected_insert.size());
+    }
+  }
+  EXPECT_EQ(prints, repetitions);
+  EXPECT_EQ(insertions, repetitions);
+}
+
+TEST(color_ostream_test, scoped_writer_serializes_bare_formatters) {
+  namespace clr = tjg::color;
+  const auto value = clr::bold("text");
+  const auto sgr = std::format("{}", value);
+  std::string explicit_output;
+  std::string default_output;
+  std::barrier start{2};
+  {
+    std::jthread explicit_thread{[&] {
+      clr::detail::style_writer<char> plain;
+      const auto selection = clr::scoped_style_writer{plain};
+      start.arrive_and_wait();
+      explicit_output = std::format("{}", value);
+    }};
+    std::jthread default_thread{[&] {
+      start.arrive_and_wait();
+      default_output = std::format("{}", value);
+    }};
+  }
+  EXPECT_EQ(explicit_output, "text");
+  EXPECT_EQ(default_output, sgr);
+}
 
 namespace {
 template<typename Char>
@@ -35,7 +100,7 @@ void check_style_insertion() {
   EXPECT_EQ(os.flags(), flags);
   EXPECT_EQ(os.fill(), Char{'*'});
   EXPECT_EQ(os.precision(), 3);
-  EXPECT_EQ(detail::get_style_state(), text_style{});
+  EXPECT_EQ(detail::get_style_writer<char>().style(), text_style{});
   os << widen("x");
   EXPECT_EQ(os.str(), widen("x****"));
   os << std::setw(7) << text_style{};
@@ -47,6 +112,7 @@ void check_style_insertion() {
 } // namespace
 
 TEST(color_ostream_test, text_style_insertion) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   check_style_insertion<char>();
   check_style_insertion<wchar_t>();
 }
@@ -100,6 +166,7 @@ TEST(color_ostream_test, emphasis_insertion_stream_settings) {
 }
 
 TEST(color_ostream_test, insertion) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   std::ostringstream os;
   const auto style = tjg::color::text_style{tjg::color::emphasis::bold, tjg::color::rgb{1, 2, 3},
                                     tjg::color::term_color::black};
@@ -111,6 +178,7 @@ TEST(color_ostream_test, insertion) {
 }
 
 TEST(color_ostream_test, insertion_wide) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   std::wostringstream os;
   const auto style = tjg::color::text_style{tjg::color::emphasis::bold, tjg::color::rgb{1, 2, 3},
                                     tjg::color::term_color::black};
@@ -122,6 +190,7 @@ TEST(color_ostream_test, insertion_wide) {
 }
 
 TEST(color_ostream_test, insertion_empty_style_and_text) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   std::ostringstream os;
   os << tjg::color::styled("plain", tjg::color::text_style{})
      << tjg::color::styled("", tjg::color::text_style{});
@@ -137,6 +206,7 @@ TEST(color_ostream_test, insertion_empty_style_and_text) {
 }
 
 TEST(color_ostream_test, insertion_stream_formatting) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   std::ostringstream os;
   os << std::hex << std::setfill('*') << std::setw(4)
      << tjg::color::styled(42, tjg::color::emphasis::bold);
@@ -167,6 +237,7 @@ auto operator<<(std::ostream& os, const stream_only_value&) -> std::ostream& {
 }  // namespace
 
 TEST(color_ostream_test, insertion_stream_only_value) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   std::ostringstream os;
   const stream_only_value value{};
   os << tjg::color::styled(value, tjg::color::emphasis::bold);
@@ -281,32 +352,48 @@ TEST(color_ostream_test, long_output) {
 }
 
 TEST(color_ostream_test, formatting_error) {
+  auto& previous = tjg::color::detail::get_style_writer<char>();
   std::ostringstream os;
   os << "original";
   EXPECT_THROW(tjg::color::vprint_nonunicode(os, tjg::color::emphasis::bold, "{", std::make_format_args()),
                std::format_error);
   EXPECT_EQ(os.str(), "original");
-  EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+  EXPECT_EQ(&tjg::color::detail::get_style_writer<char>(), &previous);
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
 }
 
 namespace {
 struct failing_streambuf : std::streambuf {
-  std::streamsize xsputn(const char*, std::streamsize) override { return 0; }
+  int writes_before_failure = 0;
+
+  std::streamsize xsputn(const char*, std::streamsize size) override {
+    if (writes_before_failure == 0) return 0;
+    --writes_before_failure;
+    return size;
+  }
 };
 }  // namespace
 
 TEST(color_ostream_test, stream_failure) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
+  auto& writer = tjg::color::detail::get_style_writer<char>();
   failing_streambuf buf;
   std::ostream os(&buf);
-  tjg::color::print(os, tjg::color::emphasis::bold, "{}", 42);
+  buf.writes_before_failure = 2;
+  EXPECT_THROW(tjg::color::print(os, tjg::color::emphasis::bold, "{}", 42),
+               std::ios_base::failure);
   EXPECT_TRUE(os.bad());
+  EXPECT_TRUE(writer.style().empty());
   os.clear();
   os.exceptions(std::ios_base::badbit);
+  buf.writes_before_failure = 1;
   EXPECT_THROW(tjg::color::println(os, tjg::color::emphasis::bold, "{}", 42),
                std::ios_base::failure);
+  EXPECT_TRUE(writer.style().empty());
 }
 
 TEST(color_ostream_test, suppressed_style_does_not_write) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   failing_streambuf buf;
   std::ostream os(&buf);
   os << std::setw(5) << tjg::color::text_style{};
@@ -339,6 +426,7 @@ auto operator<<(std::ostream& os, const throwing_value&) -> std::ostream& {
 }  // namespace
 
 TEST(color_ostream_test, suppressed_style_insertion_propagates_exception) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   counting_streambuf buffer;
   std::ostream os(&buffer);
   os.exceptions(std::ios_base::badbit);

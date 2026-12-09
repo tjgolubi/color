@@ -8,13 +8,16 @@
 #include "emphasis-format.hpp"
 #include "format-support.hpp"
 #include "sgr-support.hpp"
+#include "sgr_writer.hpp"
 #include <tjg/inline_buffer.hpp>
 #include "error-support.hpp"
 #include <tjg/utility.hpp>
 
 #include <print>
 #include <format>
+#include <iosfwd>
 #include <locale>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -30,21 +33,37 @@
 
 namespace tjg::color::detail {
 
-[[nodiscard]] auto get_style_state() -> text_style&;
+// Preserve an explicit selection. For the default SGR writer, use plain
+// output for the duration of a print call to a non-terminal.
+class print_writer_scope {
+  std::lock_guard<std::recursive_mutex> _lock{style_writer_mutex()};
+  std::optional<scoped_style_writer<char>> _selection;
 
-class style_scope {
-  text_style& _state;
-  const text_style _saved;
+public:
+  explicit print_writer_scope(FILE* fp);
+  explicit print_writer_scope(std::ostream& os);
+};
 
- public:
-  style_scope() noexcept : _state{get_style_state()}, _saved{_state} {}
+template<CharType Char>
+class reset_style_scope {
+  style_writer<Char>& _writer = get_style_writer<Char>();
+  const int _exceptions = std::uncaught_exceptions();
 
-  // Restore shared state on exceptions; partial output may remain.
-  ~style_scope() { _state = _saved; }
+public:
+  reset_style_scope() noexcept {
+    TJG_ASSERT(_writer.style().empty(), "non-default style on entry");
+  }
 
-  style_scope(const style_scope&) = delete;
-  void operator=(const style_scope&) = delete;
-}; // style_scope
+  ~reset_style_scope() {
+    if (std::uncaught_exceptions() == _exceptions) {
+      TJG_ASSERT(_writer.style().empty(), "non-default style on exit");
+    }
+    _writer.reset();
+  }
+
+  reset_style_scope(const reset_style_scope&) = delete;
+  void operator=(const reset_style_scope&) = delete;
+};
 
 template<std::output_iterator<char> OutputIt> inline
 auto write_reset(OutputIt out) -> OutputIt
@@ -70,23 +89,6 @@ auto write_debug_value(OutputIt out, const text_style& value) -> OutputIt {
   return out;
 } // write_debug_value text_style
 
-auto get_sgr_enable() -> bool&;
-
-[[nodiscard]] inline bool sgr_enabled() noexcept { return get_sgr_enable(); }
-
-class sgr_enable_scope {
-  bool& _enable;
-  const bool _save;
-
-public:
-  explicit sgr_enable_scope(bool enable) noexcept
-    : _enable{get_sgr_enable()}, _save{_enable} { _enable = enable && _enable; }
-  ~sgr_enable_scope() { _enable = _save; }
-
-  sgr_enable_scope(const sgr_enable_scope&) = delete;
-  void operator=(const sgr_enable_scope&) = delete;
-}; // sgr_enable_scope
-
 } // tjg::color::detail
 
 namespace std {
@@ -106,12 +108,11 @@ struct formatter<tjg::color::text_style, Char>
       return this->write(buffer.view(), ctx);
     }
 
-    if (value.empty() || !tjg::color::detail::sgr_enabled())
-      return ctx.out();
-
-    auto sgr = tjg::color::detail::sgr_buffer{};
-    tjg::color::detail::append_sgr(sgr, value);
-    return std::copy(sgr.begin(), sgr.end(), ctx.out());
+    const auto lock = std::lock_guard{tjg::color::detail::style_writer_mutex()};
+    auto out = tjg::color::detail::iterator_output<Char, decltype(ctx.out())>{
+      ctx.out()};
+    tjg::color::detail::get_style_writer<Char>().write(out, value);
+    return std::move(out).take_iterator();
   }
 }; // text_style formatter
 
@@ -121,45 +122,45 @@ namespace tjg::color {
 
 namespace detail {
 
-template<typename Fn>
-    requires requires(Fn& writer, const char* data, std::size_t size) {
-      writer(data, size);
-    }
-class sgr_scope {
+template<typename Fn, CharType Char = char>
+class styled_output_scope : private render_context<Char> {
   Fn _writer;
-  text_style& _state;
+  style_writer<Char>& _active;
   const text_style _saved;
-  bool _enabled = false;
   int _exceptions = std::uncaught_exceptions();
-  sgr_buffer _sgr;
   bool _finished = false;
 
-  void transition(text_style target) {
-    if (_enabled) {
-      _sgr.clear();
-      append_sgr_transition(_sgr, target, _state);
-      if (!_sgr.empty()) _writer(_sgr.data(), _sgr.size());
-    }
-    _state = target.absolute(false);
+  void write(std::basic_string_view<Char> text, std::size_t count) override {
+    for (std::size_t i = 0; i < count; ++i)
+      _writer(text.data(), text.size());
   }
 
+  void transition(text_style target) { _active.flush(*this, target); }
+
  public:
-  sgr_scope(Fn writer_, text_style style)
+  styled_output_scope(Fn writer_, text_style style,
+            style_writer<Char>& active = get_style_writer<Char>())
     : _writer{std::move(writer_)}
-    , _state{get_style_state()}
-    , _saved{_state}
-    , _enabled{sgr_enabled()}
+    , _active{active}
+    , _saved{_active.style()}
   {
     if (!style.is_absolute()) style.underlay(_saved);
     transition(style);
   }
+
+  styled_output_scope(Fn writer_,
+                      style_writer<Char>& active = get_style_writer<Char>())
+    : _writer{std::move(writer_)}
+    , _active{active}
+    , _saved{_active.style()}
+  { }
 
   void finish() {
     transition(_saved);
     _finished = true;
   }
 
-  ~sgr_scope() {
+  ~styled_output_scope() {
     if (_finished) return;
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     try {
@@ -173,16 +174,11 @@ class sgr_scope {
       // Closing SGR is best effort.
     }
 #endif
-    _state = _saved;
   }
 
-  sgr_scope(const sgr_scope&) = delete;
-  void operator=(const sgr_scope&) = delete;
-}; // sgr_scope
-
-#define TJG_SGR_SCOPE(writer, style) \
-  TJG_ASSERT(detail::get_style_state().empty(), " non-default style state"); \
-  auto scope = detail::sgr_scope{writer, style}
+  styled_output_scope(const styled_output_scope&) = delete;
+  void operator=(const styled_output_scope&) = delete;
+}; // styled_output_scope
 
 template<CharType Char>
 using format_context =
@@ -192,31 +188,24 @@ template<CharType Char>
 using format_args = std::basic_format_args<format_context<Char>>;
 
 template<CharType Char, std::output_iterator<Char> OutputIt>
-auto vformat_to(OutputIt out, const text_style& style,
+auto vformat_to(OutputIt out, text_style style,
                 std::basic_string_view<Char> fmt, format_args<Char> args,
                 const std::locale* locale = nullptr)
   -> OutputIt
 {
-  bool can_write = true;
+  const auto lock = std::lock_guard{style_writer_mutex()};
+  auto& writer = get_style_writer<Char>();
+  const auto saved_style = writer.style();
+  TJG_ASSERT(saved_style.empty(), " non-default style state");
+  if (!style.is_absolute()) style.underlay(saved_style);
+  writer.flush(out, style);
 
-  auto writer = [&](const char* data, std::size_t size) {
-    if (!can_write) return;
-    can_write = false;
-    for (std::size_t i = 0; i < size; ++i)
-      *out++ = static_cast<Char>(data[i]);
-    can_write = true;
-  }; // writer
-
-  TJG_SGR_SCOPE(writer, style);
-
-  can_write = false;
   if (locale)
     out = std::vformat_to(std::move(out), *locale, fmt, args);
   else
     out = std::vformat_to(std::move(out), fmt, args);
-  can_write = true;
 
-  scope.finish();
+  writer.flush(out, saved_style);
   return out;
 }  // vformat_to
 
@@ -254,8 +243,6 @@ auto vformat_to(OutputIt out, const std::locale& loc, const text_style& style,
 { return detail::vformat_to(std::move(out), style, fmt, args, &loc); }
 
 namespace detail {
-
-[[nodiscard]] auto is_tty(FILE* fp) noexcept -> bool;
 
 void write_file(FILE* fp, const char* data, std::size_t size);
 
@@ -315,8 +302,8 @@ inline void vprint_unicode(const text_style& style,
  */
 template<typename... T>
 void print(FILE* fp, std::format_string<T...> fmt, T&&... args) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{fp};
+  const auto scope = detail::reset_style_scope<char>{};
   std::print(fp, fmt, std::forward<T>(args)...);
 }
 
@@ -336,8 +323,8 @@ void print(std::format_string<T...> fmt, T&&... args)
  */
 template<typename... T>
 void println(FILE* fp, std::format_string<T...> fmt, T&&... args) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{fp};
+  const auto scope = detail::reset_style_scope<char>{};
   std::println(fp, fmt, std::forward<T>(args)...);
 }
 
@@ -346,8 +333,8 @@ void println(std::format_string<T...> fmt, T&&... args)
 { tjg::color::println(stdout, fmt, std::forward<T>(args)...); }
 
 inline void println(FILE* fp = stdout) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{fp};
+  const auto scope = detail::reset_style_scope<char>{};
   std::println(fp);
 }
 
@@ -366,12 +353,14 @@ template<typename... T>
 void print(FILE* fp, const text_style& style,
            std::format_string<T...> fmt, T&&... args)
 {
+  const auto writer_scope = detail::print_writer_scope{fp};
   auto writer = [&](const char* data, std::size_t size)
                 { detail::write_file(fp, data, size); };
 
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  TJG_SGR_SCOPE(writer, style);
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::print(fp, fmt, std::forward<T>(args)...);
+  scope.finish();
 }
 
 /**
@@ -405,12 +394,14 @@ template<typename... T>
 void println(FILE* fp, const text_style& style,
              std::format_string<T...> fmt, T&&... args)
 {
+  const auto writer_scope = detail::print_writer_scope{fp};
   auto writer = [&](const char* data, std::size_t size)
                 { detail::write_file(fp, data, size); };
 
-  auto guard = detail::sgr_enable_scope{detail::is_tty(fp)};
-  TJG_SGR_SCOPE(writer, style);
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::println(fp, fmt, std::forward<T>(args)...);
+  scope.finish();
 }
 
 /**
@@ -517,25 +508,17 @@ struct basic_styled_arg_formatter : Formatter {
   auto format(const detail::styled_arg<T>& arg, FormatContext& ctx) const
     -> decltype(ctx.out())
   {
+    const auto lock = std::lock_guard{style_writer_mutex()};
+    auto& writer = get_style_writer<Char>();
+    const auto saved_style = writer.style();
+    auto effective = arg.style;
+    if (!effective.is_absolute()) effective.underlay(saved_style);
+
     auto out = ctx.out();
-    auto can_write = true;
-
-    auto writer = [&](const char* data, std::size_t size) {
-      if (!can_write) return;
-      can_write = false;
-      for (auto i = std::size_t{0}; i < size; ++i)
-        *out++ = static_cast<Char>(data[i]);
-      can_write = true;
-    }; // writer
-
-    auto scope = sgr_scope{writer, arg.style};
-
-    can_write = false;
+    writer.flush(out, effective);
     ctx.advance_to(std::move(out));
     out = Formatter::format(arg.value, ctx);
-    can_write = true;
-
-    scope.finish();
+    writer.flush(out, saved_style);
     return out;
   }
 };  // basic_styled_arg_formatter

@@ -22,11 +22,11 @@ void println(FILE* f = stdout);
 
 ## Description
 
-Writes the formatted message and a newline. On a terminal, the overloads with
+Writes the formatted message and a newline. The overloads with
 `style` apply it through the newline and then restore the enclosing style.
 The formatting overloads without `style` still honor styles on individual
 arguments.
-See [Terminal detection](print.md#terminal-detection) for the shared policy.
+See [Writer selection](print.md#writer-selection) for the shared policy.
 
 ### File output: `FILE* f`
 

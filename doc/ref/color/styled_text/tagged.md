@@ -26,6 +26,9 @@ Parses inline markup into styled text. The narrow and wide overloads use
 the same grammar. The template also lets you specify `char` or `wchar_t`
 explicitly.
 
+Use [`tagged_writer`](../style-writers.md#tagged_writer) to generate markup
+that this function can parse.
+
 ### Style tags
 
 Tag names are lowercase and case-sensitive. Tags can nest. Each relative
@@ -43,6 +46,8 @@ style. Closing a tag restores the enclosing style.
 
 Color tags accept [named RGB colors](../colors/rgb/rgb-constants.md),
 `#RRGGBB` in either hex case, and `term_` names such as `term_red`.
+Use `cube123` for cube coordinates `{1, 2, 3}`. Each digit can be 0 to 5.
+Use `gray12` for grayscale index 12. The allowed indices are 0 to 23.
 The `term_` names use [terminal palette slots](../colors/term_color.md).
 Fixed Xterm RGB names use `xterm_`, as in `xterm_red`. Close shorthand color
 tags with `</>`. Explicit `<color=…>` tags accept `</color>` or `</>`.

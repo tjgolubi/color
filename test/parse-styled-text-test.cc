@@ -107,6 +107,7 @@ TEST(parse_styled_text_test, sgr) { check_sgr<char>(); check_sgr<wchar_t>(); }
 TEST(parse_styled_text_test, literal_escapes) { check_literal_escapes<char>(); check_literal_escapes<wchar_t>(); }
 
 TEST(parse_styled_text_test, overloads_and_round_trip) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   EXPECT_EQ(tjg::color::parse_styled_text("plain").plain_text(), "plain");
   EXPECT_EQ(tjg::color::parse_styled_text(L"wide").plain_text(), L"wide");
   EXPECT_EQ(tjg::color::parse_styled_text(std::string{"owned"}).plain_text(), "owned");
@@ -164,6 +165,7 @@ TEST(parse_styled_text_test, reset_boundaries) {
 }
 
 TEST(parse_styled_text_test, enclosing_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline();
   EXPECT_EQ(tjg::color::format(outer, "A{}B", tjg::color::parse_styled_text("plain")),
             tjg::color::format(outer, "AplainB"));

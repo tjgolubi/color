@@ -1014,6 +1014,7 @@ TEST(color_test, sgr_transition_all_emphasis_pairs) {
 }
 
 TEST(color_test, palette_ansi_escape) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const struct {
     tjg::color::color_t color;
     const char* foreground;
@@ -1342,6 +1343,7 @@ TEST(color_test, color_variant_constexpr) {
 }
 
 TEST(color_test, color_variant_style_values) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   static_assert(std::is_same<decltype(tjg::color::text_style{}.fg()),
                              tjg::color::color_t>::value &&
                     std::is_same<decltype(tjg::color::text_style{}.bg()),
@@ -1871,6 +1873,7 @@ void check_free_emphasis(tjg::color::emphasis attribute,
 }
 
 TEST(color_test, emphasis_factories) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
 #define CHECK_EMPHASIS_FACTORY(name)                                      \
   static_assert(std::is_same<decltype(tjg::color::name()),                        \
                              tjg::color::text_style>::value,                    \
@@ -1952,6 +1955,7 @@ TEST(color_test, free_emphasis_constexpr) {
 }
 
 TEST(color_test, fluent_emphasis) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   using tjg::color::text_style;
 #define CHECK_EMPHASIS(name)                                                 \
   static_assert(noexcept(text_style{}.name()), "setter must be noexcept");   \
@@ -2173,6 +2177,7 @@ TEST(color_test, text_style) {
 }
 
 TEST(color_test, strike_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   using tjg::color::emphasis;
   using tjg::color::term_color;
   using tjg::color::text_style;
@@ -2191,6 +2196,7 @@ TEST(color_test, strike_style) {
 }
 
 TEST(color_test, term_color_boundaries) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   using tjg::color::term_color;
   EXPECT_EQ(static_cast<int>(term_color::black), 0);
   EXPECT_EQ(static_cast<int>(term_color::white), 7);
@@ -2219,6 +2225,7 @@ TEST(color_test, term_color_boundaries) {
 }
 
 TEST(color_test, format) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   EXPECT_EQ(tjg::color::format(tjg::color::text_style(), "no style"), "no style");
   EXPECT_EQ(tjg::color::format(fg(tjg::color::rgb(255, 20, 30)), "rgb(255,20,30)"),
             "\x1b[38;2;255;20;30mrgb(255,20,30)\x1b[0m");
@@ -2281,11 +2288,20 @@ TEST(color_test, format) {
 }
 
 TEST(color_test, format_to) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   auto out = std::string();
   tjg::color::format_to(std::back_inserter(out), fg(tjg::color::rgb(255, 20, 30)),
                  "rgb(255,20,30){}{}{}", 1, 2, 3);
   EXPECT_EQ(std::string(out.data(), out.size()),
             "\x1b[38;2;255;20;30mrgb(255,20,30)123\x1b[0m");
+
+  out.clear();
+  const auto style = tjg::color::bold();
+  EXPECT_THROW(tjg::color::vformat_to(std::back_inserter(out), style, "{",
+                                     std::make_format_args()),
+               std::format_error);
+  EXPECT_EQ(out, "\x1b[1m");
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), style);
 }
 
 TEST(color_test, print) {
@@ -2320,6 +2336,7 @@ TEST(color_test, println) {
 }
 
 TEST(color_test, compact_sgr_combined_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto style = tjg::color::text_style{static_cast<tjg::color::emphasis>(0xff),
                                     tjg::color::rgb{0, 9, 255}, tjg::color::cube{0}};
   const auto sgr = std::string{
@@ -2340,6 +2357,7 @@ TEST(color_test, compact_sgr_combined_style) {
 }
 
 TEST(color_test, compact_sgr_empty_and_single_components) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_to_sgr(tjg::color::text_style{}, "");
   EXPECT_EQ(tjg::color::format(tjg::color::text_style{}, "plain"), "plain");
   EXPECT_EQ(std::format("{:>5}", tjg::color::styled(42, tjg::color::text_style{})), "   42");
@@ -2437,6 +2455,7 @@ TEST(color_test, wrap_sgr_literal_payload) {
 }
 
 TEST(color_test, absolute_style_sgr) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto reset = tjg::color::text_style{}.absolute();
   check_to_sgr(reset, "\x1b[0m");
   const auto style = tjg::color::underline().absolute();

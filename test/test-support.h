@@ -3,12 +3,27 @@
 #define TJG_TEST_SUPPORT_H_
 
 #include "gtest/gtest.h"
+#include <tjg/color/bits/sgr_writer.hpp>
 
 #include <string>
 
 #include <cstdio>
 
 namespace tjg::test {
+class scoped_sgr_writers {
+  color::detail::sgr_writer<char> _narrow;
+  color::detail::sgr_writer<wchar_t> _wide;
+  color::scoped_style_writer<char> _narrow_scope{_narrow};
+  color::scoped_style_writer<wchar_t> _wide_scope{_wide};
+};
+
+class scoped_plain_writers {
+  color::detail::style_writer<char> _narrow;
+  color::detail::style_writer<wchar_t> _wide;
+  color::scoped_style_writer<char> _narrow_scope{_narrow};
+  color::scoped_style_writer<wchar_t> _wide_scope{_wide};
+};
+
 class output_redirect {
   std::FILE* _file;
   std::FILE* _capture = nullptr;

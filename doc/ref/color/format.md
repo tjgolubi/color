@@ -15,7 +15,10 @@ auto format(const text_style& style, std::wformat_string<T...> pattern, T&&... a
 
 ## Description
 
-Formats arguments using the standard format string syntax. Returns a string with the [SGR](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters) needed to apply `style` and restore the terminal defaults. A relative empty style contributes no outer styling. Styled arguments can apply and restore their own styles.
+Formats arguments using the standard format string syntax. Returns a string
+using the [selected writer](style-writers.md) to apply `style` and restore the
+entry style. A relative empty style contributes no outer styling. Styled
+arguments can apply and restore their own styles.
 
 `fmt` is checked at compile time. For a runtime format string, see [`vformat`](vformat.md). For an output iterator, see [`format_to`](format_to.md).
 

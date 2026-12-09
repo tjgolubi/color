@@ -5,7 +5,7 @@
 
 #include <tjg/color/styled_text.hpp>
 #include "format-support.hpp"
-#include "sgr-support.hpp"
+#include "style_writer.hpp"
 #include "text_style-format.hpp"
 #include "unicode.hpp"
 
@@ -29,9 +29,9 @@ auto styled_text_width(std::basic_string_view<Char> text) noexcept
 }
 
 /**
- * Formats an owning styled-text tree using ordinary ANSI SGR sequences.
+ * Formats an owning styled-text tree through the active style writer.
  * Relative nodes inherit their enclosing style; absolute nodes start from
- * terminal defaults. Debug presentation (`?`) displays stored node styles and
+ * output defaults. Debug presentation (`?`) displays stored node styles and
  * quoted leaf strings, indenting children by two spaces per level.
  */
 
@@ -46,21 +46,6 @@ class styled_text_renderer {
     _remaining = _specs.precision;
     _stopped = false;
   }
-
-  template<std::output_iterator<Char> OutputIt>
-  static auto transition(text_style& style, OutputIt out) -> OutputIt {
-    auto& terminal = get_style_state();
-    if (style == terminal)
-      return out;
-    if (sgr_enabled()) {
-      auto sgr = sgr_buffer{};
-      detail::append_sgr_transition(sgr, style, terminal);
-      for (const auto ch : sgr.view())
-        *out++ = static_cast<Char>(ch);
-    }
-    terminal = style.absolute(false);
-    return out;
-  } // transition
 
   template<std::output_iterator<Char> OutputIt>
   static auto write_debug(const basic_styled_text<Char>& node, OutputIt out,
@@ -118,45 +103,41 @@ class styled_text_renderer {
     return width;
   } // measure
 
-  template<std::output_iterator<Char> OutputIt>
-  auto write_node(const basic_styled_text<Char>& node,
+  void write_node(const basic_styled_text<Char>& node,
                   const text_style& enclosing,
-                  OutputIt out,
+                  style_writer<Char>& writer, render_context<Char>& out,
                   std::size_t left = 0, std::size_t right = 0,
                   std::size_t indent = 0)
-    -> OutputIt
   {
     if ((node.empty() || _stopped) && left == 0 && right == 0 && indent == 0)
-      return out;
+      return;
     auto effective = node._style;
     if (!effective.is_absolute())
       effective.underlay(enclosing);
     if (indent != 0 || left != 0) {
-      out = transition(effective, std::move(out));
-      for (std::size_t i = 0; i < indent; ++i)
-        *out++ = Char{' '};
-      out = _specs.pad(std::move(out), left);
+      writer.flush(out, effective);
+      effective.absolute(false);
+      writer.write(out, effective, indent, Char{' '});
+      writer.write(out, effective, _specs.fill(), left);
     }
     if (!node._children.empty()) {
-      if (effective.is_absolute())
-        out = transition(effective, std::move(out));
+      if (effective.is_absolute()) {
+        writer.flush(out, effective);
+        effective.absolute(false);
+      }
       for (const auto& child : node._children) {
         if (_stopped) break;
-        out = write_node(child, effective, std::move(out));
+        write_node(child, effective, writer, out);
       }
     } else if (!node.empty() && !_stopped) {
       const auto& text  = *node._text;
       const auto prefix = take(text);
       if (prefix.size != 0) {
-        out = transition(effective, std::move(out));
-        out = std::copy(text.data(), text.data() + prefix.size, std::move(out));
+        writer.write(out, effective, {text.data(), prefix.size});
+        effective.absolute(false);
       }
     }
-    if (right != 0) {
-      out = transition(effective, std::move(out));
-      out = _specs.pad(std::move(out), right);
-    }
-    return out;
+    writer.write(out, effective, _specs.fill(), right);
   } // write_node
 
  public:
@@ -172,6 +153,15 @@ class styled_text_renderer {
     if (_specs.debug)
       return write_debug(value, std::move(out));
 
+    const auto lock = std::lock_guard{style_writer_mutex()};
+    auto output = iterator_output<Char, OutputIt>{std::move(out)};
+    format(value, get_style_writer<Char>(), output, indent);
+    return std::move(output).take_iterator();
+  } // format
+
+  void format(const basic_styled_text<Char>& value, style_writer<Char>& writer,
+              render_context<Char>& out, std::size_t indent = 0)
+  {
     auto padding = std::size_t{0};
     if ( _specs.width != 0
       || _specs.precision != std::numeric_limits<std::size_t>::max())
@@ -180,7 +170,7 @@ class styled_text_renderer {
       const auto width = measure(value);
       if (_specs.width > width) padding = _specs.width - width;
       if (width == 0 && padding == 0)
-        return out;
+        return;
     }
 
     reset();
@@ -188,11 +178,13 @@ class styled_text_renderer {
                     ? padding : (_specs.alignment == '^')
                               ? (padding / 2) : 0;
     if (_specs.precision == 0) _stopped = true;
-    auto initial = get_style_state();
-    auto scope = detail::style_scope{};
-    out = write_node(value, initial, std::move(out), left, padding - left,
-                     indent);
-    return transition(initial, std::move(out));
+    const auto initial = writer.style();
+    auto do_write = [&out](const Char* data, std::size_t size) {
+      out.write({data, size});
+    };
+    auto scope = detail::styled_output_scope{do_write, writer};
+    write_node(value, initial, writer, out, left, padding - left, indent);
+    scope.finish();
   } // format
 
 };  // styled_text_renderer
@@ -239,11 +231,11 @@ auto wrap_for_formatting(const styled_text& text, std::size_t width,
 auto wrap_for_formatting(const wstyled_text& text, std::size_t width,
                          std::size_t indent) -> std::vector<wstyled_text>;
 
-template<CharType Char, std::output_iterator<Char> OutputIt>
-auto render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
-                    const string_format_specs<Char>& specs, OutputIt out,
+template<CharType Char>
+void render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
+                    const string_format_specs<Char>& specs,
+                    style_writer<Char>& writer, render_context<Char>& output,
                     std::size_t indent = 0)
-  -> OutputIt
 {
   const auto lines = wrap_for_formatting(text, width, indent);
   auto renderer = styled_text_renderer<Char>{specs};
@@ -252,14 +244,24 @@ auto render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
   auto continuation = styled_text_renderer<Char>{continuation_specs};
   for (auto line = lines.begin(); line != lines.end(); ++line) {
     const auto first = line == lines.begin();
-    if (!first) *out++ = static_cast<Char>('\n');
+    if (!first) writer.write(output, writer.style(), 1, Char{'\n'});
     if (indent != 0 && line->empty()) continue;
     if (first || indent == 0)
-      out = renderer.format(*line, std::move(out));
+      renderer.format(*line, writer, output);
     else
-      out = continuation.format(*line, std::move(out), indent);
+      continuation.format(*line, writer, output, indent);
   }
-  return out;
+}
+
+template<CharType Char, std::output_iterator<Char> OutputIt>
+auto render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
+                    const string_format_specs<Char>& specs, OutputIt out,
+                    std::size_t indent = 0) -> OutputIt
+{
+  const auto lock = std::lock_guard{style_writer_mutex()};
+  auto output = iterator_output<Char, OutputIt>{std::move(out)};
+  render_wrapped(text, width, specs, get_style_writer<Char>(), output, indent);
+  return std::move(output).take_iterator();
 }
 
 template<CharType Char>

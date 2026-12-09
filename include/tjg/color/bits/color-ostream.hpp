@@ -20,6 +20,17 @@
 
 namespace tjg::color {
 
+namespace detail {
+
+template<CharType Char>
+void write_stream(std::basic_ostream<Char>& os, const Char* data,
+                  std::size_t size) {
+  if (!os.write(data, static_cast<std::streamsize>(size)))
+    TJG_THROW(std::ios_base::failure{"writing styled output"});
+}
+
+} // detail
+
 /**
  * Inserts color values and emphasis using their value notation.
  * Emphasis names are enclosed in braces; empty emphasis displays `{}`.
@@ -37,29 +48,33 @@ auto operator<<(std::basic_ostream<Char>& os, const T& value)
 {
   auto buf = basic_inline_buffer<Char>{};
   (void) write_value(std::back_inserter(buf), value);
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
   return os << buf.view();
 }
 
-namespace detail {
-
-[[nodiscard]] auto is_tty(std::ostream&)  noexcept -> bool;
-[[nodiscard]] auto is_tty(std::wostream&) noexcept -> bool;
-
-} // detail
-
 /**
- * Writes a style's SGR sequence without a trailing reset. An empty style
- * writes a reset. Pending stream width and other formatting settings are
- * preserved. This raw output does not update the tracked formatting style.
+ * Writes a standalone style through the selected writer. With SGR, an empty
+ * style writes a reset. Pending stream formatting settings are preserved.
  */
 template<CharType Char>
 auto operator<<(std::basic_ostream<Char>& os, const text_style& style)
   -> std::basic_ostream<Char>&
 {
-  if (!detail::is_tty(os)) return os;
-  auto buffer = detail::basic_sgr_buffer<Char>{};
-  detail::append_sgr(buffer, style.empty() ? absolute(style) : style);
-  return os.write(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+  const auto lock = std::lock_guard{detail::style_writer_mutex()};
+  class stream_output : public detail::render_context<Char> {
+    std::basic_ostream<Char>& _stream;
+
+  public:
+    explicit stream_output(std::basic_ostream<Char>& stream) : _stream{stream} {}
+
+    void write(std::basic_string_view<Char> text, std::size_t count) override {
+      for (std::size_t i = 0; i < count; ++i)
+        detail::write_stream(_stream, text.data(), text.size());
+    }
+  } out{os};
+  detail::get_style_writer<Char>().write(
+      out, style.empty() ? absolute(style) : style);
+  return os;
 }
 
 namespace detail {
@@ -68,30 +83,16 @@ template<typename T, CharType Char>
 auto operator<<(std::basic_ostream<Char>& os, const styled_arg<T>& arg)
   -> std::basic_ostream<Char>&
 {
-  if (arg.style.empty() || !is_tty(os))
+  const auto lock = std::lock_guard{style_writer_mutex()};
+  if (arg.style.empty())
     return os << arg.value;
 
-  constexpr auto reset = sgr_reset<Char>();
-
-  auto write_view = [&os](std::basic_string_view<Char> sgr) -> decltype(os)
-    { return os.write(sgr.data(), static_cast<std::streamsize>(sgr.size())); };
-
-  auto sgr = basic_sgr_buffer<Char>{};
-  append_sgr(sgr, arg.style);
-  write_view(sgr.view());
-#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
-  try {
-#endif
-    os << arg.value;
-#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
-  } catch (...) {
-    // Reset is best-effort; preserve the original insertion exception.
-    try { write_view(reset); }
-    catch (...) { }
-    throw;
-  }
-#endif
-  return write_view(reset);
+  auto writer = [&os](const Char* data, std::size_t size)
+    { write_stream(os, data, size); };
+  auto scope = styled_output_scope{writer, arg.style, get_style_writer<Char>()};
+  os << arg.value;
+  scope.finish();
+  return os;
 } // << styled_arg
 
 /// Inserts wrapped lines, consuming the stream's field width.
@@ -126,17 +127,19 @@ template<typename... T>
 void print(std::ostream& os, const text_style& style,
            std::format_string<T...> fmt, T&&... args)
 {
+  const auto writer_scope = detail::print_writer_scope{os};
   auto writer = [&](const char* data, std::size_t size)
-    { os.write(data, static_cast<std::streamsize>(size)); };
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  TJG_SGR_SCOPE(writer, style);
+    { detail::write_stream(os, data, size); };
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::print(os, fmt, std::forward<T>(args)...);
+  scope.finish();
 }
 
 template<typename... T>
 void print(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{os};
+  const auto scope = detail::reset_style_scope<char>{};
   std::print(os, fmt, std::forward<T>(args)...);
 }
 
@@ -148,17 +151,19 @@ template<typename... T>
 void println(std::ostream& os, const text_style& style,
              std::format_string<T...> fmt, T&&... args)
 {
+  const auto writer_scope = detail::print_writer_scope{os};
   auto writer = [&](const char* data, std::size_t size)
-    { os.write(data, static_cast<std::streamsize>(size)); };
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  TJG_SGR_SCOPE(writer, style);
+    { detail::write_stream(os, data, size); };
+  const auto reset_scope = detail::reset_style_scope<char>{};
+  auto scope = detail::styled_output_scope{writer, style};
   std::println(os, fmt, std::forward<T>(args)...);
+  scope.finish();
 }
 
 template<typename... T>
 void println(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
-  auto guard = detail::sgr_enable_scope{detail::is_tty(os)};
-  auto scope = detail::style_scope{};
+  const auto writer_scope = detail::print_writer_scope{os};
+  const auto scope = detail::reset_style_scope<char>{};
   std::println(os, fmt, std::forward<T>(args)...);
 }
 

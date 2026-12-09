@@ -1,10 +1,13 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #include <tjg/color/styled_text.hpp>
+#include <tjg/color/bits/tagged_writer.hpp>
 
 #include "WrapData.hpp"
 #include "unicode_scalar.hpp"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <optional>
 
 namespace tjg::color::detail {
@@ -74,6 +77,16 @@ constexpr auto read_hex(std::basic_string_view<Char> text) noexcept
   return value;
 }
 
+struct attribute_entry { std::string_view name, short_name; emphasis value; };
+constexpr auto attributes = [] {
+  using enum emphasis;
+  return std::array<attribute_entry, 8>{{
+    {"bold", "b", bold}, {"faint", {}, faint}, {"italic", "i", italic},
+    {"underline", "u", underline}, {"blink", {}, blink},
+    {"reverse", {}, reverse}, {"conceal", {}, conceal}, {"strike", "s", strike}
+  }};
+}();
+
 template<CharType Char>
 auto apply_attribute(std::basic_string_view<Char> name, text_style& style,
                      bool allow_short = false) noexcept -> bool
@@ -82,13 +95,6 @@ auto apply_attribute(std::basic_string_view<Char> name, text_style& style,
     style.absolute();
     return true;
   }
-  struct entry { std::string_view name, short_name; emphasis value; };
-  using enum emphasis;
-  static constexpr entry attributes[] = {
-    {"bold", "b", bold}, {"faint", {}, faint}, {"italic", "i", italic},
-    {"underline", "u", underline}, {"blink", {}, blink},
-    {"reverse", {}, reverse}, {"conceal", {}, conceal}, {"strike", "s", strike}
-  };
   for (const auto& e : attributes) {
     if (matches(name, e.name)
         || (allow_short && !e.short_name.empty() && matches(name, e.short_name))) {
@@ -104,6 +110,30 @@ constexpr rgb_entry rgb_names[] = {
 #include "TaggedColors.inc"
 };
 
+constexpr auto preferred_rgb_names = [] {
+  const auto preferred = [](const rgb_entry& e) {
+    return !e.name.starts_with("xterm_")
+        && e.name != "aqua" && e.name != "fuchsia" && e.name != "silver";
+  };
+  auto entries = std::array<rgb_entry, std::ranges::count_if(rgb_names, preferred)>{};
+  std::ranges::copy_if(rgb_names, entries.begin(), preferred);
+  std::ranges::sort(entries, {}, &rgb_entry::value);
+  return entries;
+}();
+
+template<CharType Char>
+auto gray_index(std::basic_string_view<Char> digits) noexcept -> std::optional<int>
+{
+  if (digits.empty() || digits.size() > 2) return std::nullopt;
+  int index = 0;
+  for (const auto ch : digits) {
+    if (ch < '0' || ch > '9') return std::nullopt;
+    index = 10 * index + static_cast<int>(ch - '0');
+  }
+  if (index > 23) return std::nullopt;
+  return index;
+} // gray_index
+
 template<CharType Char>
 auto color_named(std::basic_string_view<Char> name) noexcept
   -> std::optional<color_t>
@@ -114,6 +144,14 @@ auto color_named(std::basic_string_view<Char> name) noexcept
       if (const auto value = read_hex(name.substr(1)))
         return rgb{*value};
     return std::nullopt;
+  }
+  if (name.size() == 7 && matches(name.substr(0, 4), "cube")) {
+    const auto channels = name.substr(4);
+    if (std::ranges::all_of(channels, [](Char ch) { return ch >= '0' && ch <= '5'; }))
+      return cube{channels[0] - '0', channels[1] - '0', channels[2] - '0'};
+  }
+  if (matches(name.substr(0, 4), "gray")) {
+    if (const auto index = gray_index(name.substr(4))) return gray{*index};
   }
   if (matches(name.substr(0, 5), "term_")) {
     for (int i = 0; i < 16; ++i) {
@@ -131,6 +169,38 @@ auto color_named(std::basic_string_view<Char> name) noexcept
     return found->value;
   return std::nullopt;
 }
+
+void append_tag_color(basic_inline_buffer<char>& out, const color_t& color) {
+  std::visit([&](const auto& value) {
+    using type = std::decay_t<decltype(value)>;
+    if constexpr (std::same_as<type, rgb>) {
+      const auto found = std::ranges::lower_bound(preferred_rgb_names, value,
+                                                 {}, &rgb_entry::value);
+      if (found != preferred_rgb_names.end() && found->value == value) {
+        out.append(found->name);
+        return;
+      }
+      constexpr auto digits = std::string_view{"0123456789abcdef"};
+      out.push_back('#');
+      for (const auto channel : {value.r, value.g, value.b}) {
+        out.push_back(digits[channel >> 4]);
+        out.push_back(digits[channel & 0xf]);
+      }
+    } else if constexpr (std::same_as<type, term_color>) {
+      out.append("term_");
+      out.append(name_of(value));
+    } else if constexpr (std::same_as<type, cube>) {
+      out.append("cube");
+      for (const auto channel : {value.r(), value.g(), value.b()})
+        out.push_back(static_cast<char>('0' + channel));
+    } else if constexpr (std::same_as<type, gray>) {
+      out.append("gray");
+      char digits[2];
+      const auto end = std::to_chars(digits, digits + sizeof digits, value.index());
+      out.append(digits, end.ptr);
+    }
+  }, color);
+} // append_tag_color
 
 template<CharType Char>
 auto parse_attributes(std::basic_string_view<Char> text) noexcept
@@ -217,6 +287,48 @@ void append_scalar(std::basic_string<Char>& text, std::uint32_t cp) {
 }
 
 } // namespace
+
+void append_tagged_transition(basic_inline_buffer<char>& out,
+                              const text_style& before, const text_style& after)
+{
+  const bool same_colors = before.fg() == after.fg() && before.bg() == after.bg();
+  auto old_bits = std::to_underlying(before.emph());
+  auto new_bits = std::to_underlying(after.emph());
+
+  // Color is the outer tag. Common attributes in enum order stay nested
+  // inside it until the first attribute that needs to change.
+  if (same_colors) {
+    for (const auto& attribute : attributes) {
+      const auto bit = std::to_underlying(attribute.value);
+      if ((old_bits & bit) != (new_bits & bit)) break;
+      old_bits &= static_cast<decltype(old_bits)>(~bit);
+      new_bits &= static_cast<decltype(new_bits)>(~bit);
+    }
+  }
+
+  for (const auto& attribute : attributes) {
+    if (old_bits & std::to_underlying(attribute.value)) out.append("</>");
+  }
+  if (!same_colors) {
+    if (before.has_fg() || before.has_bg()) out.append("</>");
+    if (after.has_fg() || after.has_bg()) {
+      out.append(after.has_bg() ? "<color=" : "<");
+      if (after.has_fg()) append_tag_color(out, after.fg());
+      if (after.has_bg()) {
+        out.append(after.has_fg() ? " on " : "on ");
+        append_tag_color(out, after.bg());
+      }
+      out.push_back('>');
+    }
+  }
+
+  for (const auto& attribute : attributes) {
+    if ((new_bits & std::to_underlying(attribute.value)) == 0) continue;
+    out.push_back('<');
+    out.append(attribute.short_name.empty() ? attribute.name : attribute.short_name);
+    out.push_back('>');
+  }
+} // append_tagged_transition
 
 template<CharType Char>
 class tagged_parser {

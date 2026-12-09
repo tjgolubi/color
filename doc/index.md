@@ -31,8 +31,9 @@ int main() {
   using enum term_color;
   auto result = 42;
   auto style = fg(rgb::forest_green).bold();
-  println(style, "The result is {} bytes.", result);
-  tjg::color::println(stdout, "The result is {} bytes.", styled(result, fg(red)));
+  const auto out = sgr_writer_adapter(stdout);
+  println(out, style, "The result is {} bytes.", result);
+  tjg::color::println(out, "The result is {} bytes.", styled(result, fg(red)));
 }
 ```
 
@@ -40,9 +41,9 @@ int main() {
 The result is <span style="color: #CD0000">42</span> bytes.</pre>
 
 The first call styles the entire message. The second styles only `42`.
-Both show styling in a terminal and write plain text when you redirect output
-to a file or pipe. Use {color}'s print functions whenever an argument may
-contain styled text. See [Styled Output](print.md) for details.
+SGR is the initial writer, and the SGR adapter selects it explicitly.
+Both calls write styled output wherever `stdout` goes.
+See [Styled Output](print.md) for details.
 
 ## Demonstration Programs
 
@@ -146,12 +147,12 @@ auto combined = red | blue;       // rgb{255, 0, 238}.
 
 <a id="TextStyleRendering"></a>
 
-Styled formatting and printing use [SGR] (Select Graphic Rendition) to
-apply the requested style and then restore the enclosing style. A relative
-style inherits any unspecified colors and combines its emphasis with the
-enclosing style.
+Styled formatting and printing use the active writer to apply the requested
+style and restore the enclosing style. The default writer uses [SGR] (Select
+Graphic Rendition). A relative style inherits any unspecified colors and
+combines its emphasis with the enclosing style.
 
-A shared terminal style carries the enclosing style through replacement fields.
+The active writer carries the enclosing style through replacement fields.
 Relative styled arguments and structured text inherit missing colors and combine
 emphasis with that style. Each field restores the enclosing style afterward:
 
@@ -187,19 +188,19 @@ See the [TableDemo walkthrough](table-demo.md) for a complete
 example combining column defaults, row emphasis, absolute spans, UTF-8 display
 widths, and fixed-width formatting, with build and run instructions.
 
-The library keeps one shared `text_style`, initially set to terminal defaults.
-Styled formatting saves and restores that value, including on exceptions.
-Nested `format` and `format_to` calls share the active style even when they
-construct a new formatting context. Formatting contexts carry no terminal state.
+The writer tracks the applied style, initially set to terminal defaults.
+Nested formatting uses that style even when it creates a new formatting
+context. A process-wide recursive mutex protects writer selection and styled
+output. See [Concurrent output](print.md#concurrent-output) for the scope
+of that lock.
 
-This implementation is single-threaded, with no mutex or thread-local state.
-Styled formatting runs at runtime, including with compiled format strings;
-it cannot be constant-evaluated because it accesses mutable static storage.
-Raw SGR embedded in strings and external terminal styling are not tracked.
+Styled formatting runs at runtime. The writer tracks the styles it applies
+through the API. Raw SGR in strings and external styling are outside that
+tracking.
 
-The [output functions](print.md) emit escape sequences only when output is
-directed to a terminal (typically `stdout` or `stderr).
-The [formatting functions](format.md) store those sequences in their result.
+The [output functions](print.md) and [formatting functions](format.md) use the
+installed writer. {color}'s print functions temporarily select plain text
+for non-terminal destinations when the default SGR writer is active.
 For format string syntax, see the
 [C++23 format specifiers](https://timsong-cpp.github.io/cppwp/n4950/format.string.std).
 
@@ -224,8 +225,8 @@ auto text  = std::format("{:04}", styled(42, bold()));
 ```
 
 Colors retain the same unquoted notation for `{}` and `{:?}`. Emphasis uses
-names with `{}` and compact codes with `{:?}`. A `text_style` emits SGR with
-`{}` and uses readable notation with `{:?}`. String fill, alignment, width, and
+names with `{}` and compact codes with `{:?}`. A `text_style` uses the active
+writer with `{}` and readable notation with `{:?}`. String fill, alignment, width, and
 precision apply to the readable forms, including dynamic arguments. `styled`
 uses its underlying type's standard formatter, including padding and numeric
 specifications. Nested styled fields inherit and restore the shared terminal

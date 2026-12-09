@@ -6,9 +6,11 @@
 #include <format>
 #include <iomanip>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
+#include <cstdio>
 
 namespace {
 template<typename Char, typename... Styles>
@@ -189,6 +191,7 @@ void check_nested_formatting() {
 } // namespace
 
 TEST(styled_text_format_test, plain_empty_and_output_iterators) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   EXPECT_EQ(render(tjg::color::styled_text{}), "");
   EXPECT_EQ(render(tjg::color::styled_text{"", tjg::color::bold()}), "");
   EXPECT_EQ(render(tjg::color::styled_text{"literal {}"}), "literal {}");
@@ -210,6 +213,7 @@ TEST(styled_text_format_test, plain_empty_and_output_iterators) {
 }
 
 TEST(styled_text_format_test, nested_inheritance_and_absolute_boundaries) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_nested_formatting<char>();
   check_nested_formatting<wchar_t>();
 }
@@ -321,6 +325,7 @@ template<> struct formatter<color_context_throwing> : formatter<int> {
 }
 
 TEST(styled_text_format_test, nested_buffer_context_inherits_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline();
   const auto red = tjg::color::underline(tjg::color::fg(tjg::color::term_color::red));
   check_states(tjg::color::format(outer, "{}", color_context_nested{}),
@@ -336,44 +341,48 @@ TEST(styled_text_format_test, nested_buffer_context_inherits_style) {
 }
 
 TEST(styled_text_format_test, separate_format_call_inherits_shared_state) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline();
   const auto red = tjg::color::underline(tjg::color::fg(tjg::color::term_color::red));
   check_states(tjg::color::format(outer, "{}", terminal_state_nested{}),
                std::string{"a42z"}, {outer, red, red, outer});
-  EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
   EXPECT_THROW((void)tjg::color::format(outer, "{}",
                                 tjg::color::styled(color_context_throwing{}, red)),
                std::format_error);
-  EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
 #endif
 }
 
 TEST(styled_text_format_test, terminal_state_is_shared_and_exception_safe) {
-  tjg::color::detail::style_scope scope{};
-  auto& terminal = tjg::color::detail::get_style_state();
+  const auto writers = tjg::test::scoped_sgr_writers{};
+  auto& writer = tjg::color::detail::get_style_writer<char>();
+  const auto& terminal = writer.style();
   EXPECT_EQ(terminal, tjg::color::text_style{});
   const auto outer = tjg::color::underline(tjg::color::bg(tjg::color::term_color::blue));
-  terminal = outer;
+  writer.reset(tjg::color::absolute(outer));
+  EXPECT_EQ(writer.style(), outer);
   const auto number = 42;
   const auto inner_style = tjg::color::fg(tjg::color::term_color::red);
   auto inner = tjg::color::styled(number, inner_style);
   (void)std::format("{}", inner);
-  EXPECT_EQ(&tjg::color::detail::get_style_state(), &terminal);
+  EXPECT_EQ(&tjg::color::detail::get_style_writer<char>().style(), &terminal);
   const auto wide_text_style = tjg::color::fg(tjg::color::term_color::red);
   const auto wide_text = tjg::color::styled(number, wide_text_style);
   EXPECT_FALSE(std::format(L"{}", wide_text).empty());
-  EXPECT_EQ(tjg::color::detail::get_style_state(), outer);
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), outer);
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
   const auto value = color_context_throwing{};
   const auto styled_style = tjg::color::bold();
   auto styled = tjg::color::styled(value, styled_style);
   EXPECT_THROW((void)std::format("{}", styled), std::format_error);
-  EXPECT_EQ(tjg::color::detail::get_style_state(), outer);
+  EXPECT_EQ(writer.style(), tjg::color::bold(outer));
 #endif
 }
 
 TEST(styled_text_format_test, enclosing_format_context) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_context_styles<char>();
   check_context_styles<wchar_t>();
   const auto outer = tjg::color::underline();
@@ -385,16 +394,20 @@ TEST(styled_text_format_test, enclosing_format_context) {
   check_states(tjg::color::format(outer, "a{}z",
                           tjg::color::overlay(red, std::to_string(42))),
                std::string{"a42z"}, expected);
-  std::ostringstream os{};
-  tjg::color::print(os, outer, "a{}z", tjg::color::styled(42, red));
-  EXPECT_EQ(os.str(), "a42z");
   std::wostringstream wide{};
   wide << tjg::color::format(outer, L"a{:}z", tjg::color::styled(42, red)) << L'\n';
   check_states(wide.str(), std::wstring{L"a42z\n"},
                {outer, tjg::color::underline(red), tjg::color::underline(red), outer, {}});
-  EXPECT_WRITE(stdout, tjg::color::print(outer, "a{}z",
-                                 tjg::color::styled(42, red)),
-      "a42z");
+  {
+    auto plain = tjg::color::detail::style_writer<char>{};
+    const auto select = tjg::color::scoped_style_writer{plain};
+    std::ostringstream os{};
+    tjg::color::print(os, outer, "a{}z", tjg::color::styled(42, red));
+    EXPECT_EQ(os.str(), "a42z");
+    EXPECT_WRITE(stdout, tjg::color::print(outer, "a{}z",
+                                   tjg::color::styled(42, red)),
+        "a42z");
+  }
   auto output = std::vector<char>{};
   tjg::color::format_to(std::back_inserter(output), outer, "a{}z",
                  tjg::color::overlay(red, "42"));
@@ -405,6 +418,7 @@ TEST(styled_text_format_test, enclosing_format_context) {
 }
 
 TEST(styled_text_format_test, compiled_nested_style_and_pointer_output) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto inner = tjg::color::bold("x");
   const auto wrapped_style = tjg::color::underline();
   const auto wrapped = tjg::color::styled(inner, wrapped_style);
@@ -426,6 +440,7 @@ TEST(styled_text_format_test, unsupported_specifications) {
 }
 
 TEST(styled_text_format_test, stream_insertion_options) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   const auto tree = tjg::color::bold(tjg::color::styled_text{"ab"} +
                              tjg::color::styled_text{"cdefgh", tjg::color::fg(tjg::color::term_color::red)});
   for (auto alignment : {std::ios_base::left, std::ios_base::right,
@@ -461,6 +476,7 @@ TEST(styled_text_format_test, stream_insertion_options) {
 }
 
 TEST(styled_text_format_test, stream_insertion_wide_and_utf8) {
+  const auto writers = tjg::test::scoped_plain_writers{};
   std::wostringstream wide;
   wide << std::left << std::setfill(L'\u2603') << std::setprecision(2)
        << std::setw(5) << tjg::color::bold(tjg::color::wstyled_text{L"abcd"});
@@ -476,6 +492,25 @@ TEST(styled_text_format_test, stream_insertion_wide_and_utf8) {
       tjg::color::styled_text{"a"} + tjg::color::absolute(tjg::color::underline("b")) + "c");
   absolute << protected_tree;
   EXPECT_EQ(absolute.str(), "abc");
+}
+
+TEST(styled_text_format_test, stream_insertion_writes_text_in_bulk) {
+  const auto writers = tjg::test::scoped_plain_writers{};
+  struct bulk_buffer : std::streambuf {
+    std::string text;
+    int writes = 0;
+
+    std::streamsize xsputn(const char* data, std::streamsize size) override {
+      ++writes;
+      text.append(data, static_cast<std::size_t>(size));
+      return size;
+    }
+  } buffer;
+  std::ostream os{&buffer};
+  os << tjg::color::bold("bulk output");
+  EXPECT_TRUE(os.good());
+  EXPECT_EQ(buffer.text, "bulk output");
+  EXPECT_EQ(buffer.writes, 1);
 }
 
 TEST(styled_text_format_test, stream_insertion_failure) {
@@ -515,17 +550,18 @@ TEST(styled_text_format_test, stream_insertion_buffer_exception) {
 
   EXPECT_NO_THROW(os << text);
   EXPECT_TRUE(os.bad());
-  EXPECT_TRUE(tjg::color::detail::get_style_state().empty());
+  EXPECT_TRUE(tjg::color::detail::get_style_writer<char>().style().empty());
 
   os.clear();
   os.exceptions(std::ios_base::badbit);
   EXPECT_THROW(os << text, write_error);
   EXPECT_TRUE(os.bad());
-  EXPECT_TRUE(tjg::color::detail::get_style_state().empty());
+  EXPECT_TRUE(tjg::color::detail::get_style_writer<char>().style().empty());
 }
 #endif
 
 TEST(styled_text_format_test, all_parent_child_emphasis_pairs) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto colors = tjg::color::text_style{tjg::color::term_color::red,
                                       tjg::color::cube{1, 2, 3}};
   for (unsigned parent = 0; parent < 256; ++parent) {
@@ -584,6 +620,7 @@ void check_string_specifications() {
 } // namespace
 
 TEST(styled_text_format_test, string_specifications) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_string_specifications<char>();
   check_string_specifications<wchar_t>();
   EXPECT_EQ(std::format("{:>6.3}", tjg::color::styled_text{"abcdef"}),
@@ -669,6 +706,7 @@ void check_deferred_transitions() {
 } // namespace
 
 TEST(styled_text_format_test, deferred_transitions) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_deferred_transitions<char>();
   check_deferred_transitions<wchar_t>();
 }
@@ -699,11 +737,13 @@ template <typename Char> void check_defaults_and_overrides() {
 }
 }  // namespace
 TEST(styled_text_format_test, defaults_and_recursive_overrides) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   check_defaults_and_overrides<char>();
   check_defaults_and_overrides<wchar_t>();
 }
 
 TEST(styled_text_format_test, standard_tree_specs_and_debug) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto tree = tjg::color::bold(tjg::color::styled_text{"hello "} +
       tjg::color::styled_text{"world", tjg::color::fg(tjg::color::term_color::blue)});
   const auto child_open = std::string{"\x1b[34m"};
@@ -734,6 +774,7 @@ TEST(styled_text_format_test, standard_tree_specs_and_debug) {
 }
 
 TEST(styled_text_format_test, standard_tree_inherits_and_restores_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline(tjg::color::bg(tjg::color::gray{12}));
   const auto tree = tjg::color::styled_text{"a"} +
       tjg::color::styled_text{"b", tjg::color::fg(tjg::color::term_color::red)} +
@@ -741,7 +782,7 @@ TEST(styled_text_format_test, standard_tree_inherits_and_restores_style) {
   auto red = outer; red.fg(tjg::color::term_color::red);
   check_states(std::format("{}", tjg::color::styled(tree, outer)), std::string{"abcd"},
                {outer, red, tjg::color::bold(), outer});
-  EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
   const auto empty = tjg::color::absolute(tjg::color::styled_text{});
   EXPECT_EQ(std::format("{}", empty), "");
   EXPECT_EQ(std::format("{:.0}", tree), "");
@@ -749,13 +790,17 @@ TEST(styled_text_format_test, standard_tree_inherits_and_restores_style) {
   auto width = -1;
   EXPECT_THROW((void)std::vformat("{:>{}}", std::make_format_args(tree, width)),
                std::format_error);
-  EXPECT_EQ(tjg::color::detail::get_style_state(), tjg::color::text_style{});
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(), tjg::color::text_style{});
   for (const char* spec : {"{:08}", "{:+}", "{:.}", "{:d}", "{:s?}"}) {
     EXPECT_THROW((void)std::vformat(spec, std::make_format_args(tree)), std::format_error);
   }
 }
 
 namespace {
+using temporary_file = std::unique_ptr<std::FILE, decltype([](std::FILE* file) {
+  std::fclose(file);
+})>;
+
 struct tree_throwing_output {
   using difference_type = std::ptrdiff_t;
   int* remaining = nullptr;
@@ -768,14 +813,30 @@ struct tree_throwing_output {
   }
 };
 }
-TEST(styled_text_format_test, standard_tree_output_failure_restores_state) {
-  tjg::color::detail::style_scope scope{};
+TEST(styled_text_format_test, failed_iterator_write_disables_later_writes) {
+  int remaining = 1;
+  auto out = tjg::color::detail::iterator_output<char, tree_throwing_output>{
+    tree_throwing_output{&remaining}};
+  EXPECT_THROW(out.write("x"), std::runtime_error);
+  ASSERT_EQ(remaining, 0);
+  EXPECT_THROW(out.write("y"), std::runtime_error);
+  EXPECT_THROW(out.write('z'), std::runtime_error);
+  EXPECT_EQ(remaining, 0);
+}
+
+TEST(styled_text_format_test, tree_renderer_output_failure_keeps_applied_style) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   const auto outer = tjg::color::underline();
-  tjg::color::detail::get_style_state() = outer;
-  const auto tree = tjg::color::bold(std::string(4000, 'x'));
+  tjg::color::detail::get_style_writer<char>().reset(outer);
+  const auto tree = tjg::color::bold(std::string(40, 'x'));
   int remaining = 20;
-  EXPECT_THROW(std::format_to(tree_throwing_output{&remaining}, "{}", tree), std::runtime_error);
-  EXPECT_EQ(tjg::color::detail::get_style_state(), outer);
+  const auto specs = tjg::color::detail::string_format_specs<char>{};
+  auto renderer = tjg::color::detail::styled_text_renderer<char>{specs};
+  EXPECT_THROW(renderer.format(tree, tree_throwing_output{&remaining}),
+               std::runtime_error);
+  EXPECT_EQ(remaining, 0);
+  EXPECT_EQ(tjg::color::detail::get_style_writer<char>().style(),
+            tjg::color::bold(outer));
 }
 TEST(styled_text_format_test, named_dynamic_specs_are_rejected) {
   const auto tree = tjg::color::styled_text{"hello world"};
@@ -801,6 +862,99 @@ TEST(styled_text_format_test, wrapped_format_uses_display_width) {
   EXPECT_EQ(std::format("{}", wrapped(styled_text{" \t\n"})), "");
 }
 
+TEST(styled_text_format_test, selected_writer_handles_wrapped_text_and_fill) {
+  using namespace tjg::color;
+  class test_writer : public detail::style_writer<char> {
+    void write_text(detail::render_context<char>& out, std::string_view text,
+                    std::size_t count) const override
+    {
+      if (text == "\n") text = "|";
+      if (text == " ") text = "_";
+      out.write(text, count);
+    }
+  } writer;
+
+  auto selected = scoped_style_writer{writer};
+  EXPECT_EQ(&detail::get_style_writer<char>(), &writer);
+
+  {
+    auto plain = detail::style_writer<char>{};
+    auto nested = scoped_style_writer{plain};
+    EXPECT_EQ(&detail::get_style_writer<char>(), &plain);
+  }
+  EXPECT_EQ(&detail::get_style_writer<char>(), &writer);
+
+  const auto text = bold(styled_text{"alpha B"});
+  EXPECT_EQ(std::format("{: >8}", text), "_alpha B");
+  EXPECT_EQ(std::format("{:*>5.1}", wrapped(text)), "alpha|_***B");
+  EXPECT_TRUE(writer.style().empty());
+
+  auto os = std::ostringstream{};
+  os << std::setw(5) << wrapped(text);
+  EXPECT_EQ(os.str(), "alpha|B");
+  os.str("");
+  std::print(os, "{:5}", wrapped(text));
+  EXPECT_EQ(os.str(), "alpha|B");
+}
+
+TEST(styled_text_format_test, sgr_adapter_supports_temporary_print_destinations) {
+  using namespace tjg::color;
+  auto& previous = detail::get_style_writer<char>();
+  const auto text = wrapped(bold(styled_text{"alpha B"}));
+  const auto expected = std::string{"\x1b[1malpha\x1b[0m\n\x1b[1mB\x1b[0m"};
+  EXPECT_EQ(std::format("{:5}", text), expected);
+
+  auto os = std::ostringstream{};
+  std::print(sgr_writer_adapter(os), "{:5}", text);
+  EXPECT_EQ(os.str(), expected);
+  EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
+  os.str("");
+  tjg::color::print(sgr_writer_adapter(os), "{:5}", text);
+  EXPECT_EQ(os.str(), expected);
+
+  auto file = temporary_file{std::tmpfile()};
+  ASSERT_NE(file, nullptr);
+  tjg::color::print(sgr_writer_adapter(file.get()), "{:5}", text);
+  ASSERT_EQ(std::fseek(file.get(), 0, SEEK_SET), 0);
+  auto output = std::string(expected.size(), '\0');
+  ASSERT_EQ(std::fread(output.data(), 1, output.size(), file.get()),
+            output.size());
+  EXPECT_EQ(output, expected);
+  EXPECT_EQ(std::fgetc(file.get()), EOF);
+  EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
+}
+
+TEST(styled_text_format_test, html_adapter_preserves_spaces_and_newlines) {
+  using namespace tjg::color;
+  auto& previous = detail::get_style_writer<char>();
+  const auto text = bold(styled_text{"<&>\n  x"});
+  const auto lines = wrapped(styled_text{"alpha B"});
+  constexpr auto opening =
+      "<div style=\"white-space:pre-wrap;font-family:monospace\">";
+  auto os = std::ostringstream{};
+  {
+    const auto out = html_writer_adapter(os);
+    std::println(out, "{:>8}", text);
+    tjg::color::print(out, "{:5}", lines);
+  }
+  EXPECT_EQ(os.str(), std::string{opening}
+            + "<span style=\"font-weight:bold;\"> &lt;&amp;&gt;\n  x</span>"
+              "\nalpha\nB</div>");
+  EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
+
+  auto file = temporary_file{std::tmpfile()};
+  ASSERT_NE(file, nullptr);
+  std::print(html_writer_adapter(file.get()), "{:5}", lines);
+  ASSERT_EQ(std::fseek(file.get(), 0, SEEK_SET), 0);
+  const auto expected = std::string{opening} + "alpha\nB</div>";
+  auto output = std::string(expected.size(), '\0');
+  ASSERT_EQ(std::fread(output.data(), 1, output.size(), file.get()),
+            output.size());
+  EXPECT_EQ(output, expected);
+  EXPECT_EQ(std::fgetc(file.get()), EOF);
+  EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
+}
+
 TEST(styled_text_format_test, wrapped_rejects_invalid_specs) {
   const auto text = tjg::color::wrapped(tjg::color::styled_text{"a"});
   EXPECT_THROW((void)runtime_format("{:3}", text), std::format_error);
@@ -814,6 +968,7 @@ TEST(styled_text_format_test, wrapped_rejects_invalid_specs) {
 }
 
 TEST(styled_text_format_test, wrapped_hanging_indent) {
+  const auto writers = tjg::test::scoped_sgr_writers{};
   using namespace tjg::color;
   const auto text = wrapped(styled_text{"1234567 x yy\n \t\nz\n"});
   EXPECT_EQ(std::format("{:8.2}", text), "1234567\n  x yy\n\n  z");
@@ -841,10 +996,14 @@ TEST(styled_text_format_test, wrapped_hanging_indent) {
 TEST(styled_text_format_test, wrapped_wide_format_and_stream) {
   using namespace tjg::color;
   const auto text = wrapped(bold(wstyled_text{L"alpha beta"}));
-  const auto formatted = std::format(L"{:6.2}", text);
-  EXPECT_EQ(formatted, std::format(L"{}\n{}", bold(wstyled_text{L"alpha"}),
-                                  bold(wstyled_text{L"  beta"})));
+  {
+    const auto writers = tjg::test::scoped_sgr_writers{};
+    const auto formatted = std::format(L"{:6.2}", text);
+    EXPECT_EQ(formatted, std::format(L"{}\n{}", bold(wstyled_text{L"alpha"}),
+                                    bold(wstyled_text{L"  beta"})));
+  }
 
+  const auto writers = tjg::test::scoped_plain_writers{};
   auto os = std::wostringstream{};
   os << std::setw(5) << text;
   EXPECT_EQ(os.str(), L"alpha\nbeta");
@@ -854,9 +1013,13 @@ TEST(styled_text_format_test, wrapped_wide_format_and_stream) {
 TEST(styled_text_format_test, wrapped_stream_consumes_width) {
   using namespace tjg::color;
   const auto text = wrapped(bold(styled_text{"alpha beta"}));
-  const auto expected = render(bold(styled_text{"alpha"})) + '\n'
-                      + render(bold(styled_text{"beta"}));
-  EXPECT_EQ(std::format("{:5}", text), expected);
+  {
+    const auto writers = tjg::test::scoped_sgr_writers{};
+    const auto expected = render(bold(styled_text{"alpha"})) + '\n'
+                        + render(bold(styled_text{"beta"}));
+    EXPECT_EQ(std::format("{:5}", text), expected);
+  }
+  const auto writers = tjg::test::scoped_plain_writers{};
   auto os = std::ostringstream{};
   os << std::setprecision(2) << std::setw(5) << text;
   EXPECT_EQ(os.str(), "alpha\nbeta");

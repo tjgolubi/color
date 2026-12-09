@@ -17,19 +17,25 @@ static_assert(__cplusplus >= 202100L);
 int main() {
   const auto style = tjg::color::bold();
   const auto hello = tjg::color::styled("hello", style);
-  const auto rendered = std::format("{} world", hello);
-  if (rendered != "\x1b[1mhello\x1b[0m world") return 1;
-  if (tjg::strip_ansi(rendered) != "hello world") return 2;
-  if (tjg::backslash_unescape(tjg::backslash_escape(rendered)) != rendered)
-    return 3;
+  const auto text = tjg::color::parse_styled_text<char>("\x1b[1mhello");
+  {
+    tjg::color::detail::sgr_writer<char> narrow_writer;
+    tjg::color::detail::sgr_writer<wchar_t> wide_writer;
+    const auto select_narrow = tjg::color::scoped_style_writer{narrow_writer};
+    const auto select_wide = tjg::color::scoped_style_writer{wide_writer};
+    const auto rendered = std::format("{} world", hello);
+    if (rendered != "\x1b[1mhello\x1b[0m world") return 1;
+    if (tjg::strip_ansi(rendered) != "hello world") return 2;
+    if (tjg::backslash_unescape(tjg::backslash_escape(rendered)) != rendered)
+      return 3;
+    if (tjg::color::format(tjg::color::underline(), L"{}", L"wide") !=
+        L"\x1b[4mwide\x1b[0m")
+      return 5;
+    if (std::format("{}", text) != "\x1b[1mhello\x1b[0m") return 6;
+  }
   std::ostringstream output;
   output << hello << " world";
-  if (output.str() != "hello world") return 4;
-  if (tjg::color::format(tjg::color::underline(), L"{}", L"wide") !=
-      L"\x1b[4mwide\x1b[0m")
-    return 5;
-  const auto text = tjg::color::parse_styled_text<char>("\x1b[1mhello");
-  if (std::format("{}", text) != "\x1b[1mhello\x1b[0m") return 6;
+  if (output.str() != "\x1b[1mhello\x1b[0m world") return 4;
   const auto wide_text = tjg::color::parse_styled_text<wchar_t>(L"wide");
   if (std::format(L"{}", wide_text) != L"wide") return 7;
   std::wostringstream wide_output;
