@@ -10,4 +10,7 @@ constexpr auto name_of(term_color value) noexcept -> std::string_view;
 
 ## Description
 
-`value` must be a valid [`term_color`](term_color.md) enumerator. Returns its unqualified spelling as a view of static storage, for example `"bright_red"`.
+`value` must be a valid [`term_color`](term_color.md) enumerator. Returns its
+unqualified palette name as a view of static storage, for example
+`"bright_red"`. For both `term_color::gray` and its alias `term_color::bright_black`,
+the returned name is `"gray"`.

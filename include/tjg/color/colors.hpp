@@ -47,14 +47,16 @@ inline constexpr no_color_t no_color{};
  * Pass a value to `fg()` or `bg()` to select a foreground or background color.
  * The actual RGB values depend on the terminal's palette and theme.
  *
- * Values are palette indices in declaration order. Slots 0-7 are normal
- * colors and slots 8-15 are bright colors, starting with `gray` at slot 8.
+ * Values are palette indices. Slots 0-7 are normal colors and slots 8-15
+ * are bright colors. Use `gray` for slot 8. `bright_black` is another
+ * name for that slot.
  * Prefer symbolic names when selecting colors.
  */
 enum class term_color : std::int8_t {
   black, red, green, yellow, blue, magenta, cyan, white,
-  gray,         bright_red    , bright_green, bright_yellow,
-  bright_blue , bright_magenta, bright_cyan , bright_white
+  bright_black, bright_red    , bright_green, bright_yellow,
+  bright_blue , bright_magenta, bright_cyan , bright_white,
+  gray = bright_black
 }; // term_color
 
 [[nodiscard]] inline constexpr

@@ -54,6 +54,9 @@ a customized terminal theme:
 | `bright_cyan`    |    14 |     96 |    106 | `{  0, 255, 255}` |
 | `bright_white`   |    15 |     97 |    107 | `{255, 255, 255}` |
 
+Use `term_color::gray` for slot 8. `term_color::bright_black` is an alias
+for the same palette entry.
+
 ```cpp
 auto style     = tjg::color::fg(tjg::color::term_color::black);
 bool specified = style.has_fg(); // true

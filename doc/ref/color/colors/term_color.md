@@ -7,8 +7,9 @@ Header: [`<tjg/color/colors.hpp>`](index.md).
 ```cpp
 enum class term_color : std::int8_t {
   black, red, green, yellow, blue, magenta, cyan, white,
-  gray, bright_red, bright_green, bright_yellow,
-  bright_blue, bright_magenta, bright_cyan, bright_white
+  bright_black, bright_red, bright_green, bright_yellow,
+  bright_blue, bright_magenta, bright_cyan, bright_white,
+  gray = bright_black
 };
 ```
 
@@ -19,7 +20,10 @@ Selects one of the terminal’s 16 named palette entries. The actual colors foll
 | Entries                       | Palette slots | Foreground [SGR](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters) | Background SGR |
 | ---                           | ---           | ---                                                                                                  | ---            |
 | `black` through `white`       | 0–7           | 30–37                                                                                                | 40–47          |
-| `gray` through `bright_white` | 8–15          | 90–97                                                                                                | 100–107        |
+| `gray` through `bright_white`  | 8–15          | 90–97                                                                                                | 100–107        |
+
+`gray` is the preferred name for palette slot 8. `bright_black` is an alias
+for the same entry.
 
 Conversion to [`rgb`](rgb/index.md) uses the fixed Xterm-default palette. The corresponding constants are [`rgb::xterm_black` through `rgb::xterm_bright_white`](rgb/rgb-constants.md#terminal-colors). Use the named enumerators when selecting a color. See also [`name_of`](name_of.md).
 

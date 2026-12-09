@@ -42,6 +42,9 @@ These are the library's fixed Xterm-default RGB equivalents. Rendering a
 | 14    | `term_color::bright_cyan`    | `rgb::xterm_bright_cyan`    | `#00FFFF` |
 | 15    | `term_color::bright_white`   | `rgb::xterm_bright_white`   | `#FFFFFF` |
 
+`term_color::bright_black` is also available as an alias for
+`term_color::gray`.
+
 See the [named constants](rgb/rgb-constants.md#terminal-colors) and
 [terminal swatches](../../../named-colors.md#terminal-colors).
 
