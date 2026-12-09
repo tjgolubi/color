@@ -11,7 +11,7 @@ prints the same styled note at different widths and alignments.
 | [Tagged][tagged]                   | [Walkthrough](tagged-demo.md) of tagged prose, wrapping, and alignment.      |
 | [WrapTable][wrap-table]            | [Walkthrough](wrap-table.md) of wrapping and aligning styled cells.          |
 | [TableDemo][table-demo]            | [Walkthrough](table-demo.md) of a colored dashboard with fixed-width fields. |
-| [TableDemoOstream][table-ostream]  | Render the same dashboard using {color} stream insertion.                    |
+| [TableDemoOstream][table-ostream]  | Render the dashboard with stream insertion and a [centered Status column](table-demo.md#center-a-cell-with-stream-insertion). |
 | [TableDemoCpp][table-cpp]          | Render the dashboard with standard C++23 and raw SGR sequences.              |
 | [TableDemoFmt][table-fmt]          | Render the dashboard with {fmt}.                                             |
 | [Result42Compare][result-compare]  | Compare one styled message using raw SGR, {fmt}, and {color}.                |
@@ -36,7 +36,7 @@ Replace `StyledDemo` with another demo name. `TableDemoFmt` and
 [tagged]: https://github.com/tjgolubi/color/blob/dev/demo/Tagged.cpp
 [wrap-table]: https://github.com/tjgolubi/color/blob/dev/demo/WrapTable.cpp
 [table-demo]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemo.cpp
-[table-ostream]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemoOstream.cpp
+[table-ostream]: https://github.com/tjgolubi/color/blob/dev/demo/TableDemoOstream.cpp
 [table-cpp]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemoCpp.cpp
 [table-fmt]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemoFmt.cpp
 [result-compare]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/Result42Compare.cpp

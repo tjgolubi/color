@@ -2,7 +2,9 @@
 
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <utility>
+#include <cstddef>
 
 using tjg::color::styled_text;
 using tjg::color::text_style;
@@ -31,6 +33,17 @@ auto cell(styled_text text, text_style column, text_style row) -> styled_text {
   return text;
 }
 
+auto center(styled_text text, std::size_t columns) -> styled_text {
+  const auto width =
+      tjg::color::detail::styled_text_width<char>(text.plain_text());
+  if (width >= columns) return text;
+
+  const auto padding = columns - width;
+  const auto left = padding / 2;
+  return std::string(left, ' ') + std::move(text)
+       + std::string(padding - left, ' ');
+} // center
+
 // Each field has a minimum width.
 // Long content is not truncated; short content is padded.
 void print_row(std::ostream& out,
@@ -43,8 +56,7 @@ void print_row(std::ostream& out,
   // setw() applies to one cell. Width is a minimum, so use notes that fit.
   out        << std::left << std::setw(16)
              << cell(std::move(service), service_color, row)
-      << ' ' << std::setw(12)
-             << cell(std::move(status),  status_color, row)
+      << ' ' << cell(center(std::move(status), 12), status_color, row)
       << ' ' << std::right << std::setw(12)
              << cell(std::move(latency), latency_color, row)
       << ' ' << std::left << std::setw(30)

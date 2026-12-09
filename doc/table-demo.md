@@ -95,4 +95,19 @@ explanation.
 display width of four columns. An ANSI-capable terminal shows the native
 styling, including blink where supported.
 
+## Center a cell with stream insertion
+
+[TableDemoOstream](https://github.com/tjgolubi/color/blob/dev/demo/TableDemoOstream.cpp)
+uses stream insertion for the same dashboard. Its local `center()` helper
+measures the Status text in display columns and pads both sides to a minimum
+of 12 columns. When the padding is odd, the extra space goes on the right.
+
+```cpp
+out << cell(center(std::move(status), 12), status_color, row);
+```
+
+Applying `cell()` after centering gives the padding the same column
+background as the text. The other cells use `std::setw()` with left or
+right alignment. Long cells keep their full text.
+
 See the [Demos page](demos.md) for the other dashboard implementations.

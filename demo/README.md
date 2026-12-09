@@ -32,7 +32,7 @@ Use an ANSI-capable terminal to see the styling.
 | [TableDemo](TableDemo.cpp)               | The dashboard with {color} formatting.                            |
 | [TableDemoCpp](TableDemoCpp.cpp)         | The dashboard with standard C++23 and raw SGR sequences.          |
 | [TableDemoFmt](TableDemoFmt.cpp)         | The dashboard with {fmt}.                                         |
-| [TableDemoOstream](TableDemoOstream.cpp) | The dashboard with {color} and stream insertion.                  |
+| [TableDemoOstream](TableDemoOstream.cpp) | Stream insertion with a [centered Status column](../doc/table-demo.md#center-a-cell-with-stream-insertion). |
 | [Tagged](Tagged.cpp)                    | Inline tags, Markdown-like emphasis, and wrapped alignment.       |
 | [WrapTable](WrapTable.cpp)             | Wrapped cells with left, center, and right alignment.             |
 
