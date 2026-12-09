@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md)
 
-Updated November 23, 2026.
+Updated December 9, 2026.
 
 ## Requirements and standard build
 
@@ -112,20 +112,37 @@ not visual review or deployment; record those checks separately.
 
 ## Current `dev` validation
 
-Verified for amended `dev` commit
-`cac6728c39386436a97a1f47fa0869bd99c199b5`. All nine platform jobs and both
-documentation jobs passed.
+Verified for `dev` commit `ca6402f8c09907c617e2ae7fe8a32745c7d0e541`.
+All nine platform jobs and both documentation jobs passed.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------ |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/45173272753)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/45173272835)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/45173272830)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/45173272908) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/48365746408)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/48365746430)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/48365746436)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/48365746428) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
 
 The nine platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
-apply to this exact commit.
+apply to this exact commit. macOS Release passed on rerun after the first
+attempt was cancelled.
+
+The two Linux Release jobs on the previous `dev` tip failed to link
+`allocation-noexcept-test`. The inline styled-text copy constructor called
+`cached_text()` from outside its defining translation unit, and the
+optimized archive lacked a callable definition. The text-view commit
+explicitly instantiates both character types. The fix passed all 24 local
+MSYS2 GCC 16.2 Release CTest entries with `TJG_TEST=ON` and `TJG_WERROR=ON`,
+and all nine platform CI jobs on `fix/TextView` at `1492e2e` before it was
+folded into the text-view commit and verified again on `dev`.
+
+The pending `feat/StyleWriter` candidate at
+`95f71183a85625ad6446ebc202f9ddb26c3419d7` passed
+[Linux](https://github.com/tjgolubi/color/actions/runs/48357255030),
+[Windows](https://github.com/tjgolubi/color/actions/runs/48357254776), and
+the [guide build](https://github.com/tjgolubi/color/actions/runs/48357254997).
+[macOS Debug](https://github.com/tjgolubi/color/actions/runs/48357254930)
+passed and Release was cancelled.
 
 The normalized RGB regression test exposed a constant-evaluation failure on
 Clang/libc++ and MSVC when the implementation used `std::floor`. The guarded

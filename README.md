@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated November 23, 2026.
+Updated December 9, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -27,7 +27,17 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`cac6728c39386436a97a1f47fa0869bd99c199b5`. The library checkout is clean.
+`ca6402f8c09907c617e2ae7fe8a32745c7d0e541`. The library checkout is clean.
+
+`28fd1c2` centers the ostream demo's Status column. `d2806c0` adds lazy
+`text_view()`, the string-view constructor, and the instantiations needed
+by optimized builds. `ca6402f` adds flattened, outer-style, and structural
+equality. All three changes are on `dev`, and its platform CI passed.
+
+`feat/StyleWriter` at `95f7118` is pending integration and includes the
+tagged writer. Its macOS Release job was cancelled. `symbol-iterator` at
+`129b16e` is pending review, followed by `feat/MeasureWrap` at `d628ff8`,
+which builds on it.
 
 `dev` includes the fixed `rgb::xterm_*` names, Unicode break opportunities in
 `word_wrap()`, and `wrapped()`. `f26192a` adds hanging indents. `6edc31c`
@@ -55,14 +65,16 @@ Iterator-dependent rendering remains in headers; the per-character erased
 output bridge was removed.
 
 The library provides constexpr normalized RGB and grayscale `color(...)`
-overloads, the indexed `cube` and `gray` types, and `term_color::gray` for
-terminal palette slot 8. The user guide explains styling
+overloads and the indexed `cube` and `gray` types. `term_color::gray` is the
+preferred name for terminal palette slot 8, with `term_color::bright_black`
+available as an alias. The user guide explains styling
 with nested groups, uses shorter styling expressions, and includes an SGR
 format-and-parse walkthrough. The repository includes nine demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 25 shows the current Tagged and WrapTable demos,
-explains redirected output, and links to the ostream example in the guide.
+Marketing site version 26 shows the centered Status column in the ostream
+comparison. It also shows the Tagged and WrapTable demos, explains
+redirected output, and links to the ostream example in the guide.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.
 See [BuildAndTest.md](BuildAndTest.md) for checks and [Website.md](Website.md)

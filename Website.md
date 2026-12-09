@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md) · [Build and test](BuildAndTest.md)
 
-Updated November 23, 2026.
+Updated December 9, 2026.
 
 ## Purpose and audience
 
@@ -102,9 +102,10 @@ cropped terminal screenshot with `Request ID: 002a — completed`.
 `dist/assets/wrap-table.png` matches `demo/WrapTable.png` (1040 × 651).
 `dist/assets/tagged-demo.png` matches `demo/Tagged.png` (1040 × 698).
 
-The published comparison source and links use the `dev` snapshot
-`cac6728c39386436a97a1f47fa0869bd99c199b5`. `dist/examples/` contains all nine
-demos and the site's quick-start program. The result page displays excerpts
+The ostream comparison and its `TableDemoOstream.cpp` download use the
+`dev` snapshot `8de623cd79998a1ec58c4659499224bf7452ccf9`. The other demo
+downloads still use the `cac6728` snapshot. `dist/examples/` contains all
+nine demos and the site's quick-start program. The result page displays excerpts
 from `Result42Compare.cpp`. The three dashboard pages show complete sources
 using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`, or
 `TableDemoOstream.cpp`. Refresh copied code, section boundaries, line labels,
@@ -112,7 +113,7 @@ downloads, and source links together after an accepted demo update.
 
 ## Last recorded public deployment
 
-Sites confirmed that version 25 succeeded on November 23, 2026 at 6:25 a.m.
+Sites confirmed that version 26 succeeded on December 9, 2026 at 11:12 a.m.
 CST. The source commit was pushed and the matching archive was saved before
 deployment. Sites metadata confirmed the public audience.
 
@@ -120,23 +121,24 @@ deployment. Sites metadata confirmed the public audience.
 | ---------------- | ----------------------------------------------------------------------------------- |
 | Site URL         | https://color-kit-cpp23.tjgolubi.chatgpt.site                                       |
 | Project ID       | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02`                                          |
-| Version          | 25                                                                                  |
-| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_5541f0f775208191b3b14bc921242f32` |
-| Deployment ID    | `appgdep_6b043097c4788191be99af781b465e44`                                          |
-| Source commit    | `a3d8e926f63883a3e77d39d57e2d2adaa5cd7a08`                                          |
+| Version          | 26                                                                                  |
+| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_a9798fafefac81918b2fcae5de938b50` |
+| Deployment ID    | `appgdep_6b198c053d508191a8e5ab78de26c33c`                                          |
+| Source commit    | `49a58510051a7518497e1db8fb60977e095e1bb2`                                          |
 | Audience         | Public                                                                              |
 
 ## Verification and current handoff
 
-All nine demo downloads matched the `cac6728` library snapshot byte for byte
-before publication. The ostream guide anchor was checked in the generated
-guide. The screenshots and comparison code had already been verified in
-the preceding Site update. The Tagged output appears above the complete
-`Tagged.cpp` example.
+The ostream download matched the `8de623c` source byte for byte. All eleven
+embedded ostream sections and their line ranges matched that file. The
+preview served the updated comparison and the existing dashboard screenshot.
+The Tagged output appears above the complete `Tagged.cpp` example.
 
-The [GitHub Pages user guide](https://tjgolubi.github.io/color/) was published
-separately from `dev` commit `cac6728`. See [BuildAndTest.md](BuildAndTest.md)
-for the guide and CI results.
+The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
+reference were published by the
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48365746428)
+for `dev` commit `ca6402f`. See
+[BuildAndTest.md](BuildAndTest.md) for the guide and CI results.
 
 ### Homepage idea under discussion
 
