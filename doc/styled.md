@@ -298,8 +298,9 @@ See the [`display_width` reference](ref/color/display_width.md).
 
 ### Wrapping text into lines
 
-Use `measure_wrap(text)` before choosing a width. It accepts all styled-text
-types, including UTF-8, UTF-16, and UTF-32. It returns `longest_word`,
+Use `measure_wrap(text)` before choosing a width. It accepts styled text,
+standard strings, and string views, including UTF-8, UTF-16, and UTF-32.
+It returns `longest_word`,
 `longest_hyphenated`, `longest_line`, and `line_count`. The first measures
 words intact. The second measures the widest piece with hyphen breaks allowed.
 In `longest_hyphenated`, breaking at a soft hyphen adds one column for the
@@ -309,8 +310,9 @@ a width, `word_wrap()` returns the actual lines at that width. See the
 [`measure_wrap` reference](ref/color/styled_text/measure_wrap.md) for the
 four measurements and their units.
 
-Use `word_wrap(text, width)` to split styled text into display lines. Styles
-and nested groups stay with their text, and the original value is unchanged.
+Use `word_wrap(text, width)` to split text into display lines. Plain input
+returns strings of the corresponding character type. Styled input returns
+styled lines and preserves styles and nested groups.
 Pass a `std::size_t` width of at least 4 columns. The returned lines have no
 padding, so your table or output code chooses how to align them.
 
@@ -350,9 +352,13 @@ blank lines are removed. Empty or whitespace-only input returns no lines.
 Raw ANSI sequences are stripped independently from each text span; remaining
 non-whitespace C0/C1 controls are discarded.
 
-The explicitly encoded UTF types wrap between graphemes. `styled_text` and
-`wstyled_text` use code-unit boundaries and ASCII whitespace, punctuation, and
-controls. Units above the ASCII range are ordinary text.
+Both functions use the same display-width rules for plain and styled text.
+With `char` and `wchar_t`, each code unit left after normalization occupies
+one column. These types use ASCII whitespace, punctuation, and control rules,
+and treat units above the ASCII range as ordinary text. With `char8_t`,
+`char16_t`, and `char32_t`, wrapping keeps grapheme clusters together and
+counts each cluster's display width. Use an explicitly encoded UTF type for
+Unicode column widths, such as `word_wrap(u8"東京 大阪", 4)`.
 See the [`word_wrap` reference](ref/color/styled_text/word_wrap.md) for the
 complete rules, including blank lines and invalid widths.
 

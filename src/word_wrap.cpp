@@ -20,6 +20,20 @@ auto wrap_for_formatting(const wstyled_text& text, std::size_t width,
 
 namespace tjg::color {
 
+auto measure_wrap(std::string_view text) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text); }
+
+auto word_wrap(std::string_view text, std::size_t width, std::size_t indent)
+  -> std::vector<std::string>
+{ return detail::styled_text_word_wrapper::wrap(text, width, indent); }
+
+auto measure_wrap(std::wstring_view text) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text); }
+
+auto word_wrap(std::wstring_view text, std::size_t width, std::size_t indent)
+  -> std::vector<std::wstring>
+{ return detail::styled_text_word_wrapper::wrap(text, width, indent); }
+
 auto measure_wrap(const styled_text& text) -> wrap_measurement
 { return detail::styled_text_word_wrapper::measure(text); }
 

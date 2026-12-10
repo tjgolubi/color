@@ -1,11 +1,41 @@
 # [`tjg::color::word_wrap`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L313)
 
-Header: [`<tjg/color/styled_text.hpp>`](index.md), also available through
-[`<tjg/color.hpp>`](../index.md).
+Plain-text overloads are declared in `<tjg/color/word_wrap.hpp>`. Styled
+overloads are declared in [`<tjg/color/styled_text.hpp>`](index.md).
+All are available through [`<tjg/color.hpp>`](../index.md).
 
 ## Synopsis
 
 ```cpp
+[[nodiscard]]
+auto word_wrap(std::string_view text, std::size_t width,
+               std::size_t indent = 0)
+  -> std::vector<std::string>;
+[[nodiscard]]
+auto word_wrap(std::wstring_view text, std::size_t width,
+               std::size_t indent = 0)
+  -> std::vector<std::wstring>;
+[[nodiscard]]
+auto word_wrap(std::u8string_view text, std::size_t width,
+               std::size_t indent = 0)
+  -> std::vector<std::u8string>;
+[[nodiscard]]
+auto word_wrap(std::u16string_view text, std::size_t width,
+               std::size_t indent = 0)
+  -> std::vector<std::u16string>;
+[[nodiscard]]
+auto word_wrap(std::u32string_view text, std::size_t width,
+               std::size_t indent = 0)
+  -> std::vector<std::u32string>;
+template<TextCodeUnit Char>
+[[nodiscard]]
+auto word_wrap(const std::basic_string<Char>& text, std::size_t width,
+               std::size_t indent = 0) -> std::vector<std::basic_string<Char>>;
+template<TextCodeUnit Char>
+[[nodiscard]]
+auto word_wrap(const Char* text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<std::basic_string<Char>>;
+
 auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<styled_text>;
 auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
@@ -20,23 +50,37 @@ auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent =
 
 ## Description
 
-Returns lines of styled text whose estimated display widths do not exceed
-`width`. Leaves alignment to the caller and leaves `text` unchanged. Preserves
+Returns lines whose estimated display widths do not exceed `width`. Standard
+strings, string views, and null-terminated pointers for `char`, `wchar_t`,
+`char8_t`, `char16_t`, and `char32_t` return a vector of owning strings with
+the same character type. The plain-text overloads borrow the input during
+the call. For example, `word_wrap("one two", 4)` returns a
+`std::vector<std::string>` containing `"one"` and `"two"`.
+
+Styled-text input returns styled lines and preserves
 nested groups, inherited styles, and absolute-style boundaries, including when
 the returned lines are subsequently nested or overlaid with another style.
+Both forms leave alignment to the caller and leave the input unchanged.
 
 The first line uses the full width. Each subsequent nonblank line starts
-with `indent` spaces in the outermost style and has `width - indent` columns
-available for its text. This also applies after explicit newlines. Blank
-lines remain empty, and `indent` defaults to zero.
+with `indent` spaces and has `width - indent` columns available for its text.
+For styled input, those spaces use the outermost style. This also applies
+after explicit newlines. Blank lines remain empty, and `indent` defaults to
+zero.
 
 ### Encodings and widths
 
-`styled_text` and `wstyled_text` use code-unit widths and ASCII break rules.
-`u8styled_text`, `u16styled_text`, and `u32styled_text` keep each extended
-grapheme cluster together and estimate its width using Unicode 18.0.0 data.
-Every grapheme must be wholly contained in a single leaf. Malformed Unicode
-code units each occupy one column and are preserved.
+For plain and styled input alike, `char` and `wchar_t` use ASCII break rules
+and count one display column per retained code unit. The `char8_t`,
+`char16_t`, and `char32_t` overloads keep each extended grapheme cluster
+together and estimate its display width using Unicode 18.0.0 data. For styled
+input, each grapheme must be wholly contained in one text span. Malformed
+Unicode code units each occupy one column and are preserved.
+
+These widths use the same display-symbol rules as
+[`display_width()`](../display_width.md), with wrapping normalization applied
+first. An explicit line break contributes zero columns, a normalized space
+contributes one, and discarded controls contribute none.
 
 ### Display width and breaks
 

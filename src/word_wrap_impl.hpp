@@ -256,12 +256,21 @@ struct styled_text_word_wrapper {
   };
 
   template<StyledChar Char>
-  static void tokenize(std::basic_string_view<Char> text, std::vector<token>& tokens,
-                       std::basic_string<Char>* normalized)
+  static auto strip_for_wrap(std::basic_string_view<Char> text,
+                             std::basic_string<Char>& storage)
+    -> std::basic_string_view<Char>
+  {
+    if (text.find(Char{'\x1b'}) == text.npos) return text;
+    storage = tjg::strip_ansi<Char>(text);
+    return storage;
+  }
+
+  template<StyledChar Char>
+  static void tokenize_clean(std::basic_string_view<Char> view,
+                             std::vector<token>& tokens,
+                             std::basic_string<Char>* normalized)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   {
-    const auto stripped = tjg::strip_ansi<Char>(text);
-    const auto view = std::basic_string_view<Char>{stripped};
     for (const auto symbol : display_symbols{view}) {
       const auto source = symbol.text;
       const auto cp = [&] {
@@ -305,8 +314,10 @@ struct styled_text_word_wrapper {
       }
       if (kind == token_kind::punctuation && (cp == '-' || cp == 0x2010))
         kind = token_kind::hyphen;
-      const auto offset = normalized ? normalized->size() : 0;
-      const auto size = kind == token_kind::space ? 1 : source.size();
+      const auto offset = normalized ? normalized->size()
+                        : static_cast<std::size_t>(source.data() - view.data());
+      const auto size = normalized && kind == token_kind::space
+                      ? 1 : source.size();
       if (normalized) {
         if (kind == token_kind::space)
           normalized->push_back(Char{' '});
@@ -318,6 +329,16 @@ struct styled_text_word_wrapper {
                          : display_width(symbol);
       tokens.push_back({offset, size, columns, kind});
     }
+  }
+
+  template<StyledChar Char>
+  static void tokenize(std::basic_string_view<Char> text,
+                       std::vector<token>& tokens,
+                       std::basic_string<Char>* normalized)
+    TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  {
+    auto stripped = std::basic_string<Char>{};
+    tokenize_clean(strip_for_wrap(text, stripped), tokens, normalized);
   }
 
   template<StyledChar Char>
@@ -434,16 +455,54 @@ struct styled_text_word_wrapper {
     return measure_tokens(tokens);
   }
 
-  template<StyledChar Char>
-  static auto wrap(const basic_styled_text<Char>& text, std::size_t width,
-                   std::size_t indent, bool materialize_indent)
-    -> std::vector<basic_styled_text<Char>>
-  {
+  static void validate_width(std::size_t width, std::size_t indent) {
     if (width < min_wrap_width)
       TJG_THROW(std::invalid_argument{"word_wrap: width must be at least 4"});
     if (indent > width - min_wrap_width)
       TJG_THROW(std::invalid_argument{
         "word_wrap: width minus indent must be at least 4"});
+  }
+
+  template<StyledChar Char>
+  static auto measure(std::basic_string_view<Char> text) -> wrap_measurement {
+    auto tokens = std::vector<token>{};
+    tokenize<Char>(text, tokens, nullptr);
+    return measure_tokens(tokens);
+  }
+
+  template<StyledChar Char>
+  static auto wrap(std::basic_string_view<Char> text, std::size_t width,
+                   std::size_t indent) -> std::vector<std::basic_string<Char>>
+  {
+    validate_width(width, indent);
+    auto stripped = std::basic_string<Char>{};
+    text = strip_for_wrap(text, stripped);
+    auto tokens = std::vector<token>{};
+    tokenize_clean<Char>(text, tokens, nullptr);
+    const auto lines = select_lines(tokens, width, indent);
+    auto result = std::vector<std::basic_string<Char>>{};
+    result.reserve(lines.size());
+    for (const auto line : lines) {
+      const auto prefix = !result.empty() && line.begin != line.end ? indent : 0;
+      auto& output = result.emplace_back(prefix, Char{' '});
+      for (auto pos = line.begin; pos < line.end; ++pos) {
+        const auto& part = tokens[pos];
+        if (part.kind == token_kind::space)
+          output.push_back(Char{' '});
+        else
+          output.append(text.substr(part.offset, part.size));
+      }
+      if (line.hyphen) output.push_back(Char{'-'});
+    }
+    return result;
+  }
+
+  template<StyledChar Char>
+  static auto wrap(const basic_styled_text<Char>& text, std::size_t width,
+                   std::size_t indent, bool materialize_indent)
+    -> std::vector<basic_styled_text<Char>>
+  {
+    validate_width(width, indent);
     auto tokens = std::vector<token>{};
     const auto records = collect(text, tokens);
     const auto lines = select_lines(tokens, width, indent);

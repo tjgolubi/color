@@ -5,6 +5,7 @@
 
 #include <tjg/color/display_width.hpp>
 #include <tjg/color/text_style.hpp>
+#include <tjg/color/word_wrap.hpp>
 #include <tjg/utility.hpp>
 
 #include <string>
@@ -270,14 +271,6 @@ template<StyledChar Char>
 [[nodiscard]] auto tagged(std::basic_string_view<Char> text)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> basic_styled_text<Char>;
-
-/// Widths in display columns and line count before automatic wrapping.
-struct wrap_measurement {
-  std::size_t longest_word{};
-  std::size_t longest_hyphenated{};
-  std::size_t longest_line{};
-  std::size_t line_count{};
-};
 
 /**
  * Measures text using the normalization and break rules of word_wrap.
