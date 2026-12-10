@@ -3,6 +3,7 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
+#include <tjg/color/display_width.hpp>
 #include <tjg/color/text_style.hpp>
 #include <tjg/utility.hpp>
 
@@ -24,13 +25,13 @@ namespace detail {
 struct styled_text_ansi_stripper;
 struct styled_text_word_wrapper;
 inline constexpr std::size_t min_wrap_width = 4;
-template<CharType Char> class styled_text_renderer;
-template<CharType Char> class tagged_parser;
+template<StyledChar Char> class styled_text_renderer;
+template<StyledChar Char> class tagged_parser;
 
 } // detail
 
 /// An owned string or sequence of styled children, with a style for this node.
-template<CharType Char>
+template<StyledChar Char>
 class basic_styled_text {
 public:
   using char_type   = Char;
@@ -43,7 +44,10 @@ private:
   friend class detail::styled_text_renderer<Char>;
   friend struct detail::styled_text_ansi_stripper;
   friend struct detail::styled_text_word_wrapper;
-  friend class detail::tagged_parser<Char>;
+  template<StyledChar> friend class detail::tagged_parser;
+  template<StyledChar C>
+  friend auto display_width(const basic_styled_text<C>& text) noexcept
+    -> std::size_t;
 
   text_style _style{};
   leaf       _text{};
@@ -163,7 +167,7 @@ private:
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   { return !(lhs == rhs); }
 
-  template<CharType C>
+  template<StyledChar C>
   friend auto strictly_equal(const basic_styled_text<C>& lhs,
                              const basic_styled_text<C>& rhs) noexcept -> bool;
 
@@ -175,21 +179,37 @@ private:
   }
 }; // basic_styled_text
 
+/// Measures the text fragments separately, as the formatter does for padding.
+template<StyledChar Char>
+[[nodiscard]] auto display_width(const basic_styled_text<Char>& text) noexcept
+  -> std::size_t
+{
+  if (text._text)
+    return display_width(*text._text);
+  auto columns = std::size_t{0};
+  for (const auto& child : text._children)
+    columns += display_width(child);
+  return columns;
+} // display_width
+
 using styled_text  = basic_styled_text<char>;
 using wstyled_text = basic_styled_text<wchar_t>;
+using u8styled_text = basic_styled_text<char8_t>;
+using u16styled_text = basic_styled_text<char16_t>;
+using u32styled_text = basic_styled_text<char32_t>;
 
 /**
  * Compares the outermost styles as well as the text and its effective styles.
  * Formatting uses the outermost style for padding. Grouping is ignored.
  */
-template<CharType Char>
+template<StyledChar Char>
 [[nodiscard]] auto equal_with_outer_style(const basic_styled_text<Char>& lhs,
                                          const basic_styled_text<Char>& rhs)
   TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool
 { return lhs.style() == rhs.style() && lhs == rhs; }
 
 /// Compares stored styles, leaf text, and grouping at every level.
-template<CharType Char>
+template<StyledChar Char>
 [[nodiscard]] auto strictly_equal(const basic_styled_text<Char>& lhs,
                                   const basic_styled_text<Char>& rhs)
   noexcept -> bool
@@ -225,11 +245,50 @@ auto tagged(std::string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
 auto tagged(std::wstring_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> wstyled_text;
 
+/// Parses UTF-8 inline markup with Unicode word boundaries and escapes.
+[[nodiscard]]
+auto tagged(std::u8string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> u8styled_text;
+
+/// Parses explicitly encoded UTF-16 inline markup.
+[[nodiscard]]
+auto tagged(std::u16string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> u16styled_text;
+
+/// Parses explicitly encoded UTF-32 inline markup.
+[[nodiscard]]
+auto tagged(std::u32string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> u32styled_text;
+
 /// Parses inline markup with an explicitly selectable character type.
-template<CharType Char>
+template<StyledChar Char>
 [[nodiscard]] auto tagged(std::basic_string_view<Char> text)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> basic_styled_text<Char>;
+
+/// Widths in display columns and line count before automatic wrapping.
+struct wrap_measurement {
+  std::size_t longest_word{};
+  std::size_t longest_hyphenated{};
+  std::size_t longest_line{};
+  std::size_t line_count{};
+};
+
+/**
+ * Measures text using the normalization and break rules of word_wrap.
+ * Longest word measures the widest span between ordinary or ideographic breaks.
+ * Visible and soft hyphens stay within their words. Soft hyphens take zero
+ * columns. Longest hyphenated measures the widest piece with hyphen breaks
+ * allowed, including the rendered hyphen when breaking at a soft hyphen.
+ * No-break spaces and forced splits do not create measurement boundaries. Longest line and
+ * line count use explicit line breaks. Interior blank lines count, and trailing
+ * spaces and blank lines are ignored. These measurements do not include indent.
+ */
+[[nodiscard]] auto measure_wrap(const styled_text& text) -> wrap_measurement;
+[[nodiscard]] auto measure_wrap(const wstyled_text& text) -> wrap_measurement;
+[[nodiscard]] auto measure_wrap(const u8styled_text& text) -> wrap_measurement;
+[[nodiscard]] auto measure_wrap(const u16styled_text& text) -> wrap_measurement;
+[[nodiscard]] auto measure_wrap(const u32styled_text& text) -> wrap_measurement;
 
 /**
  * Wraps text into unpadded display lines, preserving nested and absolute styles.
@@ -245,27 +304,43 @@ template<CharType Char>
  * hyphen when used. Breaks between ideographic characters need no hyphen.
  * If no preferred break fits, an oversized word can split at a no-break space
  * and consume it without adding a hyphen.
- * Falls back to splitting at a decoded character boundary with an ASCII hyphen.
- * Uses the UTF-8 formatter's one/two-column model for both character types;
- * malformed code units are preserved and count as one column each.
+ * Falls back to splitting at a symbol boundary with an ASCII hyphen.
+ * Narrow and wide text use code-unit widths and ASCII break rules.
+ * UTF-8 text applies the Unicode rules above and keeps each grapheme
+ * in one piece. Malformed Unicode code units each occupy one column.
  */
 [[nodiscard]]
 auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<styled_text>;
 
-/// Wide-character overload; decodes UTF-16 or UTF-32 independently per span.
+/// Wide-character overload with one column per code unit.
 [[nodiscard]]
 auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<wstyled_text>;
 
+/// UTF-8 overload; graphemes are wholly contained within a leaf.
+[[nodiscard]]
+auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u8styled_text>;
+
+/// Wraps UTF-16 styled text by display columns.
+[[nodiscard]]
+auto word_wrap(const u16styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u16styled_text>;
+
+/// Wraps UTF-32 styled text by display columns.
+[[nodiscard]]
+auto word_wrap(const u32styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u32styled_text>;
+
 namespace detail {
 
-template<CharType Char>
+template<StyledChar Char>
 auto to_styled_text(basic_styled_text<Char> text) -> basic_styled_text<Char>
 { return text; }
 
 template<typename S,
-          CharType Char = typename decltype(std::basic_string_view{
+          StyledChar Char = typename decltype(std::basic_string_view{
               std::declval<S&>()})::value_type>
   requires std::constructible_from<basic_styled_text<Char>, S&&>
 auto to_styled_text(S&& text) -> basic_styled_text<Char>

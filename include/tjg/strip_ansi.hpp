@@ -17,7 +17,7 @@ struct ansi_escape_scan {
   bool complete;
 };
 
-template<CharType Char>
+template<TextCodeUnit Char>
 constexpr
 auto scan_ansi_escape(std::basic_string_view<Char> input, std::size_t start)
   noexcept -> ansi_escape_scan
@@ -79,7 +79,7 @@ auto scan_ansi_escape(std::basic_string_view<Char> input, std::size_t start)
  * are removed with the sequence. This removes controls; it does not simulate
  * terminal editing or sanitize text.
  */
-template<CharType Char>
+template<TextCodeUnit Char>
 [[nodiscard]] constexpr
 auto strip_ansi(std::basic_string_view<Char> input) -> std::basic_string<Char> {
   auto result = std::basic_string<Char>{};

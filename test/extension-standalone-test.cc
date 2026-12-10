@@ -76,6 +76,6 @@ int main() {
   } catch (const std::format_error&) {
     check(tjg::color::detail::get_style_writer<char>().style() == tjg::color::text_style{});
   }
-  const auto utf8 = tjg::color::styled_text{"a\xe7\x95\x8c"};
+  const auto utf8 = tjg::color::u8styled_text{u8"a\u754c"};
   check(std::format("{:.2}", utf8) == "a");
 }

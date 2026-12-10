@@ -57,7 +57,7 @@ struct string_format_specs {
     _fill.append(value.data(), value.data() + value.size());
   }
 
-  template<typename Context>
+  template<bool UnicodeFill = false, typename Context>
   constexpr auto parse(Context& ctx) -> decltype(ctx.begin()) {
     auto it = ctx.begin();
     const auto end = ctx.end();
@@ -70,18 +70,9 @@ struct string_format_specs {
       return it;
 
     auto next = it + 1;
-    if constexpr (std::same_as<Char, char>) {
+    if constexpr (UnicodeFill) {
       const auto bytes = std::string_view{it, end};
-      next = it + static_cast<std::ptrdiff_t>(
-                                        tjg::color::detail::unicode::decode_utf8(bytes).size);
-    } else if constexpr (sizeof(Char) == 2) {
-      if (next != end) {
-        const auto lead  = static_cast<char16_t>(*it);
-        const auto trail = static_cast<char16_t>(*next);
-        if (   lead  >= 0xd800 && lead  <= 0xdbff
-            && trail >= 0xdc00 && trail <= 0xdfff)
-          ++next;
-      }
+      next = it + static_cast<std::ptrdiff_t>(unicode::decode_utf8(bytes).size);
     }
     if (next != end && align(*next)) {
       if (*it == Char{'{'} || *it == Char{'}'})

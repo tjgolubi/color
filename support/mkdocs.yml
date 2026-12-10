@@ -65,6 +65,7 @@ nav:
       - Overview: ref/index.md
       - Color:
           - Header: ref/color/index.md
+          - ref/color/display_width.md
           - ref/color/format.md
           - ref/color/format_to.md
           - Formatter specializations:
@@ -76,6 +77,7 @@ nav:
           - ref/color/println.md
           - ref/color/style-writers.md
           - ref/color/styled.md
+          - ref/color/utf_transcode.md
           - ref/color/vformat.md
           - ref/color/vformat_to.md
           - ref/color/vprint_nonunicode.md
@@ -210,6 +212,7 @@ nav:
               - ref/color/styled_text/conceal.md
               - ref/color/styled_text/faint.md
               - ref/color/styled_text/italic.md
+              - ref/color/styled_text/measure_wrap.md
               - ref/color/styled_text/overlay.md
               - ref/color/styled_text/reverse.md
               - ref/color/styled_text/strike.md

@@ -1,4 +1,4 @@
-# [`tjg::color::wrapped`](https://github.com/tjgolubi/color/blob/fc368946e2c4bb836d487952935070698cfbf8d5/include/tjg/color/bits/styled_text-format.hpp#L300)
+# [`tjg::color::wrapped`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/bits/styled_text-format.hpp#L340)
 
 Header: [`<tjg/color.hpp>`](index.md).
 
@@ -8,6 +8,11 @@ Header: [`<tjg/color.hpp>`](index.md).
 // Returns an object of unspecified type.
 auto wrapped(styled_text text) noexcept;
 auto wrapped(wstyled_text text) noexcept;
+auto wrapped(u8styled_text text) noexcept;
+
+template<StyledChar Char>
+  requires std::same_as<Char, char16_t> || std::same_as<Char, char32_t>
+auto wrapped(basic_styled_text<Char> text) noexcept;
 ```
 
 ## Description
@@ -18,8 +23,10 @@ input produces no output.
 Formatting, printing, and stream insertion use the
 [selected writer](print.md#writer-selection).
 
-In a format string of the matching character type, the field width sets the
-wrap width in display columns and defaults to 80. Precision sets the hanging
+Use a narrow format string or stream for `styled_text` and `u8styled_text`.
+Use a wide format string or stream for `wstyled_text`, `u16styled_text`, and
+`u32styled_text`. In a format string, the field width sets the wrap width in
+display columns and defaults to 80. Precision sets the hanging
 indent and defaults
 to zero. Both can be dynamic. The first line uses the full width, and each
 subsequent nonblank line starts with that many ordinary spaces, including

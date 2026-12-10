@@ -1,11 +1,11 @@
-# [`tjg::color::basic_styled_text`](https://github.com/tjgolubi/color/blob/92039b88e7f226935de41ed533b8601ddeff5517/include/tjg/color/styled_text.hpp#L31)
+# [`tjg::color::basic_styled_text`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L35)
 
 Header: [`<tjg/color/styled_text.hpp>`](../index.md).
 
 ## Synopsis
 
 ```cpp
-template<CharType Char>
+template<StyledChar Char>
 class basic_styled_text {
 public:
   using char_type = Char;
@@ -55,12 +55,15 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | ---                                  | ---                           |
 | [`styled_text`](../styled_text.md)   | `basic_styled_text<char>`.    |
 | [`wstyled_text`](../wstyled_text.md) | `basic_styled_text<wchar_t>`. |
+| `u8styled_text` | `basic_styled_text<char8_t>` for UTF-8. |
+| `u16styled_text` | `basic_styled_text<char16_t>` for UTF-16. |
+| `u32styled_text` | `basic_styled_text<char32_t>` for UTF-32. |
 
 ## Template parameters
 
 | Parameter | Description                                                               |
 | ---       | ---                                                                       |
-| `Char`    | Stored character type satisfying [`CharType`](../../../util/CharType.md). |
+| `Char`    | Stored code-unit type. `StyledChar` accepts `char`, `wchar_t`, `char8_t`, `char16_t`, and `char32_t`. |
 
 ## Nested types
 
@@ -106,6 +109,8 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`conceal`](../conceal.md)                  | Applies concealment.                                                    |
 | [`strike`](../strike.md)                    | Applies crossed-out text.                                               |
 | [`strip_ansi`](../../sgr/strip_ansi.md)     | Removes escape sequences while preserving styles and grouping.          |
+| [`display_width`](../../display_width.md) | Measures columns for field padding.                                    |
+| [`measure_wrap`](../measure_wrap.md)      | Measures explicit lines and wrap opportunities.                        |
 | [`word_wrap`](../word_wrap.md)              | Wraps text into lines by display width while preserving styles.         |
 | [`wrapped`](../../wrapped.md)               | Formats or inserts wrapped styled text.                                 |
 | [`operator<<`](../../operator-insertion.md) | Writes styled text to an output stream.                                 |

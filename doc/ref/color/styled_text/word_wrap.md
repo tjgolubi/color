@@ -1,4 +1,4 @@
-# [`tjg::color::word_wrap`](https://github.com/tjgolubi/color/blob/e99d821498d9a00315bc71f28cce7d4c7fd9a4b8/include/tjg/color/styled_text.hpp#L167)
+# [`tjg::color::word_wrap`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L313)
 
 Header: [`<tjg/color/styled_text.hpp>`](index.md), also available through
 [`<tjg/color.hpp>`](../index.md).
@@ -8,6 +8,12 @@ Header: [`<tjg/color/styled_text.hpp>`](index.md), also available through
 ```cpp
 auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<styled_text>;
+auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u8styled_text>;
+auto word_wrap(const u16styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u16styled_text>;
+auto word_wrap(const u32styled_text& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<u32styled_text>;
 auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<wstyled_text>;
 ```
@@ -24,27 +30,17 @@ with `indent` spaces in the outermost style and has `width - indent` columns
 available for its text. This also applies after explicit newlines. Blank
 lines remain empty, and `indent` defaults to zero.
 
-### Narrow overload
+### Encodings and widths
 
-Decodes UTF-8 independently within each text span. Each malformed byte is
-preserved and counts as one column; sequences split across spans are not joined.
-
-### Wide overload
-
-Decodes UTF-16 when `wchar_t` is two bytes, and UTF-32 when it is four bytes,
-independently within each text span. Valid surrogate pairs are kept together.
-Unpaired surrogates and invalid UTF-32 values are preserved, each counting as
-one column. Surrogate pairs split across spans are not joined.
+`styled_text` and `wstyled_text` use code-unit widths and ASCII break rules.
+`u8styled_text`, `u16styled_text`, and `u32styled_text` keep each extended
+grapheme cluster together and estimate its width using Unicode 18.0.0 data.
+Every grapheme must be wholly contained in a single leaf. Malformed Unicode
+code units each occupy one column and are preserved.
 
 ### Display width and breaks
 
-Both overloads use the UTF-8 formatter's Unicode 18.0.0 width table. Wide code
-points count as two columns and most other decoded characters as one. Soft
-hyphens are zero-width break hints. Combining marks, variation selectors, and
-ZWJ sequences retain the formatter's code-point width behavior. Wide formatting
-uses code-unit measurement.
-
-Breaks are allowed at ordinary spaces and after Unicode punctuation, except opening
+In Unicode text, breaks are allowed at ordinary spaces and after eligible punctuation, except opening
 punctuation and characters with the Unicode `Quotation_Mark` property. This
 keeps apostrophes within contractions. Eligible punctuation remains on the
 preceding line with no added hyphen. These are break preferences, not a full
@@ -64,7 +60,7 @@ together if it fits on a full line. For an oversized group, when no preferred
 break fits, wrapping can break at the last no-break space that fits. The
 separator is consumed and no hyphen is added. For example, `10 kg` stays on
 one line at width five and wraps as `10` and `kg` at width four. If there
-is no fitting break, split at the last complete decoded character that leaves
+is no fitting break, split at the last complete display symbol that leaves
 room for an ASCII `-`. Style boundaries alone do not create break opportunities.
 
 ### Whitespace and controls
@@ -77,12 +73,13 @@ handling, after which the following filtering applies.
 Each Unicode `White_Space` character becomes one ordinary space, except `\n`
 and `U+00A0`. Newlines force line breaks, and no-break spaces retain their
 original encoding. Tabs have no tab stops; consecutive whitespace is
-not collapsed. Carriage return becomes a space even before newline. Remaining
-C0/C1 controls, including NUL, BEL, ESC, and DEL, are discarded after decoding.
+not collapsed. A CRLF grapheme forces a line break. A standalone carriage return becomes a space.
+Remaining Unicode C0/C1 controls, including NUL, BEL, ESC, and DEL, are discarded.
+The code-unit overloads normalize ASCII whitespace and discard remaining ASCII controls. Units above the ASCII range are preserved.
 Malformed encoded units are retained rather than interpreted as C1 controls.
 
-Removing a control within a text span can bring malformed UTF-8 bytes or
-unpaired UTF-16 surrogates together so that they form a valid character.
+Removing a control within a text span can bring malformed UTF-8 bytes
+together so that they form a valid character.
 For example, removing BEL from the bytes `C2 07 80` leaves `C2 80`, the
 UTF-8 encoding of U+0080. Wrapping that result again removes U+0080 as a
 control.
@@ -114,5 +111,6 @@ policy.
 
 [Wrapping guide](../../../styled.md#wrapping-text-into-lines),
 [WrapTable walkthrough](../../../wrap-table.md),
+[`measure_wrap`](measure_wrap.md),
 [`basic_styled_text`](basic_styled_text/index.md),
 [`strip_ansi`](../sgr/strip_ansi.md).

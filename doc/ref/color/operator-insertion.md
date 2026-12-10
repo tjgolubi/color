@@ -9,10 +9,11 @@ Header: [`<tjg/color.hpp>`](index.md).
 template<CharType Char>
 auto operator<<(std::basic_ostream<Char>& os, const text_style& style)
   -> std::basic_ostream<Char>&;
-template<CharType Char>
-auto operator<<(std::basic_ostream<Char>& os,
-                const basic_styled_text<Char>& value)
-  -> std::basic_ostream<Char>&;
+auto operator<<(std::ostream& os, const styled_text& value) -> std::ostream&;
+auto operator<<(std::ostream& os, const u8styled_text& value) -> std::ostream&;
+auto operator<<(std::wostream& os, const wstyled_text& value) -> std::wostream&;
+auto operator<<(std::wostream& os, const u16styled_text& value) -> std::wostream&;
+auto operator<<(std::wostream& os, const u32styled_text& value) -> std::wostream&;
 ```
 
 ## Description
@@ -38,7 +39,11 @@ apply to the wrapped insertion.
 
 ### Styled text: `const basic_styled_text<Char>&`
 
-Renders nested styled text. Stream width applies to the visible width of the result.
+Renders nested styled text. Stream width applies to the visible width of the
+result. `u8styled_text` sends UTF-8 bytes to a narrow stream.
+`u16styled_text` and `u32styled_text` transcode to UTF-16 or UTF-32 according
+to the width of `wchar_t`. Direct insertion uses the writer selected for that
+stream's character type, including for string streams and redirected output.
 
 ### Wrapped text
 
@@ -64,7 +69,7 @@ The destination stream `os`.
 ## Notes
 
 When inserting a `text_style` to start styling directly, insert an empty style
-after the text to reset the terminal. Both insertions check the destination.
+after the text to reset the terminal. Both insertions use the selected writer.
 
 ```cpp
 using namespace tjg::color;

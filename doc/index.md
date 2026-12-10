@@ -11,8 +11,9 @@ API lives in namespace `tjg::color` and targets C++23.  Formatting and printing
 use `std::format` and `std::print`.  Color and styling APIs live in
 `tjg::color`.  Use `using namespace tjg::color;` locally for concise styled-text
 expressions.  The repository's root CMake project provides the installable
-`tjg::tjg` target.  The library implements styled-text format specs, UTF-8
-decoding, width estimates, and debug escaping. `tjg::color::color_t` stores an
+`tjg::tjg` target. The library supports styled-text format specs, width
+measurement and wrapping for UTF-8, UTF-16, and UTF-32, and debug escaping.
+`tjg::color::color_t` stores an
 unspecified color, an RGB value, or a terminal, cube, or gray palette color in
 one public type.
 

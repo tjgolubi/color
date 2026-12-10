@@ -9,7 +9,7 @@
 
 namespace tjg::color {
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::cached_text(leaf candidate) const -> leaf {
   // Publish one buffer for concurrent readers. Build it outside the lock.
   static std::mutex mutex;
@@ -19,11 +19,7 @@ auto basic_styled_text<Char>::cached_text(leaf candidate) const -> leaf {
   return _flat_text;
 }
 
-// The inline copy constructor calls these from other translation units.
-template auto basic_styled_text<char>::cached_text(leaf) const -> leaf;
-template auto basic_styled_text<wchar_t>::cached_text(leaf) const -> leaf;
-
-template<CharType Char>
+template<StyledChar Char>
 void basic_styled_text<Char>::append_plain_text(string_type& result) const {
   if (_text) {
     result.append(*_text);
@@ -35,7 +31,7 @@ void basic_styled_text<Char>::append_plain_text(string_type& result) const {
   }
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::overlay(const text_style& overrides) noexcept
   -> basic_styled_text&
 {
@@ -46,7 +42,7 @@ auto basic_styled_text<Char>::overlay(const text_style& overrides) noexcept
   return *this;
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::text_view() const -> view_type {
   if (_text) return *_text;
   if (_children.empty()) return {};
@@ -59,12 +55,12 @@ auto basic_styled_text<Char>::text_view() const -> view_type {
   return *cached_text(std::move(buffer));
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::plain_text() const -> string_type {
   return string_type{text_view()};
 }
 
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::operator+=(basic_styled_text rhs)
   -> basic_styled_text&
 {
@@ -84,9 +80,7 @@ auto basic_styled_text<Char>::operator+=(basic_styled_text rhs)
   return *this;
 }
 
-template auto basic_styled_text<char>::text_view() const -> std::string_view;
-
-template<CharType Char>
+template<StyledChar Char>
 auto basic_styled_text<Char>::equal_runs(const basic_styled_text& other) const
   TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool
 {
@@ -147,35 +141,17 @@ auto basic_styled_text<Char>::equal_runs(const basic_styled_text& other) const
   return lhs.text.empty() && rhs.text.empty();
 } // equal_runs
 
-template auto basic_styled_text<char>::equal_runs(const styled_text&) const
-  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool;
-template auto basic_styled_text<wchar_t>::equal_runs(const wstyled_text&) const
-  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool;
-
-template
-auto basic_styled_text<char>::overlay(const text_style&) noexcept
-  -> styled_text&;
-
-template auto basic_styled_text<char>::plain_text() const -> std::string;
-
-template auto basic_styled_text<char>::operator+=(styled_text) -> styled_text&;
-
-template auto basic_styled_text<wchar_t>::text_view() const -> std::wstring_view;
-
-template
-auto basic_styled_text<wchar_t>::overlay(const text_style&) noexcept
-  -> wstyled_text&;
-
-template auto basic_styled_text<wchar_t>::plain_text() const -> std::wstring;
-
-template
-auto basic_styled_text<wchar_t>::operator+=(wstyled_text) -> wstyled_text&;
+template class basic_styled_text<char>;
+template class basic_styled_text<wchar_t>;
+template class basic_styled_text<char8_t>;
+template class basic_styled_text<char16_t>;
+template class basic_styled_text<char32_t>;
 
 namespace detail {
 
 struct styled_text_ansi_stripper {
 
-  template<CharType Char>
+  template<StyledChar Char>
   static auto strip(basic_styled_text<Char>& text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
     -> bool
   {
@@ -188,13 +164,13 @@ struct styled_text_ansi_stripper {
     }
     if (!text._text) return false;
     auto stripped =
-      tjg::strip_ansi<Char>(std::basic_string_view<Char>{*text._text});
+              tjg::strip_ansi<Char>(std::basic_string_view<Char>{*text._text});
     if (stripped == *text._text) return false;
     if (stripped.empty()) {
       text._text.reset();
     } else {
       text._text =
-        std::make_shared<const std::basic_string<Char>>(std::move(stripped));
+          std::make_shared<const std::basic_string<Char>>(std::move(stripped));
     }
     return true;
   }
@@ -204,6 +180,15 @@ void strip_styled_ansi(styled_text& text)
 { styled_text_ansi_stripper::strip(text); }
 
 void strip_styled_ansi(wstyled_text& text)
+{ styled_text_ansi_stripper::strip(text); }
+
+void strip_styled_ansi(u8styled_text& text)
+{ styled_text_ansi_stripper::strip(text); }
+
+void strip_styled_ansi(u16styled_text& text)
+{ styled_text_ansi_stripper::strip(text); }
+
+void strip_styled_ansi(u32styled_text& text)
 { styled_text_ansi_stripper::strip(text); }
 
 } // detail

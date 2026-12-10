@@ -236,8 +236,24 @@ removed and can interfere
 with the expected appearance. Express styling through the API when composing
 styled text. Terminal support and themes can affect the displayed appearance.
 
-For wide text, use `wstyled_text` and a wide format string. The same composition
-and grouping rules apply.
+Use a narrow format string for `styled_text` and `u8styled_text`. Use a wide
+format string for `wstyled_text`, `u16styled_text`, and `u32styled_text`.
+The same composition and grouping rules apply to all five types.
+
+```cpp
+using namespace tjg::color;
+
+auto caption = bold(u"東京");
+auto wide = std::format(L"{}", caption);
+auto utf8 = utf_transcode<char8_t>(caption.text_view());
+```
+
+Formatting produces rendered output as a `std::string` or `std::wstring`.
+To convert only the underlying text, use `text_view()` or `plain_text()` with
+[`utf_transcode()`](ref/color/utf_transcode.md). When converting a wide string,
+`utf_transcode()` interprets it as UTF-16 or UTF-32 according to the width of
+`wchar_t`. Use the resulting `std::u8string` with `u8styled_text` to get
+Unicode-aware width and wrapping.
 
 ### Comparing styled text
 
@@ -251,17 +267,47 @@ when the groups and their stored styles must match at every level.
 
 ### Measuring text width
 
-The formatter estimates display width for narrow text from UTF-8 code points
-using tables generated from Unicode 18.0.0. For example, `Café` occupies four
-columns and `界` occupies two. Each malformed UTF-8 byte counts as one column.
-Wide text uses code-unit counts. With 16-bit `wchar_t`, truncation keeps
-surrogate pairs together within a text span.
+`styled_text` and `wstyled_text` count one column per code unit and pass
+their text units through unchanged. Use `u8styled_text`, `u16styled_text`,
+or `u32styled_text` to measure UTF-8, UTF-16, or UTF-32 by grapheme.
+`u8styled_text` writes UTF-8 to narrow output. The UTF-16 and UTF-32 types
+write to wide output, emitting UTF-16 for 16-bit `wchar_t` and UTF-32 for
+32-bit `wchar_t`. Malformed input units become U+FFFD during wide output.
 
-Each concatenated text span is measured independently, so keep each encoded
-character within a single span. Generated SGR sequences take no columns. Raw
-escape sequences stored in text spans are measured as text.
+Grapheme boundaries use Unicode 18.0.0. The terminal width estimate generally
+uses the first code point of each grapheme, so `Café` occupies four columns,
+`界` two, and `π̂` one. Malformed Unicode code units count as one column each.
+Every grapheme must be wholly contained in a single styled leaf.
+
+Generated SGR sequences take no columns. Leaf text should contain only the
+text to render. For raw text, `make_display_symbols<true>(text)` returns a
+view that skips complete SGR sequences between symbols. The factory deduces the
+character type from the input.
+
+### Measuring display width
+
+Use `display_width(text)` to measure a string, string view, or styled text
+for field padding. It counts one column per code unit for `char` and
+`wchar_t` and measures grapheme columns for UTF-8, UTF-16, and UTF-32.
+For styled text, it measures each fragment separately, as the formatter does.
+
+For example, `display_width(u8"東京 NAS")` returns 8 columns. When centering
+a styled table cell, use this width to calculate the padding, then add the
+spaces to the styled value before inserting it into the stream.
+See the [`display_width` reference](ref/color/display_width.md).
 
 ### Wrapping text into lines
+
+Use `measure_wrap(text)` before choosing a width. It accepts all styled-text
+types, including UTF-8, UTF-16, and UTF-32. It returns `longest_word`,
+`longest_hyphenated`, `longest_line`, and `line_count`. The first measures
+words intact. The second measures the widest piece with hyphen breaks allowed.
+In `longest_hyphenated`, breaking at a soft hyphen adds one column for the
+visible hyphen. `longest_line` and `line_count` measure explicit lines.
+Trailing whitespace and blank lines at the end are ignored. Once you choose
+a width, `word_wrap()` returns the actual lines at that width. See the
+[`measure_wrap` reference](ref/color/styled_text/measure_wrap.md) for the
+four measurements and their units.
 
 Use `word_wrap(text, width)` to split styled text into display lines. Styles
 and nested groups stay with their text, and the original value is unchanged.
@@ -304,11 +350,9 @@ blank lines are removed. Empty or whitespace-only input returns no lines.
 Raw ANSI sequences are stripped independently from each text span; remaining
 non-whitespace C0/C1 controls are discarded.
 
-Both `styled_text` and `wstyled_text` use the narrow formatter's estimated
-one/two-column Unicode width model for wrapping. Wide wrapping decodes UTF-16
-or UTF-32 according to `wchar_t` size. Keep each encoded character within one
-text span. Malformed code units are preserved and each counts as one column.
-Combining marks and emoji sequences do not receive grapheme-cluster handling.
+The explicitly encoded UTF types wrap between graphemes. `styled_text` and
+`wstyled_text` use code-unit boundaries and ASCII whitespace, punctuation, and
+controls. Units above the ASCII range are ordinary text.
 See the [`word_wrap` reference](ref/color/styled_text/word_wrap.md) for the
 complete rules, including blank lines and invalid widths.
 
@@ -377,9 +421,11 @@ dynamic arguments.
 
 ### Stream insertion
 
-Include `<tjg/color.hpp>` to insert a `styled_text` value into a narrow stream
-or a `wstyled_text` value into a wide stream. Insertion styles terminal output
-and produces plain text in a string stream.
+Include `<tjg/color.hpp>` to insert `styled_text` or `u8styled_text` into a
+narrow stream, or `wstyled_text`, `u16styled_text`, or `u32styled_text` into
+a wide stream. Direct insertion uses the [selected writer](print.md#select-an-output-writer)
+for the stream's character type. With the default SGR writer, a string stream
+or redirected stream can receive escape sequences too.
 
 ```cpp
 #include <tjg/color.hpp>
@@ -388,7 +434,7 @@ and produces plain text in a string stream.
 
 std::ostringstream os;
 os << std::left << std::setfill('*') << std::setw(14)
-   << tjg::color::bold("hello world");
+   << tjg::color::styled_text{"hello world"};
 // os.str() contains "hello world***".
 ```
 
@@ -410,9 +456,9 @@ with column defaults, row emphasis, and fixed-width fields.
 ## Styling prose with tags
 
 Use [`tagged()`](ref/color/styled_text/tagged.md) to put styles directly in a
-string. It returns `styled_text` for a narrow string and `wstyled_text` for a
-wide string. Print the result
-directly or give the text to [`wrapped()`](ref/color/wrapped.md) to wrap and
+string. It returns a styled-text value with the same code-unit type as the
+input, including UTF-8, UTF-16, and UTF-32. Print the result directly
+or give the text to [`wrapped()`](ref/color/wrapped.md) to wrap and
 align it in a format field.
 
 ```cpp
@@ -438,8 +484,8 @@ The outer tag sets cyan. The inner tag makes “long notes” yellow, and
 
 Use a blank line between paragraphs. An actual newline or `<br>` starts
 a new line. Backticks preserve markup as text, and a backslash escapes a
-delimiter. For wrapping hints, `R"(10\ kg)"` inserts a no-break space and
-`R"(repre\-henderit)"` inserts a soft hyphen. Unknown or malformed tags stay
+delimiter. In UTF-8 markup, `u8R"(10\ kg)"` inserts a no-break space and
+`u8R"(repre\-henderit)"` inserts a soft hyphen. Unknown or malformed tags stay
 visible.
 
 See the [Tagged demo](tagged-demo.md) for the same styled note printed at

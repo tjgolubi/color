@@ -22,15 +22,15 @@ template<typename Char>
 auto encoded(std::u32string_view value) -> std::basic_string<Char> {
   auto result = std::basic_string<Char>{};
   for (auto cp : value) {
-    if constexpr (std::is_same_v<Char, char>) {
+    if constexpr (std::is_same_v<Char, char8_t>) {
       if (cp < 0x80) {
-        result.push_back(static_cast<char>(cp));
+        result.push_back(static_cast<Char>(cp));
       } else {
         const int count = cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
-        result.push_back(static_cast<char>(
+        result.push_back(static_cast<Char>(
           (0xff << (8 - count)) | (cp >> (6 * (count - 1)))));
         for (int i = count - 2; i >= 0; --i)
-          result.push_back(static_cast<char>(0x80 | ((cp >> (6 * i)) & 63)));
+          result.push_back(static_cast<Char>(0x80 | ((cp >> (6 * i)) & 63)));
       }
     } else {
       if constexpr (sizeof(Char) == 2) {
@@ -59,15 +59,101 @@ auto plain(const std::vector<basic_styled_text<Char>>& lines)
 
 template<typename Char>
 auto rendered(const basic_styled_text<Char>& text) -> std::basic_string<Char> {
-  if constexpr (std::is_same_v<Char, char>)
-    return std::format("{}", text);
-  else
+  if constexpr (std::is_same_v<Char, wchar_t>) {
     return std::format(L"{}", text);
+  } else {
+    const auto bytes = std::format("{}", text);
+    return ascii<Char>(bytes);
+  }
 }
 
 template<typename Char> class WordWrap : public testing::Test {};
-using Characters = testing::Types<char, wchar_t>;
+using Characters = testing::Types<char8_t>;
 TYPED_TEST_SUITE(WordWrap, Characters);
+
+TEST(WrapMeasurement, ExplicitLinesAndNormalizedText) {
+  const auto input = styled_text{"one two ", bold()} + styled_text{"three  \n\n"}
+                   + styled_text{"\x1b[31mfour\x1b[0m\t5\n \n", underline()};
+  const auto [word, hyphenated, line, count] = measure_wrap(input);
+  EXPECT_EQ(word, 5u);
+  EXPECT_EQ(hyphenated, 5u);
+  EXPECT_EQ(line, 13u);
+  EXPECT_EQ(count, 3u);
+  EXPECT_EQ(count, word_wrap(input, line).size());
+
+  const auto blank = measure_wrap(wstyled_text{L" \t\n\n"});
+  EXPECT_EQ(blank.longest_word, 0u);
+  EXPECT_EQ(blank.longest_hyphenated, 0u);
+  EXPECT_EQ(blank.longest_line, 0u);
+  EXPECT_EQ(blank.line_count, 0u);
+
+  const auto wide = measure_wrap(wstyled_text{L"left,right"});
+  EXPECT_EQ(wide.longest_word, 5u);
+  EXPECT_EQ(wide.longest_line, 10u);
+  EXPECT_EQ(wide.line_count, 1u);
+}
+
+TEST(WrapMeasurement, VisibleHyphensStayWithinWords) {
+  const auto compound = styled_text{"self-", underline()} + "determined";
+  const auto measured = measure_wrap(compound);
+  EXPECT_EQ(measured.longest_word, 15u);
+  EXPECT_EQ(measured.longest_hyphenated, 10u);
+  EXPECT_EQ(measured.longest_line, 15u);
+  EXPECT_EQ(measure_wrap(wstyled_text{L"self-determined"}).longest_word, 15u);
+  EXPECT_EQ(measure_wrap(u8styled_text{u8"self\u2010determined"}).longest_word, 15u);
+  EXPECT_EQ(plain(word_wrap(compound, 10)),
+            (std::vector<std::string>{"self-", "determined"}));
+}
+
+TEST(WrapMeasurement, GraphemesAndPreferredBreaks) {
+  const auto text = u8styled_text{u8"abc\u00ad"} + underline(u8"def")
+                  + u8"\r\n10\u00a0kg\n\u03c0\u0302\u754c\u754c";
+  const auto measured = measure_wrap(text);
+  EXPECT_EQ(measured.longest_word, 6u); // The soft hyphen stays within its word.
+  EXPECT_EQ(measured.longest_line, 6u);
+  EXPECT_EQ(measured.line_count, 3u);
+  EXPECT_EQ(measured.line_count, word_wrap(text, measured.longest_line).size());
+
+  const auto soft = measure_wrap(u8styled_text{u8"abc\u00addef"});
+  EXPECT_EQ(soft.longest_word, 6u);
+  EXPECT_EQ(soft.longest_hyphenated, 4u);
+  EXPECT_EQ(soft.longest_line, 6u);
+
+  const auto combined = measure_wrap(u8styled_text{u8"self-determined pre\u00addetermined"});
+  EXPECT_EQ(combined.longest_word, 15u);
+  EXPECT_EQ(combined.longest_hyphenated, 10u);
+  EXPECT_EQ(combined.longest_line, 29u);
+  EXPECT_EQ(combined.line_count, 1u);
+
+  const auto hard = measure_wrap(u8styled_text{u8"10\u00a0kg"});
+  EXPECT_EQ(hard.longest_word, 5u);
+  EXPECT_EQ(hard.longest_hyphenated, 5u);
+  EXPECT_EQ(hard.longest_line, 5u);
+
+  const auto ideographic = measure_wrap(u8styled_text{u8"\u754c\u754c"});
+  EXPECT_EQ(ideographic.longest_word, 2u);
+  EXPECT_EQ(ideographic.longest_line, 4u);
+
+  const auto marked = measure_wrap(u8styled_text{u8"\u03c0\u0302"});
+  EXPECT_EQ(marked.longest_word, 1u);
+  EXPECT_EQ(marked.longest_line, 1u);
+}
+
+TEST(WrapMeasurement, ExplicitUtfEncodingsAgree) {
+  const auto utf8 = measure_wrap(u8styled_text{u8"ab\u00adcd\n\u754c\n\U0001f600"});
+  const auto utf16 = measure_wrap(u16styled_text{u"ab\u00adcd\n\u754c\n\U0001f600"});
+  const auto utf32 = measure_wrap(u32styled_text{U"ab\u00adcd\n\u754c\n\U0001f600"});
+  EXPECT_EQ(utf8.longest_word, 4u);
+  EXPECT_EQ(utf8.longest_hyphenated, 3u);
+  EXPECT_EQ(utf8.longest_line, 4u);
+  EXPECT_EQ(utf8.line_count, 3u);
+  for (const auto& measured : {utf16, utf32}) {
+    EXPECT_EQ(measured.longest_word, utf8.longest_word);
+    EXPECT_EQ(measured.longest_hyphenated, utf8.longest_hyphenated);
+    EXPECT_EQ(measured.longest_line, utf8.longest_line);
+    EXPECT_EQ(measured.line_count, utf8.line_count);
+  }
+} // ExplicitUtfEncodingsAgree
 
 TYPED_TEST(WordWrap, AsciiAndPhysicalLines) {
   using Char = TypeParam;
@@ -109,8 +195,8 @@ TYPED_TEST(WordWrap, BlankLinesPreservePaddingStyle) {
     for (const auto i : {0, 2, 3}) {
       EXPECT_TRUE(lines[i].empty());
       EXPECT_EQ(lines[i].style(), style);
-      if constexpr (std::is_same_v<Char, char>) {
-        EXPECT_EQ(std::format("{:16}", lines[i]), padding);
+      if constexpr (std::is_same_v<Char, char8_t>) {
+        EXPECT_EQ(ascii<Char>(std::format("{:16}", lines[i])), padding);
       } else {
         EXPECT_EQ(std::format(L"{:16}", lines[i]), padding);
       }
@@ -221,11 +307,12 @@ TYPED_TEST(WordWrap, UnicodeWidthsAndWhitespace) {
     text{encoded<Char>(U"a\u0085\u00a0\u2003\u2028\u2029b")}, 16));
   ASSERT_EQ(lines.size(), 1u);
   EXPECT_EQ(lines[0], encoded<Char>(U"a \u00a0   b"));
-  // Combining marks count as one, matching the UTF-8 formatter's model.
+  // A base and its combining mark occupy one column and stay together.
   lines = plain(word_wrap(text{encoded<Char>(U"123456789012345a\u0301")}, 16));
-  ASSERT_EQ(lines.size(), 2u);
-  EXPECT_EQ(lines[0], ascii<Char>("123456789012345-"));
-  EXPECT_EQ(lines[1], encoded<Char>(U"a\u0301"));
+  EXPECT_EQ(lines, (std::vector{encoded<Char>(U"123456789012345a\u0301")}));
+  lines = plain(word_wrap(text{encoded<Char>(U"12\u03c0\u030234")}, 4));
+  EXPECT_EQ(lines, (std::vector{encoded<Char>(U"12\u03c0\u0302-"),
+                                ascii<Char>("34")}));
 }
 
 TYPED_TEST(WordWrap, SoftHyphenBreaks) {
@@ -371,36 +458,37 @@ TYPED_TEST(WordWrap, StylesHyphensAndInputPreservation) {
 }
 
 TEST(WordWrapEncoding, MalformedUtf8AndSplitSequences) {
-  const auto invalid = std::string{"\x80\xc0\xaf\xed\xa0\x80\xf4\x90\x80\x80"};
-  EXPECT_EQ(plain(word_wrap(styled_text{invalid}, 16)), (std::vector{invalid}));
-  const auto input = styled_text{std::string(14, 'a') + "\xe7"}
-                   + styled_text{"\x95\x8c"};
+  const auto invalid = std::u8string{
+    0x80, 0xc0, 0xaf, 0xed, 0xa0, 0x80, 0xf4, 0x90, 0x80, 0x80};
+  EXPECT_EQ(plain(word_wrap(u8styled_text{invalid}, 16)), (std::vector{invalid}));
+  const auto first = std::u8string(14, u8'a') + char8_t{0xe7};
+  const auto tail = std::u8string{0x95, 0x8c};
+  const auto input = u8styled_text{first} + u8styled_text{tail};
   const auto lines = plain(word_wrap(input, 16));
   ASSERT_EQ(lines.size(), 2u);
-  EXPECT_EQ(lines[0], std::string(14, 'a') + "\xe7-");
-  EXPECT_EQ(lines[1], "\x95\x8c");
+  EXPECT_EQ(lines[0], first + u8"-");
+  EXPECT_EQ(lines[1], tail);
 }
 
-TEST(WordWrapEncoding, MalformedWideAndSplitSurrogates) {
-  const auto invalid = std::wstring{static_cast<wchar_t>(0xd800), L'x',
-                                    static_cast<wchar_t>(0xdc00)};
-  EXPECT_EQ(plain(word_wrap(wstyled_text{invalid}, 16)),
-            (std::vector{invalid}));
-  if constexpr (sizeof(wchar_t) == 2) {
-    const auto input = wstyled_text{std::wstring(14, L'a')
-                                   + static_cast<wchar_t>(0xd83d)}
-                     + wstyled_text{
-                         std::wstring{static_cast<wchar_t>(0xde00), L'b'}};
-    const auto lines = plain(word_wrap(input, 16));
-    ASSERT_EQ(lines.size(), 2u);
-    EXPECT_EQ(lines[0], std::wstring(14, L'a')
-                       + static_cast<wchar_t>(0xd83d) + L'-');
-    EXPECT_EQ(lines[1], (std::wstring{static_cast<wchar_t>(0xde00), L'b'}));
-  } else {
-    const auto input = std::wstring{static_cast<wchar_t>(0x110000),
-                                    static_cast<wchar_t>(0xffffffff)};
-    EXPECT_EQ(plain(word_wrap(wstyled_text{input}, 16)), (std::vector{input}));
-  }
+TEST(WordWrapEncoding, ByteTextUsesAsciiBreaks) {
+  const auto sbcs = styled_text{"ab\xad" "cde"};
+  EXPECT_EQ(plain(word_wrap(sbcs, 4)), (std::vector<std::string>{"ab\xad-", "cde"}));
+  const auto byte = styled_text{"ab\xa0" "cde"};
+  EXPECT_EQ(plain(word_wrap(byte, 4)), (std::vector<std::string>{"ab\xa0-", "cde"}));
+  EXPECT_EQ(plain(word_wrap(styled_text{"ab cd"}, 4)),
+            (std::vector<std::string>{"ab", "cd"}));
+}
+
+TEST(WordWrapEncoding, WideTextUsesCodeUnitsAndAsciiBreaks) {
+  const auto high = static_cast<wchar_t>(0xd83d);
+  const auto low = static_cast<wchar_t>(0xde00);
+  const auto input = wstyled_text{std::wstring{L'a', L'b', high, low, L'c'}};
+  EXPECT_EQ(plain(word_wrap(input, 4)),
+            (std::vector<std::wstring>{{L'a', L'b', high, L'-'}, {low, L'c'}}));
+  EXPECT_EQ(plain(word_wrap(wstyled_text{L"ab\x00ad" L"cde"}, 4)),
+            (std::vector<std::wstring>{L"ab\x00ad-", L"cde"}));
+  EXPECT_EQ(plain(word_wrap(wstyled_text{L"ab\x00a0" L"cde"}, 4)),
+            (std::vector<std::wstring>{L"ab\x00a0-", L"cde"}));
 }
 
 TEST(WordWrapStructure, ManyLinesAndNestedGroups) {

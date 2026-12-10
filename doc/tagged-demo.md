@@ -19,16 +19,16 @@ make -C demo Tagged
 ## Style the note
 
 [`tagged()`](styled.md#styling-prose-with-tags) converts the source string to
-[`styled_text`](ref/color/styled_text/styled_text.md). A dark blue background
+`u8styled_text`. A dark blue background
 and bold white text distinguish the title. In the body, the yellow inner tag
 and bold shorthand highlight the same phrase. Cyan resumes when that tag
 closes, and `_stays visible_` adds underline to a second phrase.
 
 ```cpp
 auto note = tagged(
-    "<bold white on dark_blue>Release highlights</>\n\n"
-    "<cyan>Task reports now wrap <yellow>**long descriptions and notes**</> "
-    "to fit the report. The full note _stays visible_ in a narrow column.</>");
+    u8"<bold white on dark_blue>Release highlights</>\n\n"
+    u8"<cyan>Task reports now wrap <yellow>**long descriptions and notes**</> "
+    u8"to fit the report. The full note _stays visible_ in a narrow column.</>");
 ```
 
 ## Wrap and align the same text

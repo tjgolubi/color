@@ -17,13 +17,6 @@ public:
     return {value.begin(), value.end()};
   }
 
-  static auto unicode(std::u8string_view utf8, std::wstring_view wide) -> string {
-    if constexpr (std::same_as<Char, char>)
-      return {reinterpret_cast<const char*>(utf8.data()), utf8.size()};
-    else
-      return string{wide};
-  }
-
   static auto parse(std::string_view markup) -> text {
     return tagged<Char>(ascii(markup));
   }
@@ -133,7 +126,6 @@ TYPED_TEST(Tagged, MarkdownNestingAndLines) {
   T::check("<i>before<br><br>after</i>", T::leaf("before\n\nafter", italic()));
   T::check("*before <b>one<br>two</b>*",
     T::leaf("*before ") + T::leaf("one\ntwo", bold()) + T::leaf("*"));
-  T::check(R"(*one\u000Atwo*)", T::leaf("*one\ntwo*"));
 }
 
 TYPED_TEST(Tagged, LiteralAndMalformedMarkup) {
@@ -210,34 +202,40 @@ TYPED_TEST(Tagged, AbsoluteScopes) {
   T::check("<absolute>x", T::leaf("<absolute>x"));
 }
 
-TYPED_TEST(Tagged, UnicodeEscapesAndBoundaries) {
+TYPED_TEST(Tagged, CodeUnitMarkup) {
   using T = TestFixture;
-  using Char = TypeParam;
-  EXPECT_EQ(T::parse(R"(10\ kg 10\u00a0kg \u002A \U0001f642 a\-b)").plain_text(),
-    T::unicode(u8"10\u00a0kg 10\u00a0kg * \U0001f642 a\u00adb",
-               L"10\u00a0kg 10\u00a0kg * \U0001f642 a\u00adb"));
-  for (const auto& literal : {
-    T::unicode(u8"\u6771\u4eac*\u3067\u3059*", L"\u6771\u4eac*\u3067\u3059*"),
-    T::unicode(u8"*x*\u0301", L"*x*\u0301"),
-    T::unicode(u8"\U00020000*x*", L"\U00020000*x*")})
-    EXPECT_EQ(T::render(tagged<Char>(literal)), literal);
-  const auto punctuated = T::unicode(u8"\u6771\u4eac\uff1a*x*",
-                                     L"\u6771\u4eac\uff1a*x*");
-  const auto expected = typename T::text{
-    T::unicode(u8"\u6771\u4eac\uff1a", L"\u6771\u4eac\uff1a")}
-    + T::leaf("x", italic());
-  EXPECT_EQ(T::render(tagged<Char>(punctuated)), T::render(expected));
-
-  const auto soft = word_wrap(T::parse(R"(super\-califragilistic\-expiali\-docious)"), 16);
-  ASSERT_EQ(soft.size(), 3u);
-  EXPECT_EQ(soft[0].plain_text(), T::ascii("super-"));
-  EXPECT_EQ(soft[1].plain_text(), T::ascii("califragilistic-"));
-  EXPECT_EQ(soft[2].plain_text(), T::ascii("expialidocious"));
-  const auto no_break = word_wrap(T::parse(R"(10\ kg)"), 4);
-  ASSERT_EQ(no_break.size(), 2u);
-  EXPECT_EQ(no_break[0].plain_text(), T::ascii("10"));
-  EXPECT_EQ(no_break[1].plain_text(), T::ascii("kg"));
+  T::check(R"(10\ kg 10\u00a0kg \u002A \U0001f642 a\-b)",
+           T::leaf(R"(10\ kg 10\u00a0kg \u002A \U0001f642 a\-b)"));
 }
+
+TEST(TaggedOverloads, Utf8EscapesAndBoundaries) {
+  EXPECT_EQ(tagged(u8R"(*one\u000Atwo*)").plain_text(), u8"*one\ntwo*");
+  EXPECT_EQ(tagged(u8R"(10\ kg 10\u00a0kg \u002A \U0001f642 a\-b)").plain_text(),
+            u8"10\u00a0kg 10\u00a0kg * \U0001f642 a\u00adb");
+  for (auto literal : {u8"\u6771\u4eac*\u3067\u3059*", u8"*x*\u0301",
+                       u8"\U00020000*x*"})
+    EXPECT_EQ(tagged(literal).plain_text(), literal);
+  const auto punctuated = tagged(u8"\u6771\u4eac\uff1a*x*");
+  EXPECT_EQ(punctuated, u8styled_text{u8"\u6771\u4eac\uff1a"} + italic(u8"x"));
+
+  const auto soft = word_wrap(tagged(u8R"(super\-califragilistic\-expiali\-docious)"), 16);
+  ASSERT_EQ(soft.size(), 3u);
+  EXPECT_EQ(soft[0].plain_text(), u8"super-");
+  EXPECT_EQ(soft[1].plain_text(), u8"califragilistic-");
+  EXPECT_EQ(soft[2].plain_text(), u8"expialidocious");
+  const auto no_break = word_wrap(tagged(u8R"(10\ kg)"), 4);
+  ASSERT_EQ(no_break.size(), 2u);
+  EXPECT_EQ(no_break[0].plain_text(), u8"10");
+  EXPECT_EQ(no_break[1].plain_text(), u8"kg");
+}
+
+TEST(TaggedOverloads, Utf32NamedTags) {
+  const auto style = fg(rgb::blue).bg(rgb::light_gray).bold();
+  EXPECT_EQ(tagged(U"<b><blue on light_gray>x</></b>"),
+            (u32styled_text{U"x", style}));
+  constexpr auto unknown = U"<bl\u0175e>x</>";
+  EXPECT_EQ(tagged(unknown).plain_text(), unknown);
+} // Utf32NamedTags
 
 TEST(TaggedOverloads, StringLiteralsAndStrings) {
   const auto narrow = styled_text{"text", bold()};

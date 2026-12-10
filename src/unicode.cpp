@@ -4,9 +4,6 @@
 #include <tjg/color/bits/unicode.hpp>
 #include "UnicodeData.hpp"
 
-#include <algorithm>
-#include <type_traits>
-
 namespace tjg::color::detail::unicode {
 
 namespace detail {
@@ -75,44 +72,5 @@ auto is_printable(uint32_t cp) -> bool {
   }
   return cp < 0x110000;
 } // is_printable(uint32_t)
-
-template<CharType Char>
-auto text_prefix_impl(std::basic_string_view<Char> text, size_t limit)
-  -> std::pair<size_t, size_t>
-{
-  if constexpr (!std::is_same_v<Char, char>) {
-    auto size = std::min(text.size(), limit);
-    if constexpr (sizeof(Char) == sizeof(uint16_t)) {
-      if (size != 0 && size < text.size()) {
-        const auto before = static_cast<uint16_t>(text[size - 1]);
-        const auto after  = static_cast<uint16_t>(text[size]);
-        if (0xd800 <= before && before <= 0xdbff
-         && 0xdc00 <= after  && after  <= 0xdfff)
-          --size;
-      }
-    }
-    return {size, size};
-  } else {
-    size_t size = 0, width = 0;
-    while (size < text.size()) {
-      const auto cp = decode_utf8(text.substr(size));
-      const auto columns = display_width_of(cp.value);
-      if (columns > limit - width)
-        break;
-      size  += cp.size;
-      width += columns;
-    }
-    return {size, width};
-  }
-} // text_prefix
-
-
-auto text_prefix(std::string_view text, size_t limit)
-  -> std::pair<size_t, size_t>
-{ return text_prefix_impl<char>(text, limit); }
-
-auto text_prefix(std::wstring_view text, size_t limit)
-  -> std::pair<size_t, size_t>
-{ return text_prefix_impl<wchar_t>(text, limit); }
 
 } // tjg::color::detail::unicode

@@ -1,0 +1,45 @@
+/// @copyright 2026 Terry Golubiewski, all rights reserved.
+#include "word_wrap_impl.hpp"
+
+namespace tjg::color::detail {
+
+auto wrap_for_formatting(const u8styled_text& text, std::size_t width,
+                         std::size_t indent) -> std::vector<u8styled_text>
+{
+  return styled_text_word_wrapper::wrap(text, width, indent, false);
+}
+
+auto wrap_for_formatting(const u16styled_text& text, std::size_t width,
+                         std::size_t indent) -> std::vector<u16styled_text>
+{ return styled_text_word_wrapper::wrap(text, width, indent, false); }
+
+auto wrap_for_formatting(const u32styled_text& text, std::size_t width,
+                         std::size_t indent) -> std::vector<u32styled_text>
+{ return styled_text_word_wrapper::wrap(text, width, indent, false); }
+
+} // tjg::color::detail
+
+namespace tjg::color {
+
+auto measure_wrap(const u8styled_text& text) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text); }
+
+auto measure_wrap(const u16styled_text& text) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text); }
+
+auto measure_wrap(const u32styled_text& text) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text); }
+
+auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent)
+  -> std::vector<u8styled_text>
+{ return detail::styled_text_word_wrapper::wrap(text, width, indent, true); }
+
+auto word_wrap(const u16styled_text& text, std::size_t width, std::size_t indent)
+  -> std::vector<u16styled_text>
+{ return detail::styled_text_word_wrapper::wrap(text, width, indent, true); }
+
+auto word_wrap(const u32styled_text& text, std::size_t width, std::size_t indent)
+  -> std::vector<u32styled_text>
+{ return detail::styled_text_word_wrapper::wrap(text, width, indent, true); }
+
+} // tjg::color

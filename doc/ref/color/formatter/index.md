@@ -21,7 +21,20 @@ struct std::formatter<tjg::color::rgb, Char>;
 | [`basic_styled_text<Char>`](../styled_text/basic_styled_text/index.md)                                                                                                                                                           | Rendered styled text                                                                                       | Structural representation with quoted text |
 | [`styled`](../styled.md) result                                                                                                                                                                                                  | Styled wrapped value                                                                                       | Determined by the wrapped formatter        |
 
-The specializations support narrow and wide formatting for matching character types. For detailed format specifications and examples, see [Standard formatting](../../../index.md#standard-formatting), [Readable style output](../../../text-style.md#readable-style-output), and [Formatting and plain text](../../../styled.md#formatting-and-plain-text).
+The styled-text specializations use the following format contexts. The same
+mapping applies to the result of [`wrapped()`](../wrapped.md).
+
+| Source type | Format string | Output code units |
+| --- | --- | --- |
+| `styled_text` | `char` | Source bytes |
+| `u8styled_text` | `char` | UTF-8 bytes |
+| `wstyled_text` | `wchar_t` | Source wide code units |
+| `u16styled_text`, `u32styled_text` | `wchar_t` | UTF-16 for 16-bit `wchar_t` or UTF-32 for 32-bit `wchar_t` |
+
+For detailed format specifications and examples, see
+[Standard formatting](../../../index.md#standard-formatting),
+[Readable style output](../../../text-style.md#readable-style-output), and
+[Formatting and plain text](../../../styled.md#formatting-and-plain-text).
 
 ## Member functions
 

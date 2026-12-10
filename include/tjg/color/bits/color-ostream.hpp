@@ -98,7 +98,13 @@ auto operator<<(std::basic_ostream<Char>& os, const styled_arg<T>& arg)
 /// Inserts wrapped lines, consuming the stream's field width.
 auto operator<<(std::ostream&  os, const wrapped_arg<char   >& arg)
   -> std::ostream&;
+auto operator<<(std::ostream& os, const wrapped_arg<char8_t>& arg)
+  -> std::ostream&;
 auto operator<<(std::wostream& os, const wrapped_arg<wchar_t>& arg)
+  -> std::wostream&;
+auto operator<<(std::wostream& os, const wrapped_arg<char16_t>& arg)
+  -> std::wostream&;
+auto operator<<(std::wostream& os, const wrapped_arg<char32_t>& arg)
   -> std::wostream&;
 
 } // detail
@@ -175,7 +181,10 @@ void println(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
  * Field width is consumed; other stream settings are preserved.
  */
 auto operator<<(std::ostream&  os, const styled_text&  value) -> std::ostream&;
+auto operator<<(std::ostream& os, const u8styled_text& value) -> std::ostream&;
 auto operator<<(std::wostream& os, const wstyled_text& value) -> std::wostream&;
+auto operator<<(std::wostream& os, const u16styled_text& value) -> std::wostream&;
+auto operator<<(std::wostream& os, const u32styled_text& value) -> std::wostream&;
 
 template<CharType Char>
 auto operator<<(std::basic_ostream<Char>& os,

@@ -1,4 +1,4 @@
-# [`tjg::color::tagged`](https://github.com/tjgolubi/color/blob/f2cba0d4d2db3645637b95055efbf9741330282c/include/tjg/color/styled_text.hpp#L166)
+# [`tjg::color::tagged`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L240)
 
 Header: [`<tjg/color/styled_text.hpp>`](index.md), also available through
 [`<tjg/color.hpp>`](../index.md).
@@ -14,7 +14,19 @@ auto tagged(std::string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
 auto tagged(std::wstring_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> wstyled_text;
 
-template<CharType Char>
+[[nodiscard]]
+auto tagged(std::u8string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> u8styled_text;
+
+[[nodiscard]]
+auto tagged(std::u16string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> u16styled_text;
+
+[[nodiscard]]
+auto tagged(std::u32string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> u32styled_text;
+
+template<StyledChar Char>
 [[nodiscard]] auto tagged(std::basic_string_view<Char> text)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> basic_styled_text<Char>;
@@ -22,9 +34,8 @@ template<CharType Char>
 
 ## Description
 
-Parses inline markup into styled text. The narrow and wide overloads use
-the same grammar. The template also lets you specify `char` or `wchar_t`
-explicitly.
+Parses inline markup into styled text with the same code-unit type as the
+input. The template also lets you specify the type explicitly.
 
 Use [`tagged_writer`](../style-writers.md#tagged_writer) to generate markup
 that this function can parse.
@@ -61,12 +72,13 @@ keyword can also appear alongside colors or emphasis.
 ### Shorthand and literal text
 
 Use `*italic*`, `**bold**`, `_underline_`, or `~~strike~~` on one line.
-These spans can contain nested tags. A Unicode letter, number, or combining
-mark immediately outside a delimiter pair prevents it from matching. Runs
+These spans can contain nested tags. An ASCII letter or number immediately
+outside a delimiter pair prevents it from matching. Explicit Unicode input also recognizes
+Unicode letters, numbers, and combining marks at those boundaries. Runs
 of three or more asterisks are literal. `<br>` inserts a newline.
 
 Backticks delimit literal text. Outside those spans, a backslash can escape
-a markup delimiter or another backslash. `\u` with four hex digits and
+a markup delimiter or another backslash. For explicit Unicode input, `\u` with four hex digits and
 `\U` with eight hex digits insert Unicode scalar values. `\ ` inserts a
 no-break space, and `\-` inserts a soft hyphen.
 

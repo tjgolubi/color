@@ -54,10 +54,10 @@ constexpr inline auto display_width_of(uint32_t cp) noexcept -> size_t {
 
 auto is_printable(uint32_t cp) -> bool;
 
-/// The result of decoding one UTF-8 sequence.
+/// The result of decoding one Unicode scalar.
 struct utf8_character {
   uint32_t value; ///< Decoded Unicode scalar value, or `0xffffffffu` on error.
-  size_t size;    ///< Number of input bytes consumed.
+  size_t size;    ///< Number of input code units consumed.
 };
 
 /**
@@ -66,7 +66,11 @@ struct utf8_character {
  * @return The decoded scalar value and its byte count. A malformed or
  *         truncated sequence returns `0xffffffffu` and consumes one byte.
  */
-constexpr auto decode_utf8(std::string_view input) noexcept -> utf8_character {
+template<typename Char>
+  requires std::same_as<Char, char> || std::same_as<Char, char8_t>
+constexpr auto decode_utf8(std::basic_string_view<Char> input) noexcept
+  -> utf8_character
+{
   TJG_EXPECTS(!input.empty(), "unicode::decode_utf8: empty input");
   const auto first = static_cast<unsigned char>(input[0]);
   if (first < 0x80)
@@ -91,40 +95,110 @@ constexpr auto decode_utf8(std::string_view input) noexcept -> utf8_character {
   return {value, count};
 } // decode_utf8
 
-/**
- * Finds the longest prefix that fits within the width limit.
- * For `char` text, the limit is in estimated display columns. Each malformed
- * UTF-8 byte counts as one column. For other character types, the limit is
- * in code units. With a 16-bit character type, the prefix ends before any
- * surrogate pair that would cross the limit.
- * @return The prefix length in code units and its measured width, in that order.
- */
-auto text_prefix(std::string_view text, size_t limit)
-  -> std::pair<size_t, size_t>;
-auto text_prefix(std::wstring_view text, size_t limit)
-  -> std::pair<size_t, size_t>;
+template<typename Char>
+  requires std::same_as<Char, char> || std::same_as<Char, char8_t>
+constexpr auto decode(std::basic_string_view<Char> text) noexcept
+  -> utf8_character
+{
+  return decode_utf8(text);
+}
+
+template<TextCodeUnit Char>
+  requires std::same_as<Char, wchar_t> || std::same_as<Char, char16_t>
+        || std::same_as<Char, char32_t>
+constexpr auto decode(std::basic_string_view<Char> text) noexcept
+  -> utf8_character
+{
+  static_assert(!std::same_as<Char, wchar_t>
+                || sizeof(wchar_t) == 2 || sizeof(wchar_t) == 4);
+  using unsigned_unit = std::make_unsigned_t<Char>;
+  auto cp = static_cast<uint32_t>(static_cast<unsigned_unit>(text.front()));
+  if constexpr (std::same_as<Char, char16_t>
+                || (std::same_as<Char, wchar_t> && sizeof(wchar_t) == 2)) {
+    if (cp >= 0xd800 && cp <= 0xdbff && text.size() > 1) {
+      const auto low = static_cast<uint32_t>(static_cast<unsigned_unit>(text[1]));
+      if (low >= 0xdc00 && low <= 0xdfff)
+        return {0x10000 + ((cp - 0xd800) << 10) + low - 0xdc00, 2};
+    }
+  }
+  if (cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff))
+    cp = 0xffffffffu;
+  return {cp, 1};
+}
+
+template<typename Char, typename OutputIt>
+constexpr auto write_utf8_scalar(uint32_t cp, OutputIt out) -> OutputIt {
+  if (cp < 0x80) {
+    *out++ = static_cast<Char>(cp);
+    return out;
+  }
+  const auto count = cp < 0x800 ? 1 : cp < 0x10000 ? 2 : 3;
+  constexpr uint32_t lead[] = {0, 0xc0, 0xe0, 0xf0};
+  *out++ = static_cast<Char>(lead[count] | (cp >> (6 * count)));
+  for (auto shift = 6 * (count - 1); shift >= 0; shift -= 6)
+    *out++ = static_cast<Char>(0x80 | ((cp >> shift) & 0x3f));
+  return out;
+} // write_utf8_scalar
+
+// The caller selects the output code units independently of input decoding.
+template<typename Char, typename OutputIt>
+constexpr auto write_wide_scalar(uint32_t cp, OutputIt out) -> OutputIt {
+  static_assert(!std::same_as<Char, wchar_t>
+                || sizeof(wchar_t) == 2 || sizeof(wchar_t) == 4);
+  if constexpr (std::same_as<Char, char16_t>
+                || (std::same_as<Char, wchar_t> && sizeof(wchar_t) == 2)) {
+    if (cp >= 0x10000) {
+      cp -= 0x10000;
+      *out++ = static_cast<Char>(0xd800 + (cp >> 10));
+      cp = 0xdc00 + (cp & 0x3ff);
+    }
+  }
+  *out++ = static_cast<Char>(cp);
+  return out;
+} // write_wide_scalar
+
+template<TextCodeUnit To, TextCodeUnit From, typename OutputIt>
+constexpr auto transcode(std::basic_string_view<From> text, OutputIt out)
+  -> OutputIt
+{
+  while (!text.empty()) {
+    const auto cp = decode(text);
+    const auto scalar = cp.value == 0xffffffffu ? 0xfffdu : cp.value;
+    if constexpr (std::same_as<To, char> || std::same_as<To, char8_t>)
+      out = write_utf8_scalar<To>(scalar, std::move(out));
+    else
+      out = write_wide_scalar<To>(scalar, std::move(out));
+    text.remove_prefix(cp.size);
+  }
+  return out;
+} // transcode
 
 /**
  * Writes a double-quoted debug representation of text.
  * Escapes newlines, carriage returns, tabs, double quotes, and backslashes.
  * Other nonprintable code points use `\x`, `\u`, or `\U` with 2, 4, or 8
- * lowercase hexadecimal digits, respectively. For `char` text, UTF-8 is
- * decoded and each malformed byte is escaped individually as `\x`. Other
- * character types are processed one code unit at a time. A code unit above
- * U+10FFFF is escaped as `\x` followed by the two digits of its low byte.
+ * lowercase hexadecimal digits, respectively. For char and wchar_t, only
+ * ASCII printable units are emitted directly. Other units use a hexadecimal
+ * escape. UTF-8 text escapes malformed bytes individually.
  * @pre Writing to the output preserves unread input.
  * @return The advanced output iterator.
  */
-template<CharType Char, std::output_iterator<Char> OutputIt>
+template<StyledChar Char, typename OutputIt>
 auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
   *out++ = Char('"');
   for (size_t pos = 0; pos < text.size();) {
     auto cp = utf8_character{
       static_cast<uint32_t>(static_cast<std::make_unsigned_t<Char>>(text[pos])),
       1};
-    if constexpr (std::is_same_v<Char, char>)
-      cp = decode_utf8(text.substr(pos));
+    if constexpr (!CharType<Char>)
+      cp = decode(text.substr(pos));
     const auto value = cp.value;
+    const auto printable = [](uint32_t code_point) {
+      if constexpr (CharType<Char>)
+        return code_point >= 0x20 && code_point < 0x7f;
+      else
+        return is_printable(code_point);
+    };
     if (value == '\n' || value == '\r' || value == '\t' || value == '"'
      || value == '\\')
     {
@@ -133,26 +207,38 @@ auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
                   : value == '\r' ? 'r'
                   : value == '\t' ? 't'
                                   : static_cast<char>(value));
-    } else if (value < 0x20 || value == 0x7f || !is_printable(value)) {
+    } else if (value < 0x20 || value == 0x7f || !printable(value)) {
       auto hex = [&](uint32_t number, int digits, char prefix) {
         *out++ = Char('\\');
         *out++ = Char(prefix);
         for (int shift = (digits - 1) * 4; shift >= 0; shift -= 4)
           *out++ = Char("0123456789abcdef"[(number >> shift) & 15]);
       };
-      if (     value < 0x100)
+      if constexpr (std::same_as<Char, char>)
+        hex(value, 2, 'x');
+      else if (value < 0x100)
         hex(value, 2, 'x');
       else if (value < 0x10000)
         hex(value, 4, 'u');
+      else if constexpr (std::same_as<Char, wchar_t>)
+        hex(value, 8, 'U');
       else if (value < 0x110000)
         hex(value, 8, 'U');
-      else {
+      else if constexpr (std::same_as<Char, char8_t>) {
         for (size_t i = 0; i < cp.size; ++i)
           hex(static_cast<uint32_t>(text[pos + i]) & 255u, 2, 'x');
+      } else if constexpr (std::same_as<Char, char16_t>) {
+        hex(static_cast<uint32_t>(text[pos]), 4, 'u');
+      } else {
+        hex(static_cast<uint32_t>(text[pos]), 8, 'U');
       }
     } else {
-      for (std::size_t i = 0; i < cp.size; ++i)
-        *out++ = text[pos + i];
+      if constexpr (std::same_as<Char, char16_t> || std::same_as<Char, char32_t>)
+        out = write_wide_scalar<wchar_t>(value, std::move(out));
+      else {
+        for (std::size_t i = 0; i < cp.size; ++i)
+          *out++ = text[pos + i];
+      }
     }
     pos += cp.size;
   }
