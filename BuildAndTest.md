@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md)
 
-Updated December 9, 2026.
+Updated December 10, 2026.
 
 ## Requirements and standard build
 
@@ -112,22 +112,21 @@ not visual review or deployment; record those checks separately.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `ca6402f8c09907c617e2ae7fe8a32745c7d0e541`.
+Verified for `dev` commit `f4323c15ea330b567de681b53f30ac39d71237d7`.
 All nine platform jobs and both documentation jobs passed.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------ |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/48365746408)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/48365746430)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/48365746436)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/48365746428) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/48524517273)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/48524517593)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/48524517479)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/48524517529) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
 
 The nine platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
-apply to this exact commit. macOS Release passed on rerun after the first
-attempt was cancelled.
+apply to this exact commit.
 
-The two Linux Release jobs on the previous `dev` tip failed to link
+Two earlier Linux Release jobs failed to link
 `allocation-noexcept-test`. The inline styled-text copy constructor called
 `cached_text()` from outside its defining translation unit, and the
 optimized archive lacked a callable definition. The text-view commit
@@ -136,29 +135,23 @@ MSYS2 GCC 16.2 Release CTest entries with `TJG_TEST=ON` and `TJG_WERROR=ON`,
 and all nine platform CI jobs on `fix/TextView` at `1492e2e` before it was
 folded into the text-view commit and verified again on `dev`.
 
-The pending `feat/StyleWriter` candidate at
-`95f71183a85625ad6446ebc202f9ddb26c3419d7` passed
-[Linux](https://github.com/tjgolubi/color/actions/runs/48357255030),
-[Windows](https://github.com/tjgolubi/color/actions/runs/48357254776), and
-the [guide build](https://github.com/tjgolubi/color/actions/runs/48357254997).
-[macOS Debug](https://github.com/tjgolubi/color/actions/runs/48357254930)
-passed and Release was cancelled.
+The MeasureWrap MSVC fixes make the parser's compile-time branches explicit
+and compare tag code units as unsigned values. Tests spell malformed UTF-8
+as explicit code units and use source-encoding-independent Unicode fixtures.
+Both MSVC configurations passed on the [candidate Windows run](https://github.com/tjgolubi/color/actions/runs/48490493914)
+for `3e59821` and on the integrated `dev` commit.
 
 The normalized RGB regression test exposed a constant-evaluation failure on
 Clang/libc++ and MSVC when the implementation used `std::floor`. The guarded
 positive-range cast preserves the quantization and supports constant evaluation
 on all tested toolchains. Keep the compile-time regression check.
 
-The local MSYS2 GCC Debug suite passed all 24 CTest entries after the SGR
-suppression test updates, before the final ostream overloads were added.
-The standalone test checks that file printing suppresses SGR from raw style
-arguments, styled arguments, styled text, and wrapped text. String-stream
-tests check plain text, field width, padding, and newlines. Formatting tests
-still check exact SGR sequences. A separate MSYS2 pseudo-terminal probe
-confirmed that `std::wcout << wrapped(...)` emits SGR on a terminal. The
-new ostream overloads passed a focused plain-output probe, and the guide
-example using the `clr` alias compiled and ran. The package test installs and
-relocates the archive and exercises both `word_wrap()` overloads.
+The MeasureWrap candidate at `3e59821` passed all 24 local CTest entries
+with MSYS2 GCC 16.2. The standalone test checks that file printing suppresses
+SGR from style values, styled arguments, styled text, and wrapped text when
+the default writer is active. String-stream tests exercise the selected
+writers and stream formatting settings. The package test installs and
+relocates the archive and builds installed-package consumers.
 
 The Ubuntu and Windows runners used CMake 3.31.6 when a 4.0 minimum blocked
 configuration. The current 3.31 minimum works with their preinstalled CMake.
@@ -172,12 +165,12 @@ cmake --build build --target word-wrap-test --parallel 4
 ctest --test-dir build -R '^word-wrap-test$' --output-on-failure
 ```
 
-Tests for `char` and `wchar_t` cover the width-four minimum, discretionary
-soft hyphens, hyphen-free ideographic breaks, and U+00A0 preservation and
-fallback. `word-wrap-test` covers hanging indents for both character types.
-`styled-text-format-test` covers format precision for the indent and stream
-insertion. `tagged-test` checks narrow and wide markup parsing, literal
-recovery, and nested and absolute styles.
+Tests cover the four-column minimum and hanging indent. The code-unit cases
+exercise ASCII break rules. The Unicode cases cover grapheme widths, soft
+hyphens, ideographic breaks, and U+00A0 preservation and fallback. The wrap
+measurement tests compare all four result fields across UTF-8, UTF-16, and
+UTF-32. The formatter tests cover field padding, precision, and wide output.
+The tagged tests cover literal recovery, nested styles, and UTF-32 tag names.
 
 Unicode table regeneration is separate from the normal build. See
 `support/unicode/README.md` for downloading missing inputs and regenerating
@@ -242,8 +235,8 @@ To preview locally, use the same handler environment and replace the MkDocs
 `build` command with `serve --config-file support/mkdocs-pages.yml`. Follow
 the URL printed by MkDocs.
 
-The feature-branch guide is built in CI. GitHub Pages publication is
-restricted to pushes to `dev`.
+Build a feature-branch guide locally or by manually running the Color guide
+workflow for that branch. GitHub Pages publishes from pushes to `dev`.
 
 ## Demo comparisons
 
@@ -263,9 +256,9 @@ and idiomatic, with corresponding style names and sections where appropriate.
 ## User-guide publication
 
 The GitHub Pages guide is published by `.github/workflows/doc.yml`. The
-workflow builds on pushes and pull requests. Pushes to `dev` also upload the
-guide artifact and run the dependent Pages deployment. Deployments are
-serialized without cancelling an active publication.
+workflow builds on pushes to `dev` and manual dispatch. Pushes to `dev`
+also upload the guide artifact and run the dependent Pages deployment.
+Deployments are serialized without cancelling an active publication.
 
 The guide build, artifact upload, and Pages deployment succeeded for the
 current `dev` commit. The published
@@ -275,13 +268,17 @@ whole-message style. The [styled output guide](https://tjgolubi.github.io/color/
 explains terminal detection and shows the namespace alias for ostream calls.
 Publication instructions are in `support/color-pages.md`.
 
-## Other workflow coverage
+## Workflow triggers
 
-### Inherited workflow configuration
+Linux, macOS, Windows, and Color guide run automatically on pushes to
+`dev`. To test a feature branch, choose the workflow in GitHub Actions,
+select **Run workflow**, and choose the branch. Existing branches need the
+updated workflow definitions to inherit the manual trigger and the narrower
+push scope. Check the run's head SHA against the candidate being verified.
 
-CodeQL and the supply-chain workflow have push triggers for `main`. Lint
-runs on pull requests. Those checks were outside the current `dev` push
-matrix. Dependabot and lint remain inherited configuration.
+CodeQL and lint use manual dispatch. Scorecard retains manual dispatch,
+its schedule, and its branch-protection trigger. These checks are outside
+the platform and guide results above.
 
 ## Maintaining this document
 

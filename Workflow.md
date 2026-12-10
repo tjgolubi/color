@@ -291,9 +291,9 @@ Neither `main` nor `master` exists in the inspected remote; create `main` when
 Terry authorizes the first release. There was no committed `master` history to
 rename. Release operations still need authorization.
 
-Only pushes to `dev` publish the GitHub Pages user guide. Other branches and
-pull requests can build the guide but must not deploy it. This includes
-`docs/Coord`, `fix/Demos`, and a future `main` unless Terry changes that policy.
+Pushes to `dev` run the platform tests and publish the GitHub Pages user
+guide. Use manual dispatch to test another branch or build its guide.
+Manual guide builds skip deployment.
 
 
 Create focused branches when authorized implementation begins from the agreed

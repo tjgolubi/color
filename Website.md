@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md) · [Build and test](BuildAndTest.md)
 
-Updated December 9, 2026.
+Updated December 10, 2026.
 
 ## Purpose and audience
 
@@ -102,10 +102,12 @@ cropped terminal screenshot with `Request ID: 002a — completed`.
 `dist/assets/wrap-table.png` matches `demo/WrapTable.png` (1040 × 651).
 `dist/assets/tagged-demo.png` matches `demo/Tagged.png` (1040 × 698).
 
-The ostream comparison and its `TableDemoOstream.cpp` download use the
-`dev` snapshot `8de623cd79998a1ec58c4659499224bf7452ccf9`. The other demo
-downloads still use the `cac6728` snapshot. `dist/examples/` contains all
-nine demos and the site's quick-start program. The result page displays excerpts
+The `TableDemo.cpp`, `TableDemoOstream.cpp`, `Tagged.cpp`, and
+`WrapTable.cpp` downloads use `dev` snapshot
+`96ac3cc7da0734636dc3ee74fa7e4ed7250b6c16`. They use explicit UTF-8
+styled text for Unicode layout. The other demo downloads still use the
+`cac6728` snapshot. `dist/examples/` contains all nine demos and the
+site's quick-start program. The result page displays excerpts
 from `Result42Compare.cpp`. The three dashboard pages show complete sources
 using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`, or
 `TableDemoOstream.cpp`. Refresh copied code, section boundaries, line labels,
@@ -113,7 +115,7 @@ downloads, and source links together after an accepted demo update.
 
 ## Last recorded public deployment
 
-Sites confirmed that version 26 succeeded on December 9, 2026 at 11:12 a.m.
+Sites confirmed that version 28 succeeded on December 10, 2026 at 3:54 a.m.
 CST. The source commit was pushed and the matching archive was saved before
 deployment. Sites metadata confirmed the public audience.
 
@@ -121,23 +123,26 @@ deployment. Sites metadata confirmed the public audience.
 | ---------------- | ----------------------------------------------------------------------------------- |
 | Site URL         | https://color-kit-cpp23.tjgolubi.chatgpt.site                                       |
 | Project ID       | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02`                                          |
-| Version          | 26                                                                                  |
-| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_a9798fafefac81918b2fcae5de938b50` |
-| Deployment ID    | `appgdep_6b198c053d508191a8e5ab78de26c33c`                                          |
-| Source commit    | `49a58510051a7518497e1db8fb60977e095e1bb2`                                          |
+| Version          | 28                                                                                  |
+| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_f59c816dafc4819180205186d37ca5b2` |
+| Deployment ID    | `appgdep_6b1a76cc0a2c8191a06be350969f4a8c`                                          |
+| Source commit    | `5cbe75f34c8c374a29a2ecaabca326466474ce0e`                                          |
 | Audience         | Public                                                                              |
 
 ## Verification and current handoff
 
-The ostream download matched the `8de623c` source byte for byte. All eleven
-embedded ostream sections and their line ranges matched that file. The
-preview served the updated comparison and the existing dashboard screenshot.
-The Tagged output appears above the complete `Tagged.cpp` example.
+The four refreshed downloads were copied from `96ac3cc`. All 44 affected
+table code sections were regenerated with current source lines, copy labels,
+and line ranges. The embedded Tagged example and affected GitHub source
+links were refreshed. The existing screenshots were reused. The local
+preview served the homepage, ostream comparison, and Tagged download.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48365746428)
-for `dev` commit `ca6402f`. See
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48524517529)
+for `dev` commit `f4323c1`. The showcase at version 28 still matches the
+current demo sources. Its live link to `tagged_writer` resolves, and the
+guide now has a separate `tagged_writer_adapter` section. See
 [BuildAndTest.md](BuildAndTest.md) for the guide and CI results.
 
 ### Homepage idea under discussion

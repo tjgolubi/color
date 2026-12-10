@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated December 9, 2026.
+Updated December 10, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -11,6 +11,7 @@ handoff documents rather than appending an event log.
 {color} is a standalone C++23 library for terminal colors and text
 styles. It uses standard formatting and printing, with its color API in
 namespace `tjg::color`. The main entry point is `<tjg/color.hpp>`.
+Terry raised `{style}` as a possible project name for discussion.
 
 The repository is a fresh start. Its existing implementation defines the
 current design. Describe what the code implements and record any uncertainty
@@ -27,17 +28,29 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`ca6402f8c09907c617e2ae7fe8a32745c7d0e541`. The library checkout is clean.
+`f4323c15ea330b567de681b53f30ac39d71237d7`. The library checkout is clean.
+See [BuildAndTest.md](BuildAndTest.md#current-dev-validation) for verified CI
+and guide publication results.
 
 `28fd1c2` centers the ostream demo's Status column. `d2806c0` adds lazy
 `text_view()`, the string-view constructor, and the instantiations needed
 by optimized builds. `ca6402f` adds flattened, outer-style, and structural
 equality. All three changes are on `dev`, and its platform CI passed.
 
-`feat/StyleWriter` at `95f7118` is pending integration and includes the
-tagged writer. Its macOS Release job was cancelled. `symbol-iterator` at
-`129b16e` is pending review, followed by `feat/MeasureWrap` at `d628ff8`,
-which builds on it.
+`85064e2` integrates selectable style writers, including SGR, HTML, and
+tagged markup. `96ac3cc` integrates the symbol iterator and wrap measurement
+work from `tjg/NewMeasureWrap` at `b5a6ab2`. The integration includes the
+MSVC fixes and the updated user guide and API reference. The earlier
+StyleWriter, symbol-iterator, and MeasureWrap branches are historical sources
+for this work.
+
+`644db17` exposes `sgr_writer`, `html_writer`, and `tagged_writer` in
+`tjg::color`. All three can be selected through `scoped_style_writer` or
+their narrow stream and file adapters. The guide omits the internal
+`write_value` and `write_debug_value` helpers.
+
+`f4323c1` limits automatic platform tests and guide builds to pushes to
+`dev`. Other branches can run them manually through GitHub Actions.
 
 `dev` includes the fixed `rgb::xterm_*` names, Unicode break opportunities in
 `word_wrap()`, and `wrapped()`. `f26192a` adds hanging indents. `6edc31c`
@@ -47,14 +60,13 @@ updated WrapTable demo. The squash includes the demo README entry and the
 The [Tagged walkthrough](https://tjgolubi.github.io/color/tagged-demo.html)
 shows how to use it with wrapped text.
 
-`cac6728` adds destination-based SGR suppression to {color} printing and
-stream insertion. Terminal output keeps its styling. Redirected output
-receives plain text when styled values are passed directly to {color}'s
-output functions. The print overloads accept styled arguments without a
-whole-message style, including for `std::ostream`. The guide uses the
-`clr` namespace alias for ostream printing to avoid ambiguous calls.
-On a terminal, `println()` applies the message style through the newline
-before restoring the enclosing style.
+When the default SGR writer is active, {color}'s print functions check the
+destination and use plain text for non-terminals. An explicitly selected
+writer stays active. Direct stream insertion uses the selected writer even
+for string streams and redirected output. The print overloads accept styled
+arguments without a whole-message style, including for `std::ostream`. The
+guide uses the `clr` namespace alias for ostream printing to avoid ambiguous
+calls.
 
 The project builds a static color archive using standard platform names:
 `libcolor.a` on Unix/MSYS2 and `color.lib` with MSVC. Consumers still use
@@ -72,9 +84,9 @@ with nested groups, uses shorter styling expressions, and includes an SGR
 format-and-parse walkthrough. The repository includes nine demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 26 shows the centered Status column in the ostream
-comparison. It also shows the Tagged and WrapTable demos, explains
-redirected output, and links to the ostream example in the guide.
+Marketing site version 28 shows the UTF-8 table, Tagged, and WrapTable demos
+from `96ac3cc`. The ostream comparison uses public `display_width()` to
+center Status.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.
 See [BuildAndTest.md](BuildAndTest.md) for checks and [Website.md](Website.md)
@@ -103,7 +115,17 @@ User-guide simplification remains pending Terry's review and instructions.
 
 ## Wrap handoff
 
-`word_wrap()` returns unpadded lines of narrow or wide styled text. It takes a
+`styled_text` and `wstyled_text` count one column per code unit. The
+`u8styled_text`, `u16styled_text`, and `u32styled_text` types use grapheme
+widths. UTF-8 styled text renders to narrow output. UTF-16 and UTF-32 styled
+text render to wide output in the UTF encoding that fits `wchar_t`'s width.
+`utf_transcode()` provides explicit conversion for strings and views.
+
+`display_width()` measures field width for strings, views, and styled text.
+`measure_wrap()` reports the longest word, longest hyphenated piece, longest
+explicit line, and line count after wrap normalization.
+
+`word_wrap()` returns unpadded lines in the input styled-text type. It takes a
 `std::size_t` width of at least four display columns. Soft hyphens mark
 preferred breaks, adjacent ideographs can split without a hyphen, and U+00A0
 keeps adjacent text together when it fits a full line. `demo/WrapTable.cpp`
