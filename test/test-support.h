@@ -11,8 +11,8 @@
 
 namespace tjg::test {
 class scoped_sgr_writers {
-  color::detail::sgr_writer<char> _narrow;
-  color::detail::sgr_writer<wchar_t> _wide;
+  color::sgr_writer<char> _narrow;
+  color::sgr_writer<wchar_t> _wide;
   color::scoped_style_writer<char> _narrow_scope{_narrow};
   color::scoped_style_writer<wchar_t> _wide_scope{_wide};
 };

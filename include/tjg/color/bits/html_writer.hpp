@@ -18,7 +18,7 @@
 #include <cstdio>
 #include <cstddef>
 
-namespace tjg::color::detail {
+namespace tjg::color {
 
 /**
  * Writes styled text as HTML fragments using inline CSS spans. Terminal
@@ -32,7 +32,7 @@ namespace tjg::color::detail {
  * Standalone style values produce no HTML.
  */
 template<CharType Char>
-class html_writer : public style_writer<Char> {
+class html_writer : public detail::style_writer<Char> {
   using buffer = basic_inline_buffer<Char>;
   bool _preserve_newlines;
 
@@ -83,7 +83,7 @@ class html_writer : public style_writer<Char> {
     }
   }
 
-  void transition_style(render_context<Char>& out,
+  void transition_style(detail::render_context<Char>& out,
                         const text_style& style) const override
   {
     auto html = buffer{};
@@ -106,7 +106,8 @@ class html_writer : public style_writer<Char> {
     }
   }
 
-  void write_text(render_context<Char>& out, std::basic_string_view<Char> text,
+  void write_text(detail::render_context<Char>& out,
+                  std::basic_string_view<Char> text,
                   std::size_t count) const override
   {
     auto html = std::basic_string<Char>{};
@@ -131,10 +132,6 @@ public:
     : _preserve_newlines{preserve_newlines} {}
 }; // html_writer
 
-} // tjg::color::detail
-
-namespace tjg::color {
-
 /**
  * Wraps output to a borrowed stream or file in a monospace HTML block that
  * preserves spaces and newlines. Installs an HTML writer for the adapter's
@@ -146,7 +143,7 @@ template<typename Destination>
          || std::same_as<Destination, std::FILE*>)
 class html_writer_adapter {
   Destination _destination;
-  detail::html_writer<char> _writer{true};
+  html_writer<char> _writer{true};
   scoped_style_writer<char> _scope;
 
   auto write_markup(std::string_view html) const -> bool {

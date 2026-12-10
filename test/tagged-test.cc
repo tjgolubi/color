@@ -26,7 +26,7 @@ public:
   }
 
   static auto render(const text& value) -> string {
-    auto writer = detail::sgr_writer<Char>{};
+    auto writer = sgr_writer<Char>{};
     const auto selected = scoped_style_writer{writer};
     if constexpr (std::same_as<Char, char>) return std::format("{}", value);
     else return std::format(L"{}", value);
@@ -54,7 +54,7 @@ TYPED_TEST(Tagged, writer_preserves_text_and_palette_colors) {
                   + TestFixture::leaf("h", fg(rgb::cyan))
                   + TestFixture::leaf("i", fg(rgb::cyan).underline())
                   + TestFixture::leaf("j", fg(rgb::cyan));
-  auto writer = detail::tagged_writer<TypeParam>{};
+  auto writer = tagged_writer<TypeParam>{};
   const auto markup = [&] {
     const auto selected = scoped_style_writer{writer};
     if constexpr (std::same_as<TypeParam, char>) return std::format("{}", text);

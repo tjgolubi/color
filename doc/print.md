@@ -13,14 +13,17 @@ already present in a string pass through as text.
 ## Select an output writer
 
 Use [`sgr_writer_adapter`](ref/color/style-writers.md#sgr_writer_adapter)
-to emit SGR explicitly, or
+to emit SGR explicitly,
 [`html_writer_adapter`](ref/color/style-writers.md#html_writer_adapter)
-to emit HTML in a pre-wrapped block. Both borrow a `FILE*` or
-`std::ostream&` and restore the previous writer on destruction. For HTML,
-put text that needs escaping in a `styled_text` value.
+to emit HTML in a pre-wrapped block, or
+[`tagged_writer_adapter`](ref/color/style-writers.md#tagged_writer_adapter)
+to emit tagged markup. Each borrows a `FILE*` or `std::ostream&` and restores
+the previous writer on destruction. For HTML and tagged markup, put text
+that needs escaping in a styled-text value.
 
 Use [`scoped_style_writer`](ref/color/style-writers.md#scoped_style_writer)
-when selecting a writer independently of the destination. For example, use
+to select a public `sgr_writer`, `html_writer`, or `tagged_writer`
+independently of the destination. For example, use
 [`tagged_writer`](ref/color/style-writers.md#tagged_writer) to generate
 markup that [`tagged()`](ref/color/styled_text/tagged.md) can parse:
 
@@ -30,7 +33,7 @@ markup that [`tagged()`](ref/color/styled_text/tagged.md) can parse:
 
 namespace clr = tjg::color;
 auto note = clr::tagged("<cyan>Ready _now_</>");
-auto writer = clr::detail::tagged_writer<char>{};
+auto writer = clr::tagged_writer<char>{};
 const auto selected = clr::scoped_style_writer{writer};
 auto markup = std::format("{}", note);
 // "<cyan>Ready <u>now</></>"

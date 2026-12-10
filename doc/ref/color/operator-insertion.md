@@ -23,8 +23,8 @@ Styled insertion uses the [selected writer](print.md#writer-selection).
 
 ### Readable values
 
-Color values, `color_t`, `no_color_t`, and emphasis use readable notation via
-[`write_value`](write_value.md), with width, fill, and alignment as for strings.
+Color values, `color_t`, `no_color_t`, and emphasis use readable notation
+with width, fill, and alignment as for strings.
 
 ### Opening style: `const text_style&`
 
@@ -55,7 +55,7 @@ insertion. The default is 80 display columns.
 
 | Right operand                                                 | Output                                                                                                          |
 | ---                                                           | ---                                                                                                             |
-| Color value, `color_t`, `no_color_t`, or `emphasis`           | Readable notation via [`write_value`](write_value.md), with width, fill, and alignment as for string insertion. |
+| Color value, `color_t`, `no_color_t`, or `emphasis`           | Readable notation with width, fill, and alignment as for string insertion. |
 | [`text_style`](text_style/text_style/index.md)                | Writes a standalone style through the selected writer. Pending stream width is preserved. |
 | [`styled`](styled.md) result                                  | Inserts the value with its style. Width, fill, precision, and alignment apply to the wrapped insertion.         |
 | [`basic_styled_text`](styled_text/basic_styled_text/index.md) | Renders the styled text with its nested styles. Stream width applies to the visible width of the result.        |

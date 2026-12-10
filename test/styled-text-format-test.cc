@@ -1045,6 +1045,27 @@ TEST(styled_text_format_test, sgr_adapter_supports_temporary_print_destinations)
   EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
 }
 
+TEST(styled_text_format_test, tagged_adapter_supports_temporary_destinations) {
+  using namespace tjg::color;
+  auto& previous = detail::get_style_writer<char>();
+  const auto text = bold("a<b");
+  const auto expected = std::string{"<b>a\\<b</>"};
+  auto os = std::ostringstream{};
+  std::print(tagged_writer_adapter(os), "{}", text);
+  EXPECT_EQ(os.str(), expected);
+  EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
+
+  auto file = temporary_file{std::tmpfile()};
+  ASSERT_NE(file, nullptr);
+  tjg::color::print(tagged_writer_adapter(file.get()), "{}", text);
+  ASSERT_EQ(std::fseek(file.get(), 0, SEEK_SET), 0);
+  auto output = std::string(expected.size(), '\0');
+  ASSERT_EQ(std::fread(output.data(), 1, output.size(), file.get()), output.size());
+  EXPECT_EQ(output, expected);
+  EXPECT_EQ(std::fgetc(file.get()), EOF);
+  EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
+} // tagged_adapter_supports_temporary_destinations
+
 TEST(styled_text_format_test, html_adapter_preserves_spaces_and_newlines) {
   using namespace tjg::color;
   auto& previous = detail::get_style_writer<char>();

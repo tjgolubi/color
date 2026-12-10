@@ -7,13 +7,21 @@
 #include "style_writer.hpp"
 #include <tjg/inline_buffer.hpp>
 
+#include <concepts>
+#include <iosfwd>
 #include <string>
 #include <string_view>
+
+#include <cstdio>
 
 namespace tjg::color::detail {
 
 void append_tagged_transition(basic_inline_buffer<char>& out,
                               const text_style& before, const text_style& after);
+
+} // tjg::color::detail
+
+namespace tjg::color {
 
 /**
  * Writes tagged() markup for the colors and emphasis applied to text.
@@ -23,12 +31,12 @@ void append_tagged_transition(basic_inline_buffer<char>& out,
  * Standalone style values produce no markup.
  */
 template<CharType Char>
-class tagged_writer : public style_writer<Char> {
-  void transition_style(render_context<Char>& out,
+class tagged_writer : public detail::style_writer<Char> {
+  void transition_style(detail::render_context<Char>& out,
                         const text_style& style) const override
   {
     auto tag = basic_inline_buffer<char>{};
-    append_tagged_transition(tag, this->style(), style);
+    detail::append_tagged_transition(tag, this->style(), style);
     if (tag.empty()) return;
 
     if constexpr (std::same_as<Char, char>) {
@@ -40,7 +48,8 @@ class tagged_writer : public style_writer<Char> {
     }
   }
 
-  void write_text(render_context<Char>& out, std::basic_string_view<Char> text,
+  void write_text(detail::render_context<Char>& out,
+                  std::basic_string_view<Char> text,
                   std::size_t count) const override
   {
     constexpr std::basic_string_view<Char> delimiters = [] {
@@ -62,4 +71,28 @@ class tagged_writer : public style_writer<Char> {
   }
 }; // tagged_writer
 
-} // tjg::color::detail
+/**
+ * Selects tagged markup while forwarding to a borrowed stream or file.
+ * The destination must outlive the adapter.
+ */
+template<typename Destination>
+  requires (std::same_as<Destination, std::ostream&>
+         || std::same_as<Destination, std::FILE*>)
+class tagged_writer_adapter {
+  Destination _destination;
+  tagged_writer<char> _writer;
+  scoped_style_writer<char> _scope;
+
+public:
+  /// Borrows `destination` and installs the adapter's tagged writer.
+  explicit tagged_writer_adapter(Destination destination)
+    : _destination{destination}, _scope{_writer} {}
+
+  /// Returns the borrowed destination to the output function.
+  operator Destination() const noexcept { return _destination; }
+}; // tagged_writer_adapter
+
+tagged_writer_adapter(std::ostream&) -> tagged_writer_adapter<std::ostream&>;
+tagged_writer_adapter(std::FILE*) -> tagged_writer_adapter<std::FILE*>;
+
+} // tjg::color

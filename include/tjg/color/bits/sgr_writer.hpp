@@ -11,7 +11,7 @@
 #include <concepts>
 #include <cstdio>
 
-namespace tjg::color::detail {
+namespace tjg::color {
 
 /**
  * Emits ANSI SGR sequences for standalone style values and style transitions.
@@ -19,17 +19,17 @@ namespace tjg::color::detail {
  * @tparam Char Output character type, either char or wchar_t.
  */
 template<CharType Char>
-class sgr_writer : public style_writer<Char> {
+class sgr_writer : public detail::style_writer<Char> {
   /**
    * Writes a standalone SGR sequence for `style`. An empty style emits
    * nothing. The tracked style is unchanged.
    * Exceptions from the sink propagate.
    */
-  void write_style(render_context<Char>& out,
+  void write_style(detail::render_context<Char>& out,
                    const text_style& style) const override
   {
-    auto sgr = basic_sgr_buffer<Char>{};
-    append_sgr(sgr, style);
+    auto sgr = detail::basic_sgr_buffer<Char>{};
+    detail::append_sgr(sgr, style);
     if (!sgr.empty()) out.write(sgr.view());
   }
 
@@ -39,18 +39,14 @@ class sgr_writer : public style_writer<Char> {
    * The sink is called only when the transition produces a sequence.
    * Exceptions from the sink propagate.
    */
-  void transition_style(render_context<Char>& out,
+  void transition_style(detail::render_context<Char>& out,
                         const text_style& style) const override
   {
-    auto sgr = basic_sgr_buffer<Char>{};
-    append_sgr_transition(sgr, style, this->style());
+    auto sgr = detail::basic_sgr_buffer<Char>{};
+    detail::append_sgr_transition(sgr, style, this->style());
     if (!sgr.empty()) out.write(sgr.view());
   }
 }; // sgr_writer
-
-} // tjg::color::detail
-
-namespace tjg::color {
 
 /**
  * Selects SGR output while forwarding to an existing stream or file.
@@ -62,7 +58,7 @@ template<typename Destination>
          || std::same_as<Destination, std::FILE*>)
 class sgr_writer_adapter {
   Destination _destination;
-  detail::sgr_writer<char> _writer;
+  sgr_writer<char> _writer;
   scoped_style_writer<char> _scope;
 
 public:

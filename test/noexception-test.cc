@@ -1,8 +1,8 @@
 #include "tjg/color.hpp"
 
 int main() {
-  tjg::color::detail::sgr_writer<char> narrow_writer;
-  tjg::color::detail::sgr_writer<wchar_t> wide_writer;
+  tjg::color::sgr_writer<char> narrow_writer;
+  tjg::color::sgr_writer<wchar_t> wide_writer;
   const auto select_narrow = tjg::color::scoped_style_writer{narrow_writer};
   const auto select_wide = tjg::color::scoped_style_writer{wide_writer};
   const auto style = tjg::color::bold();
