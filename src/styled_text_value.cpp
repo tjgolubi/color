@@ -43,6 +43,15 @@ auto basic_styled_text<Char>::overlay(const text_style& overrides) noexcept
 }
 
 template<StyledChar Char>
+auto basic_styled_text<Char>::size() const noexcept -> std::size_t {
+  if (_text) return _text->size();
+  auto count = std::size_t{0};
+  for (const auto& child : _children)
+    count += child.size();
+  return count;
+}
+
+template<StyledChar Char>
 auto basic_styled_text<Char>::text_view() const -> view_type {
   if (_text) return *_text;
   if (_children.empty()) return {};

@@ -7,7 +7,7 @@ Header: [`<tjg/color/styled_text.hpp>`](../index.md).
 ## Synopsis
 
 ```cpp
-auto style() const noexcept -> text_style;
+[[nodiscard]] auto style() const noexcept -> text_style;
 
 auto style(text_style value) noexcept -> basic_styled_text&;
 ```

@@ -110,7 +110,8 @@ private:
     return *this;
   }
 
-  constexpr auto style() const noexcept -> text_style { return _style; }
+  [[nodiscard]] constexpr auto style() const noexcept -> text_style
+  { return _style; }
 
   constexpr auto style(const text_style& value) noexcept -> basic_styled_text& {
     _style = value;
@@ -139,7 +140,11 @@ private:
   }
 
   // Empty leaves are concatenation identities.
-  auto empty() const noexcept -> bool { return _children.empty() && !_text; }
+  [[nodiscard]] auto empty() const noexcept -> bool
+  { return _children.empty() && !_text; }
+
+  /// Returns the total number of stored text code units.
+  [[nodiscard]] auto size() const noexcept -> std::size_t;
 
   /**
    * Returns a view of the leaf text in order. A branch builds a contiguous

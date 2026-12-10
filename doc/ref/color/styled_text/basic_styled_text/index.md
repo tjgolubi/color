@@ -21,11 +21,12 @@ public:
   auto operator=(const basic_styled_text& other) -> basic_styled_text&;
   auto operator=(basic_styled_text&& other) noexcept -> basic_styled_text&;
 
-  auto style() const noexcept -> text_style;
+  [[nodiscard]] auto style() const noexcept -> text_style;
   auto style(text_style value) noexcept -> basic_styled_text&;
   auto overlay(text_style overrides) noexcept -> basic_styled_text&;
   auto underlay(text_style style) noexcept -> basic_styled_text&;
-  auto empty() const noexcept -> bool;
+  [[nodiscard]] auto empty() const noexcept -> bool;
+  [[nodiscard]] auto size() const noexcept -> std::size_t;
   auto text_view() const -> view_type;
   auto plain_text() const -> string_type;
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&;
@@ -83,6 +84,7 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`overlay`](overlay.md)                         | Applies specified colors and combines emphasis throughout the styled text in place. |
 | [`underlay`](underlay.md)                       | Applies the supplied style as defaults for the outermost group in place.            |
 | [`empty`](empty.md)                             | Returns true if the value contains no text.                                         |
+| [`size`](size.md)                               | Counts the stored text code units across all groups.                                |
 | [`text_view`](text_view.md)                     | Views the text in order, caching the joined text lazily.                            |
 | [`plain_text`](plain_text.md)                   | Returns an independent string containing the text in order.                         |
 | [`operator+=`](operator-addition-assignment.md) | Appends `rhs`, preserving the styles of the original pieces, and returns `*this`.   |

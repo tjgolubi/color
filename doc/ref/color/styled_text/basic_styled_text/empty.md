@@ -7,7 +7,7 @@ Header: [`<tjg/color/styled_text.hpp>`](../index.md).
 ## Synopsis
 
 ```cpp
-auto empty() const noexcept -> bool;
+[[nodiscard]] auto empty() const noexcept -> bool;
 ```
 
 ## Description
