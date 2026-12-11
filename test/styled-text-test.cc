@@ -333,8 +333,11 @@ void check_flat_equality() {
   const auto bold_red = bold(red);
   EXPECT_EQ(underlay(red, node{a} + bold(b)),
             (node{a, red}) + (node{b, bold_red}));
-  const auto protected_text = underlay(blue, absolute(node{a} + bold(b)));
-  EXPECT_EQ(protected_text, (node{a, absolute(blue)}) + (node{b, absolute(bold(blue))}));
+  const auto absolute_text = absolute(node{a} + bold(b));
+  const auto protected_text = underlay(blue, absolute_text);
+  EXPECT_TRUE(strictly_equal(protected_text, absolute_text));
+  EXPECT_EQ(protected_text, (node{a, absolute(tjg::color::text_style{})}) +
+                            (node{b, absolute(bold(tjg::color::text_style{}))}));
   EXPECT_NE(protected_text, (node{a, blue}) + (node{b, bold(blue)}));
 
   EXPECT_NE(node{a}, absolute(a));

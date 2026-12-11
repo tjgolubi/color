@@ -11,4 +11,4 @@ auto faint(T&& text) -> basic_styled_text</* character type of T */>;
 
 ## Description
 
-Returns [styled text](basic_styled_text/index.md) with decreased intensity enabled on the outermost group, preserving its other style and the styles of its children. See the [text input rules](basic_styled_text/index.md#text-inputs) and the [style overloads](../text_style/faint.md).
+Enables decreased intensity on a relative outermost group in the returned [styled text](basic_styled_text/index.md). An absolute outermost group stays unchanged. Child styles are preserved. See the [text input rules](basic_styled_text/index.md#text-inputs) and the [style overloads](../text_style/faint.md).

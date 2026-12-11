@@ -81,8 +81,8 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`basic_styled_text`](constructor.md)           | Constructs the value; see the constructor overloads.                                |
 | [`operator=`](operator-assignment.md)           | Replaces the value by copying or moving from the source.                            |
 | [`style`](style.md)                             | Reads or replaces the outermost style.                                              |
-| [`overlay`](overlay.md)                         | Applies specified colors and combines emphasis throughout the styled text in place. |
-| [`underlay`](underlay.md)                       | Applies the supplied style as defaults for the outermost group in place.            |
+| [`overlay`](overlay.md)                         | Applies enclosing overrides throughout relative groups in place. |
+| [`underlay`](underlay.md)                       | Applies enclosing defaults to a relative outermost group in place. |
 | [`empty`](empty.md)                             | Returns true if the value contains no text.                                         |
 | [`size`](size.md)                               | Counts the stored text code units across all groups.                                |
 | [`text_view`](text_view.md)                     | Views the text in order, caching the joined text lazily.                            |
@@ -90,6 +90,9 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`operator+=`](operator-addition-assignment.md) | Appends `rhs`, preserving the styles of the original pieces, and returns `*this`.   |
 
 ## Non-member functions
+
+The emphasis helpers apply to a relative outermost style. An absolute
+outermost style stays unchanged.
 
 | Name                                        | Description                                                             |
 | ---                                         | ---                                                                     |
@@ -100,7 +103,7 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`strictly_equal`](operator-equal.md#compare-the-tree) | Compares stored styles, text, and grouping at every level. |
 | [`operator+`](operator-addition.md)         | Returns the concatenated value, preserving the styles of both operands. |
 | [`overlay`](../overlay.md)                  | Applies specified colors and emphasis throughout relative groups.       |
-| [`underlay`](../underlay.md)                | Supplies defaults for the outermost group.                              |
+| [`underlay`](../underlay.md)                | Supplies enclosing defaults for a relative outermost group.            |
 | [`absolute`](../absolute.md)                | Makes the outermost style absolute.                                     |
 | [`bold`](../bold.md)                        | Applies increased intensity.                                            |
 | [`faint`](../faint.md)                      | Applies decreased intensity.                                            |

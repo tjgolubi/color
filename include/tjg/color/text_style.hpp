@@ -108,13 +108,16 @@ class text_style {
   /**
    * Applies `other` over this style.
    *
+   * This is used by an enclosing style, to override colors and attributes.
+   * If this style is absolute, no changes are made.
    * Specified foreground and background colors in `other` replace the matching
    * channels, preserving their color kinds. Unspecified channels leave this
    * style's colors unchanged. Emphasis attributes are combined. The result is
    * absolute if either input is absolute.
    */
   constexpr auto overlay(const text_style& other) noexcept -> text_style& {
-    _absolute = _absolute || other._absolute;
+    if (_absolute) return *this;
+    _absolute = other._absolute;
     _emph |= other._emph;
     if (other.has_fg()) _fg = other._fg;
     if (other.has_bg()) _bg = other._bg;
@@ -124,12 +127,16 @@ class text_style {
   /**
    * Applies `other` under this style.
    *
+   * This function is used by an enclosing style to specify default colors
+   * and attributes.
+   * If this style is absolute, no changes are made.
    * Specified colors in `other` fill matching unspecified channels.
    * Existing colors in this style are preserved. Emphasis attributes are
    * combined. The result is absolute if either input is absolute.
    */
   constexpr auto underlay(const text_style& other) noexcept -> text_style& {
-    _absolute = _absolute || other._absolute;
+    if (_absolute) return *this;
+    _absolute = other._absolute;
     _emph |= other._emph;
     if (!has_fg()) _fg = other._fg;
     if (!has_bg()) _bg = other._bg;
@@ -409,7 +416,8 @@ auto strike(text_style style, bool enable = true) noexcept -> text_style
 { return style.strike(enable); }
 
 /**
- * Returns a copy of `base` with `overrides` applied, leaving both inputs
+ * If `base` is absolute, returns an unmodified copy of `base`.  Otherwise,
+ * returns a copy of `base` with `overrides` applied, leaving both inputs
  * unchanged. Specified colors in `overrides` replace matching channels and
  * preserve their kinds; unspecified channels retain the base colors.
  * Emphasis attributes are combined. The result is absolute if either input is.
@@ -419,14 +427,14 @@ auto overlay(text_style base, text_style overrides) noexcept -> text_style
 { return base.overlay(overrides); }
 
 /**
- * Returns a copy of `base` with `defaults` applied, leaving both inputs
- * unchanged. Specified colors in `defaults` replace matching unspecified
+ * If `base` is absolute, returns an unmodified copy of `base`.  Otherwise,
+ * returns a copy of `base` with `defaults` applied, leaving both inputs
+ * unchanged.  Specified colors in `defaults` replace matching unspecified
  * channels and preserve their kinds. Other channels retain the base colors.
  * Emphasis attributes are combined. The result is absolute if either input is.
  */
-[[nodiscard]] constexpr inline
-auto underlay(text_style base, text_style defaults) noexcept -> text_style
-{ return base.underlay(defaults); }
+[[nodiscard]] constexpr inline auto underlay(text_style base, text_style
+defaults) noexcept -> text_style { return base.underlay(defaults); }
 
 namespace detail {
 

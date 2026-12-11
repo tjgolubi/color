@@ -144,7 +144,7 @@ class styled_output_scope : private render_context<Char> {
     , _active{active}
     , _saved{_active.style()}
   {
-    if (!style.is_absolute()) style.underlay(_saved);
+    style.underlay(_saved);
     transition(style);
   }
 
@@ -197,7 +197,7 @@ auto vformat_to(OutputIt out, text_style style,
   auto& writer = get_style_writer<Char>();
   const auto saved_style = writer.style();
   TJG_ASSERT(saved_style.empty(), " non-default style state");
-  if (!style.is_absolute()) style.underlay(saved_style);
+  style.underlay(saved_style);
   writer.flush(out, style);
 
   if (locale)
@@ -512,7 +512,7 @@ struct basic_styled_arg_formatter : Formatter {
     auto& writer = get_style_writer<Char>();
     const auto saved_style = writer.style();
     auto effective = arg.style;
-    if (!effective.is_absolute()) effective.underlay(saved_style);
+    effective.underlay(saved_style);
 
     auto out = ctx.out();
     writer.flush(out, effective);

@@ -118,8 +118,9 @@ For example, `auto red = absolute(fg(rgb::red));`.
 
 The member `absolute(bool enable = true)` returns `text_style&`; `is_absolute()`
 queries the separately stored Boolean flag. Both are `noexcept` and support
-constant evaluation. Absolute styles can still be explicitly modified using
-setters, overlays, and underlays.
+constant evaluation. An absolute style ignores enclosing styles applied through
+`overlay()` and `underlay()`. You can still edit its colors, emphasis, and
+absolute flag directly with setters.
 
 An absolute-only style is nonempty and emits `"\x1b[0m"`. An absolute style
 with attributes combines the reset and attributes in one sequence, such as
@@ -127,15 +128,15 @@ with attributes combines the reset and attributes in one sequence, such as
 
 ### Overlaying styles
 
-`overlay(other)` updates a style with another style's specified colors and
-returns `text_style&` for chaining. The incoming foreground and background
+`overlay(other)` applies an enclosing style and returns `text_style&` for
+chaining. If the receiving style is absolute, it stays unchanged. For a
+relative receiver, the incoming foreground and background
 replace their matching channels independently, preserving each color's kind.
 An incoming `no_color` leaves the existing channel unchanged; a specified black
 color replaces it. Emphasis attributes are combined, so an overlay can add
 attributes but cannot remove them. An empty overlay leaves the style unchanged.
 
-The result is absolute if either input is absolute. This preserves the reset
-requirement while allowing explicit changes to an absolute style's attributes.
+If the receiver is relative, it takes on the enclosing style's absolute flag.
 
 ```cpp
 using namespace tjg::color;
@@ -152,8 +153,8 @@ Use component setters to clear a color or remove attributes.
 
 The free function `overlay(base, overrides)` returns a new `text_style`
 with the same precedence rules, leaving both inputs unchanged. The second
-argument supplies the overriding colors; reversing the arguments can change
-the result. Like the member, it is `noexcept` and supports constant evaluation
+argument supplies the overriding colors. An absolute `base` is returned
+unchanged. Like the member, it is `noexcept` and supports constant evaluation
 in C++23 and later on supported compilers.
 
 ```cpp
@@ -171,15 +172,15 @@ auto combined = overlay(base, overrides);
 
 ### Underlaying styles
 
-`style.underlay(defaults)` fills unspecified foreground and background channels
-from `defaults`, preserving colors already specified in `style`. Emphasis
-attributes are combined, and the result is absolute if either input is absolute.
-This explicitly modifies a style value; it performs no inheritance or ANSI output.
-The member is `noexcept` and returns `text_style&` for chaining.
+`style.underlay(defaults)` supplies defaults from an enclosing style. An absolute
+receiver stays unchanged. For a relative receiver, `defaults` fills unspecified
+foreground and background channels, contributes its emphasis attributes, and
+supplies its absolute flag. The member is `noexcept`, returns `text_style&` for
+chaining, and emits no ANSI output.
 
-The free `tjg::color::underlay(base, defaults)` returns the combined style without
-modifying either input. Both forms support constant evaluation in C++23 and
-later on supported compilers.
+The free `tjg::color::underlay(base, defaults)` applies the same rules to a copy
+of `base`, leaving both inputs unchanged. Both forms support constant evaluation
+in C++23 and later on supported compilers.
 
 ```cpp
 constexpr auto base = tjg::color::fg(tjg::color::rgb::yellow);
@@ -188,7 +189,6 @@ auto combined = tjg::color::underlay(base, defaults);
 // Yellow foreground is preserved; the missing background becomes blue.
 ```
 
-For style values, `underlay(base, defaults)` equals `overlay(defaults, base)`.
 For structured text, see
 [group defaults and overrides](styled.md#use-underlay-to-supply-group-defaults).
 
@@ -199,8 +199,9 @@ For structured text, see
 ### Combining styles
 
 Use constructors or fluent setters to select foreground, background, and emphasis.
-Use `overlay` to replace specified colors, `underlay` to fill unspecified colors,
-and `blend` to average them. These named operations combine emphasis attributes.
+Use `overlay` to apply enclosing overrides and `underlay` to apply enclosing
+defaults. Both leave an absolute receiver unchanged. Use `blend` to average
+colors.
 Use `operator|` and `operator|=` to combine
 [RGB values](colors.md#combining-rgb-values) or
 [emphasis attributes](#combining-emphasis-attributes).

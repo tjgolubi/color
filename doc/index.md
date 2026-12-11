@@ -183,9 +183,9 @@ style relative to the terminal defaults, then restores the enclosing style.
 
 The same rules apply to [structured styled
 text](styled.md#structured-styled-text): concatenate complete spans with `+` or
-`+=`, and use `underlay` to supply group defaults while preserving explicit
-colors. Use `overlay` to replace specified colors throughout relative text and
-nested groups; absolute scopes are protected.
+`+=`, use `underlay` to supply enclosing defaults, and use `overlay` to apply
+enclosing overrides. Both protect absolute styles. Setters can still edit those
+styles directly.
 
 See the [TableDemo walkthrough](table-demo.md) for a complete
 example combining column defaults, row emphasis, absolute spans, UTF-8 display

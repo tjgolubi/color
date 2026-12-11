@@ -12,7 +12,7 @@ auto underlay(text_style style, T&& text)
 
 ## Description
 
-Supplies defaults for the outermost group of the returned text. Existing specified colors take precedence, and emphasis attributes are combined. Child styles are preserved.
+Applies an enclosing style as defaults for the relative outermost group of the returned text. Existing specified colors take precedence, and emphasis attributes are combined. An absolute outermost group stays unchanged. Child styles are preserved.
 
 See the [text input rules](basic_styled_text/index.md#text-inputs) and the [style overload](../text_style/underlay.md).
 

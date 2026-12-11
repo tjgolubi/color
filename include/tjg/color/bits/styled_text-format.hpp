@@ -113,8 +113,7 @@ class styled_text_renderer {
     if ((node.empty() || _stopped) && left == 0 && right == 0 && indent == 0)
       return;
     auto effective = node._style;
-    if (!effective.is_absolute())
-      effective.underlay(enclosing);
+    effective.underlay(enclosing);
     if (indent != 0 || left != 0) {
       writer.flush(out, effective);
       effective.absolute(false);

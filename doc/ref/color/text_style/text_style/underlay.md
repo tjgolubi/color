@@ -12,4 +12,4 @@ constexpr auto underlay(const text_style& other) noexcept -> text_style&;
 
 ## Description
 
-Colors from `other` fill the corresponding unspecified channels in this style. The result combines emphasis attributes and the absolute flag. Returns `*this`. See also the [free function](../underlay.md).
+Applies the enclosing style `other` as defaults for a relative receiver. The defaults fill unspecified channels, contribute their emphasis attributes, and supply the receiver’s absolute flag. An absolute receiver stays unchanged. Returns `*this`. See also the [free function](../underlay.md).

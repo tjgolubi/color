@@ -85,10 +85,9 @@ copied and rvalues can be moved. The member updates the value in place:
 words.underlay(defaults);
 ```
 
-Underlay modifies only the outermost style. Formatting carries those defaults
-to relative text and nested groups without changing their stored styles. An
-absolute group starts from terminal initial conditions instead of inheriting
-outer defaults.
+Underlay applies enclosing defaults to a relative outermost style. Formatting
+carries those defaults to relative text and nested groups without changing their
+stored styles. An absolute outermost style stays unchanged when underlaid.
 
 ### Use `overlay` for explicit overrides
 
@@ -137,9 +136,12 @@ copy of that style.
 An absolute style describes the complete appearance of its span. Missing
 foreground and background colors mean terminal defaults, and absent emphasis
 means off. Text and nested groups inside an absolute group can inherit from
-that group as usual. Overlays applied from outside also skip the absolute group
-and everything inside it. After the absolute span, the surrounding appearance
-resumes.
+that group as usual. Enclosing overlays skip the absolute group and everything
+inside it. An underlay leaves an absolute outermost group unchanged. The
+styled-text emphasis helpers, such as `bold(text)`, also use underlay and leave
+an absolute outermost style unchanged. To edit that style directly, get a copy
+with `text.style()`, edit it with setters, and assign it with `text.style(value)`.
+After the absolute span, the surrounding appearance resumes.
 
 On entry to an absolute group, the formatter emits an SGR reset and applies the
 group's style before formatting its contents. This can emit SGR even when the

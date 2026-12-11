@@ -55,7 +55,7 @@ public:
 
 Stores optional foreground and background [`color_t`](../../colors/color_t.md) values, [`emphasis`](../emphasis.md), and an absolute flag. An absolute-only style is nonempty.
 
-Both composition members combine emphasis attributes and the absolute flag and return `*this`. Equality, ordering, and [`std::hash<text_style>`](../hash/index.md) include the stored colors, emphasis, and absolute flag. See the [text styles guide](../../../../text-style.md) and [stream insertion](../../operator-insertion.md).
+The composition members apply enclosing styles to a relative receiver and return `*this`. Both leave an absolute receiver unchanged. Direct setters can still edit its colors, emphasis, and absolute flag. Equality, ordering, and [`std::hash<text_style>`](../hash/index.md) include those three components. See the [text styles guide](../../../../text-style.md) and [stream insertion](../../operator-insertion.md).
 
 ## Member functions
 
@@ -74,8 +74,8 @@ Both composition members combine emphasis attributes and the absolute flag and r
 | [`clear`](clear.md)             | Restores the default relative style and returns `*this`.                                          |
 | [`absolute`](absolute.md)       | Sets or clears the absolute flag and returns `*this`.                                             |
 | [`is_absolute`](is_absolute.md) | Returns true if the style is absolute.                                                            |
-| [`overlay`](overlay.md)         | Specified colors from `other` replace the corresponding colors in this style.                     |
-| [`underlay`](underlay.md)       | Colors from `other` fill the corresponding unspecified channels in this style.                    |
+| [`overlay`](overlay.md)         | Applies enclosing overrides to a relative style. |
+| [`underlay`](underlay.md)       | Applies enclosing defaults to a relative style. |
 
 ### Colors and emphasis
 

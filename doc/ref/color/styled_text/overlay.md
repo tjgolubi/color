@@ -12,7 +12,7 @@ auto overlay(text_style overrides, T&& text)
 
 ## Description
 
-Applies specified colors and emphasis throughout the returned text. An absolute group and everything inside it are skipped.
+Applies an enclosing style’s specified colors and emphasis throughout the relative groups of the returned text. An absolute group and everything inside it are skipped.
 
 See the [text input rules](basic_styled_text/index.md#text-inputs) and the [style overload](../text_style/overlay.md).
 

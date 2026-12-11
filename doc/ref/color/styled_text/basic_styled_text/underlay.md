@@ -12,4 +12,4 @@ auto underlay(text_style style) noexcept -> basic_styled_text&;
 
 ## Description
 
-Applies the supplied style as defaults for the outermost group in place. Specified outermost colors remain, emphasis attributes and the absolute flag are combined, and child styles are preserved. Returns `*this`. See also the [free function](../underlay.md).
+Applies the enclosing style as defaults for a relative outermost group in place. Specified outermost colors remain, emphasis attributes combine, and the outermost group takes the supplied absolute flag. An absolute outermost group stays unchanged. Child styles are preserved. Returns `*this`. See also the [free function](../underlay.md).

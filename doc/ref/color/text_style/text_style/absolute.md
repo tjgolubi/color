@@ -12,4 +12,4 @@ constexpr auto absolute(bool enable = true) noexcept -> text_style&;
 
 ## Description
 
-Sets or clears the absolute flag and returns `*this`. An absolute style starts from terminal defaults when rendered. See also the [free function](../absolute.md).
+Sets or clears the absolute flag and returns `*this`. An absolute style ignores enclosing styles applied through [`overlay()`](overlay.md) and [`underlay()`](underlay.md). Direct setters can still change its colors, emphasis, and absolute flag. When rendered as SGR, an absolute style starts from terminal defaults. See also the [free function](../absolute.md).

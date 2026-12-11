@@ -11,7 +11,7 @@ constexpr auto underlay(text_style base, text_style defaults) noexcept
 
 ## Description
 
-Colors from `defaults` fill unspecified channels in `base`. The result combines emphasis attributes and the absolute flag. The input styles are unchanged. See also the [styled-text overload](../styled_text/underlay.md).
+Applies enclosing `defaults` to a copy of a relative `base`. The defaults fill unspecified color channels, contribute their emphasis attributes, and supply the result’s absolute flag. An absolute `base` is returned unchanged. See also the [styled-text overload](../styled_text/underlay.md).
 
 ## See also
 

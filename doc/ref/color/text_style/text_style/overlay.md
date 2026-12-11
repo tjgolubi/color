@@ -12,4 +12,4 @@ constexpr auto overlay(const text_style& other) noexcept -> text_style&;
 
 ## Description
 
-Specified colors from `other` replace the corresponding colors in this style. The result combines emphasis attributes and the absolute flag. Returns `*this`. See also the [free function](../overlay.md).
+Applies the enclosing style `other` to a relative receiver. Specified colors replace matching channels, emphasis attributes combine, and the receiver takes the absolute flag from `other`. An absolute receiver stays unchanged. Returns `*this`. See also the [free function](../overlay.md).

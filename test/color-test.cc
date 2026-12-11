@@ -76,8 +76,21 @@ TEST(color_test, absolute_style_composition) {
         lhs.absolute((flags & 1u) != 0);
         rhs.absolute((flags & 2u) != 0);
         auto expected_overlay = tjg::color::overlay(base, other);
-        expected_overlay.absolute(flags != 0);
+        expected_overlay.absolute(rhs.is_absolute());
+        auto expected_underlay = tjg::color::underlay(base, other);
+        expected_underlay.absolute(rhs.is_absolute());
+        if (lhs.is_absolute()) {
+          expected_overlay = lhs;
+          expected_underlay = lhs;
+        }
         EXPECT_EQ(tjg::color::overlay(lhs, rhs), expected_overlay);
+        EXPECT_EQ(tjg::color::underlay(lhs, rhs), expected_underlay);
+        auto overlaid = lhs;
+        auto underlaid = lhs;
+        EXPECT_EQ(&overlaid.overlay(rhs), &overlaid);
+        EXPECT_EQ(&underlaid.underlay(rhs), &underlaid);
+        EXPECT_EQ(overlaid, expected_overlay);
+        EXPECT_EQ(underlaid, expected_underlay);
       }
     }
   }
@@ -87,7 +100,7 @@ TEST(color_test, absolute_style_composition) {
   auto style = tjg::color::underline().absolute();
   style.overlay(tjg::color::bold());
   EXPECT_TRUE(style.is_absolute());
-  EXPECT_TRUE(style.is_bold());
+  EXPECT_FALSE(style.is_bold());
   EXPECT_TRUE(style.is_underline());
   style.italic();
   EXPECT_TRUE(style.is_italic());
@@ -142,8 +155,9 @@ TEST(color_test, absolute_style_constexpr) {
   constexpr auto full = tjg::color::text_style{tjg::color::rgb{10, 20, 30},
                                        tjg::color::gray{12}}.absolute();
   constexpr auto modified = tjg::color::text_style{full}.overlay(tjg::color::bold());
-  static_assert(modified.is_absolute() && modified.is_bold(),
-                "explicit overlays preserve absolute during evaluation");
+  static_assert(modified == full, "an absolute style rejects an overlay");
+  constexpr auto underlaid = tjg::color::text_style{reset}.underlay(full);
+  static_assert(underlaid == reset, "an absolute style rejects an underlay");
   constexpr auto combined = tjg::color::fg(tjg::color::term_color::red).overlay(full);
   static_assert(combined.is_absolute(), "overlay preserves absolute");
   constexpr auto result = tjg::color::blend(full, tjg::color::text_style{});

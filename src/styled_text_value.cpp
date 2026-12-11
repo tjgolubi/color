@@ -123,8 +123,7 @@ auto basic_styled_text<Char>::equal_runs(const basic_styled_text& other) const
         }
 
         auto style = node->_style;
-        if (!style.is_absolute())
-          style.underlay(enclosing);
+        style.underlay(enclosing);
         if (node->_text)
           return {*node->_text, style};
         if (!node->_children.empty())

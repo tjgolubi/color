@@ -11,7 +11,7 @@ constexpr auto overlay(text_style base, text_style overrides) noexcept
 
 ## Description
 
-Specified colors from `overrides` replace matching colors in `base`. The result combines emphasis attributes and the absolute flag. The input styles are unchanged. See also the [styled-text overload](../styled_text/overlay.md).
+Applies enclosing `overrides` to a copy of a relative `base`. Specified colors replace matching channels, emphasis attributes combine, and the result takes the absolute flag from `overrides`. An absolute `base` is returned unchanged. See also the [styled-text overload](../styled_text/overlay.md).
 
 ## See also
 
