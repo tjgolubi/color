@@ -54,15 +54,17 @@ plugins:
       default_handler: cxx
 nav:
   - Overview: index.md
-  - Colors: colors.md
-  - Named colors: named-colors.md
-  - Emphasis: emphasis.md
-  - Text styles: text-style.md
-  - Styled arguments: styled.md
+  - Text Styles:
+      - Text Styles: text-style.md
+      - Colors: colors.md
+      - Named Colors: named-colors.md
+      - Emphasis: emphasis.md
+  - Styled Text: styled.md
+  - Styled Formatting:
+      - Styled Formatting: format.md
+      - Styled Output: print.md
   - Unicode: unicode.md
-  - Styled output: print.md
-  - Styled formatting: format.md
-  - API reference:
+  - API Reference:
       - Overview: ref/index.md
       - Color:
           - Header: ref/color/index.md

@@ -1,10 +1,52 @@
 # Styled Formatting
 
-Include `<tjg/color.hpp>` for the formatting overloads and SGR helpers.
+Include `<tjg/color.hpp>` for the styled formatting overloads.
 Formatting produces text using the [active writer](print.md#select-an-output-writer).
 See [Text style rendering](index.md#TextStyleRendering) for the shared rules.
 
-## `to_sgr`
+## `format`
+
+
+::: format(const text_style&, std::format_string<T...>, T&&...)
+    options:
+      color_reference: true
+
+## `format_to`
+
+::: format_to(OutputIt, const text_style&, std::format_string<T...>, T&&...)
+    options:
+      color_reference: true
+
+## `vformat`
+
+::: vformat(const text_style&, std::string_view, std::format_args)
+    options:
+      color_reference: true
+
+## `vformat_to`
+
+::: vformat_to(OutputIt, const text_style&, std::string_view, std::format_args)
+    options:
+      color_reference: true
+
+The `v` functions accept an argument pack created with `std::make_format_args`.
+The referenced arguments must remain alive while the pack is used.
+
+```cpp
+int result   = 42;
+auto args    = std::make_format_args(result);
+auto message = tjg::color::vformat(tjg::color::fg(tjg::color::rgb::green),
+                                   "Result: {}", args);
+```
+
+## Low-level SGR formatting
+
+Use the styled formatting and [printing APIs](print.md) for application output.
+They use the active writer and restore the enclosing style. Reserve the helpers
+below for integrations that need raw [SGR] (Select Graphic Rendition) escape
+sequences and manage terminal state directly.
+
+### `to_sgr`
 
 ::: to_sgr
     options:
@@ -27,10 +69,7 @@ The example emits one SGR sequence with unpadded parameters,
 `\x1b[1;38;2;1;2;3;40m`. Here `\x1b` denotes the ESC character.
 The function can allocate and is not `noexcept`.
 
-Use `to_sgr` when managing terminal state yourself. The styled formatting
-and printing functions apply a style and restore the enclosing style.
-
-### Transitions from a known style
+#### Transitions from a known style
 
 `tjg::color::to_sgr(final_style, initial_style)` returns the SGR needed to change from
 the known initial style to the final style, without a trailing reset. The
@@ -64,7 +103,7 @@ and value, preserving terminal palette semantics.
 
 Both overloads return `std::string`. Constructing the result can allocate.
 
-## `sgr_reset`
+### `sgr_reset`
 
 ::: sgr_reset
     options:
@@ -88,7 +127,7 @@ message.append(reset.data(), reset.size());
 auto wide_message = wrap_sgr<wchar_t>(style, L"message");
 ```
 
-## `wrap_sgr`
+### `wrap_sgr`
 
 `tjg::color::wrap_sgr(style, text)` returns a string containing the style's opening
 SGR sequence, the text, and a terminal reset. The style comes first. Unlike
@@ -117,7 +156,7 @@ auto wide_view    = std::basic_string_view<wchar_t>{L"message"};
 auto another      = tjg::color::wrap_sgr(style, wide_view);
 ```
 
-## SGR length constants
+### SGR length constants
 
 Both constants are `constexpr std::size_t` values available in C++23 and later:
 
@@ -131,36 +170,4 @@ final `m`. They exclude any terminating null. `sgr_max_length` excludes the
 text and trailing reset and is a capacity bound, not the actual output length.
 Use the returned string's `size` for the actual opening length.
 
-## `format`
-
-::: format(const text_style&, std::format_string<T...>, T&&...)
-    options:
-      color_reference: true
-
-## `format_to`
-
-::: format_to(OutputIt, const text_style&, std::format_string<T...>, T&&...)
-    options:
-      color_reference: true
-
-## `vformat`
-
-::: vformat(const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
-
-## `vformat_to`
-
-::: vformat_to(OutputIt, const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
-
-The `v` functions accept an argument pack created with `std::make_format_args`.
-The referenced arguments must remain alive while the pack is used.
-
-```cpp
-int result   = 42;
-auto args    = std::make_format_args(result);
-auto message = tjg::color::vformat(tjg::color::fg(tjg::color::rgb::green),
-                                   "Result: {}", args);
-```
+[SGR]: https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters
