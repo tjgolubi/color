@@ -28,7 +28,7 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`2bc71495055fb9cfb4c70fd4243d1c3225bdf2e4`, the StringUtil squash.
+`c60ae6ed0fcf85013821cf2ac2f7071b1a09fdb9`, the Unicode guide update.
 `d6f682b` added `styled_text::size()` and marked the `style()` getter and
 `empty()` as `[[nodiscard]]`. `c58e7a5` introduced plain-text
 `measure_wrap()` and `word_wrap()`. They borrow string input, and
@@ -94,6 +94,9 @@ match `dev` at `2bc7149`. The ostream comparison uses
 `tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.
+The [Unicode guide](https://tjgolubi.github.io/color/unicode.html) covers the
+five text types, grapheme clusters, display width, display-symbol iteration,
+and UTF transcoding, with terminology links to Unicode.org.
 See [BuildAndTest.md](BuildAndTest.md) for checks and [Website.md](Website.md)
 for deployment provenance.
 
