@@ -38,8 +38,12 @@ output or UTF-32 to 32-bit wide output.
 A grapheme cluster is a sequence of code points that usually appears as one
 character. For example, `e` followed by a combining acute accent is one
 cluster and takes one display column. `界` is also one cluster, but its
-estimated width is two columns. Together they use six UTF-8 code units,
+estimated width is two columns. Together, `é界` uses six UTF-8 code units,
 three code points, two grapheme clusters, and three display columns.
+
+| C++ literal         | Printed text |  
+| :-----------------: | :----------: |  
+| `u8"e\u0301\u754c"` | `é界`        |  
 
 {color} uses Unicode 18.0.0 grapheme boundaries. Column widths are estimates
 and may differ from what a particular terminal displays. Keep each grapheme
