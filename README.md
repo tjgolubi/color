@@ -28,8 +28,12 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`4e0100449557cdfed19d6172cd07d2050154f753`, which simplifies User Guide
-navigation and moves the SGR helpers to the end of Styled Formatting.
+`9cd26c7a18c06e6423b4576250e98e59f3bdddf1`, the squash merge of
+`fix/TextStyle`. `overlay()` applies enclosing overrides and `underlay()`
+applies enclosing defaults. Both leave an absolute receiving style unchanged.
+Direct setters can still change its colors, emphasis, and absolute flag.
+`4e01004` simplifies User Guide navigation and moves the SGR helpers to the
+end of Styled Formatting.
 `d6f682b` added `styled_text::size()` and marked the `style()` getter and
 `empty()` as `[[nodiscard]]`. `c58e7a5` introduced plain-text
 `measure_wrap()` and `word_wrap()`. They borrow string input, and

@@ -141,9 +141,16 @@ both rows and cyan across the label padding.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48714177025)
-for `dev` commit `4e01004`. The live guide HTML contains six tabs: Overview,
-Text Styles, Styled Text, Styled Formatting, Unicode, and API Reference.
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48787545544)
+for `dev` commit `9cd26c7`. The live [Text Styles guide](https://tjgolubi.github.io/color/text-style.html#absolute-styles),
+[Styled Text guide](https://tjgolubi.github.io/color/styled.html#absolute-spans-ignore-the-surrounding-style),
+and [API reference](https://tjgolubi.github.io/color/ref/color/text_style/text_style/absolute.html)
+were verified for the absolute-style rule. Enclosing `overlay()` and
+`underlay()` leave an absolute receiving style unchanged, and direct setters
+remain available.
+
+The guide has six tabs named Overview, Text Styles, Styled Text, Styled
+Formatting, Unicode, and API Reference.
 The published [Styled Formatting page](https://tjgolubi.github.io/color/format.html#low-level-sgr-formatting)
 ends with Low-level SGR formatting and links its first mention of SGR in the
 section text to the Select Graphic Rendition reference. Showcase version 30
