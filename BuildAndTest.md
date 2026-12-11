@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md)
 
-Updated December 10, 2026.
+Updated December 11, 2026.
 
 ## Requirements and standard build
 
@@ -112,17 +112,18 @@ not visual review or deployment; record those checks separately.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `f4323c15ea330b567de681b53f30ac39d71237d7`.
-All nine platform jobs and both documentation jobs passed.
+Verified for `dev` commit `c58e7a51e9e81813f59b3c263ec2c7061b7e1631`.
+Eight platform jobs passed. macOS Release was cancelled. The guide built
+and published to GitHub Pages.
 
-| Workflow                                                                  | Configurations                                                             | Jobs | Result |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------ |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/48524517273)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/48524517593)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/48524517479)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/48524517529) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
+| Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/48646228207)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/48646228068)       | LLVM 20/libc++ Debug and Release                                           |    2 | Debug passed, Release cancelled |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/48646228164)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/48646228131) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
-The nine platform jobs configure, build, and run the TJG suite in C++23 mode
+The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
 
@@ -155,6 +156,33 @@ relocates the archive and builds installed-package consumers.
 
 The Ubuntu and Windows runners used CMake 3.31.6 when a 4.0 minimum blocked
 configuration. The current 3.31 minimum works with their preinstalled CMake.
+
+## StringUtil candidate validation
+
+The manually dispatched runs below used `try/StringUtil` commit
+`d85616e0d1341050c8a8388817fcd0a11e9d6cdd`. All nine platform jobs and the
+guide build passed.
+
+| Workflow                                                                  | Configurations                                                             | Passed jobs |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------: |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/48684275897)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |           5 |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/48684279577)       | LLVM 20/libc++ Debug and Release                                           |           2 |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/48684284048)     | MSVC v143 x64 Debug and Release                                            |           2 |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/48684288233) | Python 3.14 guide build                                                    |           1 |
+
+The branch guide run skipped Pages publication as expected. On `06d63e1`,
+both Windows configurations stopped at MSVC C5321 in
+`test/strutil-test.cc`. The candidate fix spells malformed UTF-8 fixtures as
+explicit `char8_t` code units, preserving the bytes under test.
+
+The local GCC 14 Debug build of the styled utility implementation passed all
+25 CTest entries, including installation and relocation of the package. The
+strict guide build passed, both guide examples compiled and ran, and Doxygen
+emitted all 15 styled overloads. A local data check passed 65,305 Unicode 18
+casing, folding, and normalization cases for both plain and styled text in
+each UTF encoding. The focused `strutil-test` passed locally with the final
+fixture fix. The workflow table above records validation for the exact
+pushed tip.
 
 ## Focused word-wrap validation
 

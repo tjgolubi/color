@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md) · [Build and test](BuildAndTest.md)
 
-Updated December 10, 2026.
+Updated December 11, 2026.
 
 ## Purpose and audience
 
@@ -139,8 +139,9 @@ preview served the homepage, ostream comparison, and Tagged download.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48524517529)
-for `dev` commit `f4323c1`. The showcase at version 28 still matches the
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48646228131)
+for `dev` commit `c58e7a5`. The StringUtil branch guide built through
+manual dispatch with deployment skipped. The showcase at version 28 matches the
 current demo sources. Its live link to `tagged_writer` resolves, and the
 guide now has a separate `tagged_writer_adapter` section. See
 [BuildAndTest.md](BuildAndTest.md) for the guide and CI results.

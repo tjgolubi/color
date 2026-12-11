@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated December 10, 2026.
+Updated December 11, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -28,7 +28,11 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`f4323c15ea330b567de681b53f30ac39d71237d7`. The library checkout is clean.
+`c58e7a51e9e81813f59b3c263ec2c7061b7e1631`. The library checkout is clean
+on `try/StringUtil`. On `dev`, `d6f682b` added `styled_text::size()` and
+marked the `style()` getter and `empty()` as `[[nodiscard]]`. The current
+`dev` commit added plain-text `measure_wrap()` and `word_wrap()`. They
+borrow string input, and `word_wrap()` returns owning plain lines.
 See [BuildAndTest.md](BuildAndTest.md#current-dev-validation) for verified CI
 and guide publication results.
 
@@ -92,6 +96,39 @@ commit on GitHub Pages.
 See [BuildAndTest.md](BuildAndTest.md) for checks and [Website.md](Website.md)
 for deployment provenance.
 
+## String utilities candidate
+
+All four implementation steps are complete on
+[`try/StringUtil`](https://github.com/tjgolubi/color/tree/try/StringUtil).
+The local and pushed tips match at
+`d85616e0d1341050c8a8388817fcd0a11e9d6cdd`. The candidate builds on
+`dev` at `c58e7a5` and awaits authorization for squash integration. All
+applicable platform jobs and the guide build passed for this candidate.
+See [BuildAndTest.md](BuildAndTest.md#stringutil-candidate-validation).
+
+- Plain transcoding, display width and symbol iteration, and plain wrapping
+  move to `tjg`. Their public headers are `<tjg/utf_transcode.hpp>`,
+  `<tjg/display_width.hpp>`, and `<tjg/word_wrap.hpp>`. Styled overloads stay
+  in `tjg::color` and are declared in `<tjg/color/styled_text.hpp>`.
+- `<tjg/strutil.hpp>` provides classification, splitting, trimming, prefix
+  matching, casing, canonical caseless comparison, and column alignment.
+  Narrow and wide code units use ASCII classification and casing. Explicit
+  UTF input uses Unicode 18 data and grapheme boundaries where applicable.
+  Prefix matches report a unit count and both code-unit offsets.
+- Default splitting keeps U+00A0 together, and word splitting keeps
+  apostrophes adjacent to a letter and hyphens between letters. Trimming can
+  remove U+00A0 at an edge. `capitalize()` titlecases the first cased character
+  in a word and preserves the rest.
+- Styled splitting and trimming return owning values and preserve retained
+  styles. Words and casing context can cross style changes. UTF graphemes
+  stay within text spans for splitting, trimming, and prefix matching.
+  Justification uses the outermost style for padding, with any odd extra
+  center pad on the right. It validates a custom UTF pad as one well-formed
+  grapheme of width one and returns overwidth input intact.
+- Doxygen comments, examples in the user guide, and the plain and styled API
+  references are part of the candidate. Manual guide validation on this branch
+  leaves GitHub Pages publication to `dev`.
+
 ## API reference baseline
 
 The [API reference](https://tjgolubi.github.io/color/ref/index.html) is
@@ -125,7 +162,8 @@ text render to wide output in the UTF encoding that fits `wchar_t`'s width.
 `measure_wrap()` reports the longest word, longest hyphenated piece, longest
 explicit line, and line count after wrap normalization.
 
-`word_wrap()` returns unpadded lines in the input styled-text type. It takes a
+`word_wrap()` returns unpadded owning lines, in the corresponding string type
+for plain input or in the input styled-text type for styled input. It takes a
 `std::size_t` width of at least four display columns. Soft hyphens mark
 preferred breaks, adjacent ideographs can split without a hyphen, and U+00A0
 keeps adjacent text together when it fits a full line. `demo/WrapTable.cpp`
