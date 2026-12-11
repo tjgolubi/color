@@ -28,11 +28,11 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`c58e7a51e9e81813f59b3c263ec2c7061b7e1631`. The library checkout is clean
-on `try/StringUtil`. On `dev`, `d6f682b` added `styled_text::size()` and
-marked the `style()` getter and `empty()` as `[[nodiscard]]`. The current
-`dev` commit added plain-text `measure_wrap()` and `word_wrap()`. They
-borrow string input, and `word_wrap()` returns owning plain lines.
+`2bc71495055fb9cfb4c70fd4243d1c3225bdf2e4`, the StringUtil squash.
+`d6f682b` added `styled_text::size()` and marked the `style()` getter and
+`empty()` as `[[nodiscard]]`. `c58e7a5` introduced plain-text
+`measure_wrap()` and `word_wrap()`. They borrow string input, and
+`word_wrap()` returns owning plain lines.
 See [BuildAndTest.md](BuildAndTest.md#current-dev-validation) for verified CI
 and guide publication results.
 
@@ -88,26 +88,25 @@ with nested groups, uses shorter styling expressions, and includes an SGR
 format-and-parse walkthrough. The repository includes nine demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 28 shows the UTF-8 table, Tagged, and WrapTable demos
-from `96ac3cc`. The ostream comparison uses public `display_width()` to
-center Status.
+Marketing site version 30 explains the StringUtil APIs and shows a
+cyan-padded UTF-8 label above a plain status line. The nine demo downloads
+match `dev` at `2bc7149`. The ostream comparison uses
+`tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.
 See [BuildAndTest.md](BuildAndTest.md) for checks and [Website.md](Website.md)
 for deployment provenance.
 
-## String utilities candidate
+## String utilities
 
-All four implementation steps are complete on
-[`try/StringUtil`](https://github.com/tjgolubi/color/tree/try/StringUtil).
-The local and pushed tips match at
-`d85616e0d1341050c8a8388817fcd0a11e9d6cdd`. The candidate builds on
-`dev` at `c58e7a5` and awaits authorization for squash integration. All
-applicable platform jobs and the guide build passed for this candidate.
+`2bc7149` integrates
+[`try/StringUtil`](https://github.com/tjgolubi/color/tree/try/StringUtil)
+and includes the root documentation, guide, API reference, and updated
+ostream table demo. The candidate passed manual CI before integration.
 See [BuildAndTest.md](BuildAndTest.md#stringutil-candidate-validation).
 
 - Plain transcoding, display width and symbol iteration, and plain wrapping
-  move to `tjg`. Their public headers are `<tjg/utf_transcode.hpp>`,
+  live in `tjg`. Their public headers are `<tjg/utf_transcode.hpp>`,
   `<tjg/display_width.hpp>`, and `<tjg/word_wrap.hpp>`. Styled overloads stay
   in `tjg::color` and are declared in `<tjg/color/styled_text.hpp>`.
 - `<tjg/strutil.hpp>` provides classification, splitting, trimming, prefix
@@ -125,9 +124,9 @@ See [BuildAndTest.md](BuildAndTest.md#stringutil-candidate-validation).
   Justification uses the outermost style for padding, with any odd extra
   center pad on the right. It validates a custom UTF pad as one well-formed
   grapheme of width one and returns overwidth input intact.
-- Doxygen comments, examples in the user guide, and the plain and styled API
-  references are part of the candidate. Manual guide validation on this branch
-  leaves GitHub Pages publication to `dev`.
+- Plain splitting and trimming return views. Casing and alignment return
+  owning strings. The guide and reference document the lifetime and
+  encoding rules.
 
 ## API reference baseline
 

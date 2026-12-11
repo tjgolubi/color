@@ -102,12 +102,9 @@ cropped terminal screenshot with `Request ID: 002a — completed`.
 `dist/assets/wrap-table.png` matches `demo/WrapTable.png` (1040 × 651).
 `dist/assets/tagged-demo.png` matches `demo/Tagged.png` (1040 × 698).
 
-The `TableDemo.cpp`, `TableDemoOstream.cpp`, `Tagged.cpp`, and
-`WrapTable.cpp` downloads use `dev` snapshot
-`96ac3cc7da0734636dc3ee74fa7e4ed7250b6c16`. They use explicit UTF-8
-styled text for Unicode layout. The other demo downloads still use the
-`cac6728` snapshot. `dist/examples/` contains all nine demos and the
-site's quick-start program. The result page displays excerpts
+All nine demo downloads in `dist/examples/` match `dev` at
+`2bc71495055fb9cfb4c70fd4243d1c3225bdf2e4`. That directory also contains
+the site's quick-start program. The result page displays excerpts
 from `Result42Compare.cpp`. The three dashboard pages show complete sources
 using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`, or
 `TableDemoOstream.cpp`. Refresh copied code, section boundaries, line labels,
@@ -115,7 +112,7 @@ downloads, and source links together after an accepted demo update.
 
 ## Last recorded public deployment
 
-Sites confirmed that version 28 succeeded on December 10, 2026 at 3:54 a.m.
+Sites confirmed that version 30 succeeded on December 10, 2026 at 9:20 p.m.
 CST. The source commit was pushed and the matching archive was saved before
 deployment. Sites metadata confirmed the public audience.
 
@@ -123,27 +120,29 @@ deployment. Sites metadata confirmed the public audience.
 | ---------------- | ----------------------------------------------------------------------------------- |
 | Site URL         | https://color-kit-cpp23.tjgolubi.chatgpt.site                                       |
 | Project ID       | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02`                                          |
-| Version          | 28                                                                                  |
-| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_f59c816dafc4819180205186d37ca5b2` |
-| Deployment ID    | `appgdep_6b1a76cc0a2c8191a06be350969f4a8c`                                          |
-| Source commit    | `5cbe75f34c8c374a29a2ecaabca326466474ce0e`                                          |
+| Version          | 30                                                                                  |
+| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_9e1de3208f9c819180503fc2d2d5c15b` |
+| Deployment ID    | `appgdep_6b1b6be64f5081918a320ff1b8c3e221`                                          |
+| Source commit    | `0d1999db6908320a4f492017a2b443de3af44cf2`                                          |
 | Audience         | Public                                                                              |
 
 ## Verification and current handoff
 
-The four refreshed downloads were copied from `96ac3cc`. All 44 affected
-table code sections were regenerated with current source lines, copy labels,
-and line ranges. The embedded Tagged example and affected GitHub source
-links were refreshed. The existing screenshots were reused. The local
-preview served the homepage, ostream comparison, and Tagged download.
+The StringUtil update verified the nine downloads byte for byte against
+`2bc7149`, checked all 66 table comparison excerpts and their line ranges,
+and checked the embedded Tagged example. The ostream comparison centers
+Status with `tjg::color::center()`. The existing screenshots were reused.
+
+At `#string-utilities`, the homepage explains the plain and styled utilities
+and links to the guide and reference. The example trims and brackets `東京`,
+centers it in a 10-column cyan field, and prints plain `Ready` on the next
+line. The example compiled and ran. The preview markup was checked for
+both rows and cyan across the label padding.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48646228131)
-for `dev` commit `c58e7a5`. The StringUtil branch guide built through
-manual dispatch with deployment skipped. The showcase at version 28 matches the
-current demo sources. Its live link to `tagged_writer` resolves, and the
-guide now has a separate `tagged_writer_adapter` section. See
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48698141602)
+for `dev` commit `2bc7149`. See
 [BuildAndTest.md](BuildAndTest.md) for the guide and CI results.
 
 ### Homepage idea under discussion
