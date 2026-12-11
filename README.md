@@ -28,7 +28,8 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`41130e73878ca1741ad59eb13fd3957e165274cc`, the Unicode guide update.
+`4e0100449557cdfed19d6172cd07d2050154f753`, which simplifies User Guide
+navigation and moves the SGR helpers to the end of Styled Formatting.
 `d6f682b` added `styled_text::size()` and marked the `style()` getter and
 `empty()` as `[[nodiscard]]`. `c58e7a5` introduced plain-text
 `measure_wrap()` and `word_wrap()`. They borrow string input, and

@@ -141,13 +141,14 @@ both rows and cyan across the label padding.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48710491141)
-for `dev` commit `41130e7`. The published
-[Unicode guide](https://tjgolubi.github.io/color/unicode.html) was checked
-for the amended grapheme table, including the centered headings, C++ literal,
-and printed text. Showcase
-version 30 remains current because this commit changes guide files only. See
-[BuildAndTest.md](BuildAndTest.md) for the guide and CI results.
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48714177025)
+for `dev` commit `4e01004`. The live guide HTML contains six tabs: Overview,
+Text Styles, Styled Text, Styled Formatting, Unicode, and API Reference.
+The published [Styled Formatting page](https://tjgolubi.github.io/color/format.html#low-level-sgr-formatting)
+ends with Low-level SGR formatting and links its first mention of SGR in the
+section text to the Select Graphic Rendition reference. Showcase version 30
+remains current. See [BuildAndTest.md](BuildAndTest.md#current-dev-validation)
+for the guide and CI results.
 
 ### Homepage idea under discussion
 
