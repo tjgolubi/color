@@ -25,12 +25,26 @@ the examples and comparison programs. External-library comparisons belong in
 the demo context. The user guide covers styled text; do not create a separate
 `StyledText.md`.
 
+## Design constraints
+
+**Grapheme clusters cannot cross style boundaries.** Every grapheme cluster
+in styled UTF text must fit entirely within one text span.
+
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`9cd26c7a18c06e6423b4576250e98e59f3bdddf1`, the squash merge of
-`fix/TextStyle`. `overlay()` applies enclosing overrides and `underlay()`
-applies enclosing defaults. Both leave an absolute receiving style unchanged.
+`3fa0c46ac168a92773623a967a3f7049f53ae07c`, which integrates
+`try/Transform`. The staged integration matched the tested candidate tree,
+and the resulting `dev` commit passed CI and published the guide.
+
+`basic_styled_text::transform()` replaces text while preserving the source
+span's style. Its const `for_each()` visits the same units with a void
+callback. Both visit code units for `char` and `wchar_t` and span-local
+graphemes for UTF types. Use `text_view()` for algorithms that need
+lookahead or contiguous text.
+
+`9cd26c7` integrates `fix/TextStyle`. `overlay()` applies enclosing
+overrides and `underlay()` applies enclosing defaults. Both leave an absolute receiving style unchanged.
 Direct setters can still change its colors, emphasis, and absolute flag.
 `4e01004` simplifies User Guide navigation and moves the SGR helpers to the
 end of Styled Formatting.

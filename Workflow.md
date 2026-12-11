@@ -44,7 +44,7 @@ verify it, and review it before moving on.
 Library and coordination commits, pushes, merges, branch switches, rebases,
 deletions, and stashes require authorization for the relevant operation.
 Terry normally performs the final commit and push. Authorization to edit or
-prepare a squash does not authorize committing or pushing. Website publication
+prepare an integration does not authorize committing or pushing. Website publication
 and issue updates also require instructions for those actions.
 
 Before edits or branch changes, inspect the actual branch, commit, working
@@ -67,6 +67,10 @@ could conflict with a branch switch. Do not include them in commits or stashes
 automatically.
 
 ## Project and coding guidance
+
+**Grapheme clusters cannot cross style boundaries.** Segment styled UTF
+text within each text span. Preserve that boundary in implementations,
+tests, examples, and documentation.
 
 Color is a standalone C++23 library with a compiled static archive, using
 standard formatting and printing. Public headers retain constexpr operations
@@ -301,9 +305,12 @@ baseline. Record the proposed name first. Use lowercase slash prefixes and
 PascalCase subjects, such as `feat/Fluent`, `fix/Termux`, or `doc/ColorGuide`.
 A proposed name or design entry does not authorize implementation.
 
-Each accepted feature integration is one squash commit containing the
-applicable source, tests, and documentation. Do not substitute a fast-forward
-or ordinary merge. This policy does not authorize rewriting existing commits.
+Each accepted feature branch must add exactly one commit to `dev` containing
+the applicable source, tests, and documentation. Count the candidate commits
+that are absent from `dev`. If there is one, prefer a normal fast-forward
+merge (`git merge --ff-only`) so the original commit is preserved. If `dev`
+has diverged, agree on how to update the candidate before integrating it as
+one commit. If the candidate has more than one commit, use a squash merge.
 
 1. Confirm scope, baseline, dependencies, and preservation of local work.
 2. Review the complete candidate, including source/API, binary/ABI, and
@@ -314,12 +321,13 @@ or ordinary merge. This policy does not authorize rewriting existing commits.
    and regression procedure.
 4. Terry pushes the candidate, or explicitly authorizes the assistant to push.
    Match the full local, remote, and CI commit SHAs. Every applicable workflow
-   and matrix job must pass for that exact candidate before squash preparation.
+   and matrix job must pass for that exact candidate before integration.
    Queued, running, failed, cancelled, or missing expected jobs are not passes.
    Verify the feature is actually committed in the pushed tree.
-5. Obtain authorization for the squash onto the agreed baseline. Prepare and
-   verify it, then stop uncommitted for Terry's review unless instructed
-   otherwise. A squash stages changes; review them with `git diff --cached`.
+5. Obtain authorization to integrate onto the agreed baseline. For a
+   fast-forward, verify that local `dev` points to the candidate commit. For a
+   squash, stage the changes, review them with `git diff --cached`, and leave
+   them uncommitted for Terry's review unless instructed otherwise.
 6. Terry commits and pushes the final integration, or explicitly authorizes
    those operations. Verify the resulting commit structure, matching full
    SHAs, and applicable CI results for the final commit.
@@ -330,9 +338,9 @@ SHA. Record intentional exclusions and distinguish local checks from remote
 CI.
 
 When Terry explicitly chooses CI on the final push for a batch of dependent
-candidates, test the first squash locally on `dev`. Rebase each subsequent
-candidate onto the updated `dev`, run the full local checks, and verify that
-the resulting squash tree matches the tested candidate. Retain one squash
+candidates, test the first integration locally on `dev`. Rebase each
+subsequent candidate onto the updated `dev`, run the full local checks, and
+verify that the integrated tree matches the tested candidate. Retain one
 commit per candidate and verify every applicable CI job on the final pushed
 SHA.
 

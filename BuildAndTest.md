@@ -112,19 +112,27 @@ not visual review or deployment; record those checks separately.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `9cd26c7a18c06e6423b4576250e98e59f3bdddf1`.
+Verified for `dev` commit `3fa0c46ac168a92773623a967a3f7049f53ae07c`.
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/48787545482)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/48787545603)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/48787545686)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/48787545544) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/48865724876)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/48865724778)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/48865724856)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/48865724802) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
+
+The `try/Transform` candidate at `5ff7a32b22a9995347ab0bea5b40f7a17e9bcda6`
+passed manually dispatched [Linux](https://github.com/tjgolubi/color/actions/runs/48863932940),
+[macOS](https://github.com/tjgolubi/color/actions/runs/48863939058), and
+[Windows](https://github.com/tjgolubi/color/actions/runs/48863944628) tests.
+Its [guide build](https://github.com/tjgolubi/color/actions/runs/48863950061)
+passed. Publication was skipped as configured for candidate branches. The
+candidate tree and the integrated `dev` tree were identical.
 
 The absolute-style fix passed all 25 local CTest entries before the squash.
 The composition regressions check that an absolute receiver stays unchanged
