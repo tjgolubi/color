@@ -28,7 +28,7 @@ the demo context. The user guide covers styled text; do not create a separate
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`c60ae6ed0fcf85013821cf2ac2f7071b1a09fdb9`, the Unicode guide update.
+`41130e73878ca1741ad59eb13fd3957e165274cc`, the Unicode guide update.
 `d6f682b` added `styled_text::size()` and marked the `style()` getter and
 `empty()` as `[[nodiscard]]`. `c58e7a5` introduced plain-text
 `measure_wrap()` and `word_wrap()`. They borrow string input, and

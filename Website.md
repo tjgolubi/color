@@ -141,9 +141,11 @@ both rows and cyan across the label padding.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48707224518)
-for `dev` commit `c60ae6e`, which adds the
-[Unicode guide](https://tjgolubi.github.io/color/unicode.html). Showcase
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/48710491141)
+for `dev` commit `41130e7`. The published
+[Unicode guide](https://tjgolubi.github.io/color/unicode.html) was checked
+for the amended grapheme table, including the centered headings, C++ literal,
+and printed text. Showcase
 version 30 remains current because this commit changes guide files only. See
 [BuildAndTest.md](BuildAndTest.md) for the guide and CI results.
 
