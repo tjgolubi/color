@@ -114,6 +114,7 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`display_width`](../../display_width.md) | Measures columns for field padding.                                    |
 | [`measure_wrap`](../measure_wrap.md)      | Measures explicit lines and wrap opportunities.                        |
 | [`word_wrap`](../word_wrap.md)              | Wraps text into lines by display width while preserving styles.         |
+| [Styled string utilities](../string-utilities.md) | Split, trim, compare, change case, or align styled values.              |
 | [`wrapped`](../../wrapped.md)               | Formats or inserts wrapped styled text.                                 |
 | [`operator<<`](../../operator-insertion.md) | Writes styled text to an output stream.                                 |
 

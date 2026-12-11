@@ -13,6 +13,8 @@ use `std::format` and `std::print`.  Color and styling APIs live in
 expressions.  The repository's root CMake project provides the installable
 `tjg::tjg` target. The library supports styled-text format specs, width
 measurement and wrapping for UTF-8, UTF-16, and UTF-32, and debug escaping.
+The [string utilities](styled.md#editing-and-aligning-plain-text) split,
+trim, compare, case-convert, and align plain and styled text.
 `tjg::color::color_t` stores an
 unspecified color, an RGB value, or a terminal, cube, or gray palette color in
 one public type.

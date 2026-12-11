@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include <tjg/color/bits/unicode.hpp>
+#include <tjg/bits/unicode.hpp>
 
 #include <iterator>
 #include <string>
 #include <string_view>
 
-namespace tjg::color {
+namespace tjg {
 
 /**
  * Converts UTF text to a string with the requested code-unit type.
@@ -23,7 +23,9 @@ namespace tjg::color {
  * unit with U+FFFD. String and string-view inputs preserve embedded NULs.
  *
  * @tparam To The result string's code-unit type.
+ * @tparam From The input code-unit type.
  * @param text The source text.
+ * @return An owning string in the destination encoding.
  */
 template<TextCodeUnit To, TextCodeUnit From>
 constexpr auto utf_transcode(std::basic_string_view<From> text)
@@ -31,10 +33,13 @@ constexpr auto utf_transcode(std::basic_string_view<From> text)
 {
   if constexpr (std::same_as<To, From>) {
     return std::basic_string<To>{text};
-  } else if constexpr ((std::same_as<To, char> && std::same_as<From, char8_t>)
-                    || (std::same_as<To, char8_t> && std::same_as<From, char>)) {
+  }
+  else if constexpr ((std::same_as<To, char> && std::same_as<From, char8_t>)
+                    || (std::same_as<To, char8_t> && std::same_as<From, char>))
+  {
     return std::basic_string<To>(text.begin(), text.end());
-  } else {
+  }
+  else {
     std::basic_string<To> result;
     result.reserve(text.size());
     detail::unicode::transcode<To>(text, std::back_inserter(result));
@@ -44,16 +49,17 @@ constexpr auto utf_transcode(std::basic_string_view<From> text)
 
 /// Converts a string, including any embedded NULs.
 template<TextCodeUnit To, TextCodeUnit From, typename Traits, typename Allocator>
-constexpr auto utf_transcode(const std::basic_string<From, Traits, Allocator>& text)
+constexpr
+auto utf_transcode(const std::basic_string<From, Traits, Allocator>& text)
   -> std::basic_string<To>
 {
-  return utf_transcode<To>(std::basic_string_view<From>{text.data(), text.size()});
+  return utf_transcode<To>(
+                        std::basic_string_view<From>{text.data(), text.size()});
 }
 
 /// Converts a NUL-terminated string.
 template<TextCodeUnit To, TextCodeUnit From>
-constexpr auto utf_transcode(const From* text) -> std::basic_string<To> {
-  return utf_transcode<To>(std::basic_string_view<From>{text});
-}
+constexpr auto utf_transcode(const From* text) -> std::basic_string<To>
+{ return utf_transcode<To>(std::basic_string_view<From>{text}); }
 
-} // tjg::color
+} // tjg

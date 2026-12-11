@@ -286,17 +286,18 @@ auto parse_colors(std::basic_string_view<Char> text, bool named) noexcept
 } // parse_colors
 
 constexpr auto word_character(std::uint32_t cp) noexcept -> bool {
+  using tjg::detail::unicode::word_characters;
   if (cp < 0x80)
     return ascii_letter(cp) || (cp >= '0' && cp <= '9');
-  return unicode::contains(word_characters, cp);
+  return tjg::detail::unicode::contains(word_characters, cp);
 }
 
 inline void append_scalar(std::u8string& text, std::uint32_t cp)
-{ unicode::write_utf8_scalar<char8_t>(cp, std::back_inserter(text)); }
+{ tjg::detail::unicode::write_utf8_scalar<char8_t>(cp, std::back_inserter(text)); }
 
 template<typename Char>
 void append_scalar(std::basic_string<Char>& text, std::uint32_t cp)
-{ unicode::write_wide_scalar<Char>(cp, std::back_inserter(text)); }
+{ tjg::detail::unicode::write_wide_scalar<Char>(cp, std::back_inserter(text)); }
 
 } // tagged_detail
 
@@ -499,7 +500,7 @@ class tagged_parser {
       const auto ch = text.front();
       return ascii_letter(ch) || (ch >= '0' && ch <= '9');
     } else {
-      return word_character(unicode::decode(text).value);
+      return word_character(tjg::detail::unicode::decode(text).value);
     }
   } // word
 
@@ -516,7 +517,7 @@ class tagged_parser {
         if (start != 0 && _input[start] >= 0xdc00 && _input[start] <= 0xdfff)
           --start;
       }
-      const auto cp = unicode::decode(_input.substr(start, pos - start));
+      const auto cp = tjg::detail::unicode::decode(_input.substr(start, pos - start));
       return cp.size == pos - start && word_character(cp.value);
     }
   } // word_before

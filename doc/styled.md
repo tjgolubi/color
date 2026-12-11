@@ -245,7 +245,7 @@ using namespace tjg::color;
 
 auto caption = bold(u"東京");
 auto wide = std::format(L"{}", caption);
-auto utf8 = utf_transcode<char8_t>(caption.text_view());
+auto utf8 = tjg::utf_transcode<char8_t>(caption.text_view());
 ```
 
 Formatting produces rendered output as a `std::string` or `std::wstring`.
@@ -280,26 +280,88 @@ uses the first code point of each grapheme, so `Café` occupies four columns,
 Every grapheme must be wholly contained in a single styled leaf.
 
 Generated SGR sequences take no columns. Leaf text should contain only the
-text to render. For raw text, `make_display_symbols<true>(text)` returns a
+text to render. For raw text, `tjg::make_display_symbols<true>(text)` returns a
 view that skips complete SGR sequences between symbols. The factory deduces the
 character type from the input.
 
 ### Measuring display width
 
-Use `display_width(text)` to measure a string, string view, or styled text
+Use `tjg::display_width(text)` for strings and string views, and
+`tjg::color::display_width(text)` for styled text
 for field padding. It counts one column per code unit for `char` and
 `wchar_t` and measures grapheme columns for UTF-8, UTF-16, and UTF-32.
 For styled text, it measures each fragment separately, as the formatter does.
 
-For example, `display_width(u8"東京 NAS")` returns 8 columns. When centering
-a styled table cell, use this width to calculate the padding, then add the
-spaces to the styled value before inserting it into the stream.
+For example, `tjg::display_width(u8"東京 NAS")` returns 8 columns. To center
+a styled cell for stream insertion, use `tjg::color::center()`, as shown in
+the [table walkthrough](table-demo.md#center-a-cell-with-stream-insertion).
 See the [`display_width` reference](ref/color/display_width.md).
+
+### Editing and aligning plain text
+
+Include `<tjg/strutil.hpp>` for the plain-text functions in `tjg`. Use them
+to split a line into fields, trim each field, and align a label by display
+columns.
+
+```cpp
+#include <tjg/strutil.hpp>
+
+const auto fields = tjg::split(u8"  東京 , ready", u8",");
+const auto label = tjg::center(tjg::trim(fields.front()), 8);
+// label contains u8"  東京  ".
+```
+
+Splitting and trimming return views, so keep the input storage alive while
+using them. Justification and case conversion return owning strings.
+Plain `char` and `wchar_t` use code-unit widths and ASCII classification
+and casing. The explicitly encoded UTF types use Unicode grapheme widths
+and Unicode case mappings.
+See the [plain-text string utilities](ref/util/strutil.md) for all operations.
+
+### Editing and aligning styled text
+
+Use `trim()` to remove surrounding whitespace while keeping the styles
+on the remaining text. To build a table cell, pass the result to
+`left_justify()`, `right_justify()`, or `center()` with a column width.
+
+```cpp
+namespace clr = tjg::color;
+using namespace tjg::color;
+auto label = styled_text{"  "} + styled_text{"Ready", bold()}
+           + styled_text{"  "};
+label.style(bg(term_color::blue));
+const auto cell = center(trim(label), 12);
+clr::println("{}", cell);
+```
+
+The blue background fills the 12-column cell, including the padding.
+Only `Ready` is bold. You can compose or restyle `cell` before printing.
+If the label already fills the requested width, justification keeps all
+its text.
+
+`split_words()` lets you work with individual words while keeping their
+styles. A word can cross a style change, so `don't` stays together when
+`don` is bold and `'t` is underlined.
+
+```cpp
+const auto message = styled_text{"don", bold()}
+                   + styled_text{"'t", underline()} + " stop";
+for (const auto& word : split_words(capitalize(message)))
+  clr::println("{}", word);
+// Don't
+// Stop
+```
+
+See the [styled string utilities](ref/color/styled_text/string-utilities.md)
+for the complete set of operations, including case conversion and matching.
+Use [`size()`](ref/color/styled_text/basic_styled_text/size.md) for the
+stored code-unit count and `display_width()` for columns.
 
 ### Wrapping text into lines
 
-Use `measure_wrap(text)` before choosing a width. It accepts styled text,
-standard strings, and string views, including UTF-8, UTF-16, and UTF-32.
+Use `tjg::measure_wrap(text)` for plain text or
+`tjg::color::measure_wrap(text)` for styled text before choosing a width.
+Both support UTF-8, UTF-16, and UTF-32.
 It returns `longest_word`,
 `longest_hyphenated`, `longest_line`, and `line_count`. The first measures
 words intact. The second measures the widest piece with hyphen breaks allowed.
@@ -310,9 +372,9 @@ a width, `word_wrap()` returns the actual lines at that width. See the
 [`measure_wrap` reference](ref/color/styled_text/measure_wrap.md) for the
 four measurements and their units.
 
-Use `word_wrap(text, width)` to split text into display lines. Plain input
-returns strings of the corresponding character type. Styled input returns
-styled lines and preserves styles and nested groups.
+Use `tjg::word_wrap(text, width)` for plain text. It returns strings of the
+corresponding character type. Use `tjg::color::word_wrap(text, width)` to
+return styled lines and preserve styles and nested groups.
 Pass a `std::size_t` width of at least 4 columns. The returned lines have no
 padding, so your table or output code chooses how to align them.
 
@@ -358,7 +420,7 @@ one column. These types use ASCII whitespace, punctuation, and control rules,
 and treat units above the ASCII range as ordinary text. With `char8_t`,
 `char16_t`, and `char32_t`, wrapping keeps grapheme clusters together and
 counts each cluster's display width. Use an explicitly encoded UTF type for
-Unicode column widths, such as `word_wrap(u8"東京 大阪", 4)`.
+Unicode column widths, such as `tjg::word_wrap(u8"東京 大阪", 4)`.
 See the [`word_wrap` reference](ref/color/styled_text/word_wrap.md) for the
 complete rules, including blank lines and invalid widths.
 

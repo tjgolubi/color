@@ -14,7 +14,7 @@ inputs together.
 
 Run `make` in this directory to regenerate the private classification tables
 `src/UnicodeData.hpp` and `src/WrapData.hpp`, and the constexpr width table
-`include/tjg/color/bits/EastAsianWidth.hpp`. Regeneration uses local inputs
+`include/tjg/bits/EastAsianWidth.hpp`. Regeneration uses local inputs
 and works offline. Wrapping table generation requires Python 3 (`PYTHON` can
 select its executable).
 
@@ -33,3 +33,16 @@ same Unicode version into one directory, then run
 - `auxiliary/GraphemeBreakProperty.txt`
 - `emoji/emoji-data.txt`
 - `DerivedCoreProperties.txt`
+
+To regenerate `src/CaseData.hpp`, put `SpecialCasing.txt`, `CaseFolding.txt`,
+and `DerivedCoreProperties.txt` from the same Unicode version in one
+directory, then run:
+
+```sh
+python3 support/unicode/gen-case-tables.py <directory>
+```
+
+The script also reads the checked-in `UnicodeData.txt`. Together the inputs
+supply full default casing and folding, final-sigma context properties, and
+canonical decomposition and combining classes. The generated table is
+checked in, so normal builds run offline.

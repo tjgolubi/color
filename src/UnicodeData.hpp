@@ -10,7 +10,7 @@
 #include <cstdint>
 #pragma once
 
-namespace tjg::color::detail::unicode::detail {
+namespace tjg::detail::unicode::detail {
 
 struct singleton {
   unsigned char upper;
@@ -556,4 +556,4 @@ inline constexpr code_point_range nonprintable_ranges[] = {
   {0xe01f0, 0x110000},
 };
 
-} // tjg::color::detail::unicode
+} // tjg::detail::unicode

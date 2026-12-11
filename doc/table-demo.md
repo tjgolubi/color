@@ -23,20 +23,21 @@ with foreground and background colors. The Notes column uses
 [`bg()`](ref/color/text_style/text_style/bg.md) with
 [`rgb::indigo`](ref/color/colors/rgb/rgb-constants.md). The cell helper uses
 [`underlay()`](ref/color/styled_text/underlay.md) so explicit colors in a
-[`styled_text`](ref/color/styled_text/styled_text.md) cell take precedence.
+`u8styled_text` cell take precedence. Both dashboard demos use UTF-8 styled
+text so column padding follows display width.
 
 ```cpp
 using namespace tjg::color;
 
 constexpr auto notes_color = fg(term_color::white).bg(rgb::indigo);
 
-auto cell(styled_text text, text_style column) -> styled_text {
+auto cell(u8styled_text text, text_style column) -> u8styled_text {
   return underlay(column, text);
 }
 
-auto nas_note = styled_text{"All", fg(term_color::red).bg(term_color::cyan)}
-              + " volumes "
-              + styled_text{"healthy", fg(term_color::green)};
+auto nas_note = u8styled_text{u8"All", fg(term_color::red).bg(term_color::cyan)}
+              + u8" volumes "
+              + u8styled_text{u8"healthy", fg(term_color::green)};
 ```
 
 With `cell(nas_note, notes_color)`, `All` keeps its red foreground and cyan
@@ -80,9 +81,9 @@ for a red-on-white warning. Its emphasis includes
 using namespace tjg::color;
 constexpr auto critical_style =
                           fg(rgb::red).bg(rgb::white).bold().blink().absolute();
-auto db_note = styled_text{"Connection refused: "}
-             + styled_text{"CRITICAL!", critical_style}
-             + " Database service is unavailable";
+auto db_note = u8"Connection refused: "
+             + u8styled_text{u8"CRITICAL!", critical_style}
+             + u8" Database service is unavailable";
 ```
 
 `CRITICAL!` uses its own foreground, background, and emphasis. The column style
@@ -98,12 +99,20 @@ styling, including blink where supported.
 ## Center a cell with stream insertion
 
 [TableDemoOstream](https://github.com/tjgolubi/color/blob/dev/demo/TableDemoOstream.cpp)
-uses stream insertion for the same dashboard. Its local `center()` helper
-measures the Status text in display columns and pads both sides to a minimum
-of 12 columns. When the padding is odd, the extra space goes on the right.
+uses stream insertion for the same dashboard.
+[`tjg::color::center()`](ref/color/styled_text/string-utilities.md#column-alignment)
+measures the styled Status text in display columns and pads both sides to a
+minimum of 12 columns. When the padding is odd, the extra space goes on the
+right. The status keeps its original styles.
 
 ```cpp
-out << cell(center(std::move(status), 12), status_color, row);
+out        << std::left << std::setw(16)
+           << cell(std::move(service), service_color, row)
+    << ' ' << cell(tjg::color::center(status, 12), status_color, row)
+    << ' ' << std::right << std::setw(12)
+           << cell(std::move(latency), latency_color, row)
+    << ' ' << std::left << std::setw(30)
+           << cell(std::move(notes),   notes_color, row) << '\n';
 ```
 
 Applying `cell()` after centering gives the padding the same column

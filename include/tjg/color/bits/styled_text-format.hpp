@@ -3,12 +3,12 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
-#include <tjg/color/display_width.hpp>
+#include <tjg/display_width.hpp>
 #include <tjg/color/styled_text.hpp>
 #include "format-support.hpp"
 #include "style_writer.hpp"
 #include "text_style-format.hpp"
-#include "unicode.hpp"
+#include <tjg/bits/unicode.hpp>
 
 #include <algorithm>
 #include <format>
@@ -63,7 +63,7 @@ class styled_text_renderer {
       const auto text = node._text
                             ? std::basic_string_view<Char>{*node._text}
                             : std::basic_string_view<Char>{};
-      out = tjg::color::detail::unicode::quote_text(text, out);
+      out = tjg::detail::unicode::quote_text(text, out);
       if (indent != 0) *out++ = OutChar{'\n'};
       return out;
     }
@@ -84,8 +84,7 @@ class styled_text_renderer {
   };
 
   auto take(std::basic_string_view<Char> text) noexcept -> styled_text_prefix {
-    const auto prefix =
-                    tjg::color::detail::text_prefix(text, _remaining);
+    const auto prefix = tjg::detail::text_prefix(text, _remaining);
     _remaining -= prefix.second;
     _has_text |= prefix.first != 0;
     _stopped = prefix.first < text.size();
@@ -143,7 +142,7 @@ class styled_text_renderer {
         } else {
           auto wide = std::wstring{};
           wide.reserve(prefix.size);
-          unicode::transcode<wchar_t>(
+          tjg::detail::unicode::transcode<wchar_t>(
             std::basic_string_view<Char>{text.data(), prefix.size},
             std::back_inserter(wide));
           writer.write(out, effective, wide);

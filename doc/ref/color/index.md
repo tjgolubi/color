@@ -15,7 +15,6 @@ Provides formatting, printing, styled-argument wrappers, stream insertion, and t
 - [`tjg::color::println`](println.md)
 - [Style writers and adapters](style-writers.md)
 - [`tjg::color::styled`](styled.md)
-- [`tjg::color::utf_transcode`](utf_transcode.md)
 - [`tjg::color::vformat`](vformat.md)
 - [`tjg::color::vformat_to`](vformat_to.md)
 - [`tjg::color::vprint_nonunicode`](vprint_nonunicode.md)

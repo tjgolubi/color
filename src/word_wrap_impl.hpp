@@ -2,7 +2,7 @@
 #pragma once
 
 #include <tjg/color/styled_text.hpp>
-#include <tjg/color/display_width.hpp>
+#include <tjg/display_width.hpp>
 #include <tjg/strip_ansi.hpp>
 #include "WrapData.hpp"
 #include "unicode_scalar.hpp"
@@ -271,13 +271,17 @@ struct styled_text_word_wrapper {
                              std::basic_string<Char>* normalized)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   {
+    using tjg::detail::unicode::wrap_ideographic;
+    using tjg::detail::unicode::wrap_punctuation;
+    using tjg::detail::unicode::wrap_spaces;
+
     for (const auto symbol : display_symbols{view}) {
       const auto source = symbol.text;
       const auto cp = [&] {
         if constexpr (CharType<Char>)
           return static_cast<std::uint32_t>(static_cast<std::make_unsigned_t<Char>>(source.front()));
         else
-          return unicode::decode(source).value;
+          return tjg::detail::unicode::decode(source).value;
       }();
       auto kind = token_kind::text;
       if constexpr (CharType<Char>) {
@@ -302,14 +306,14 @@ struct styled_text_word_wrapper {
           kind = token_kind::newline;
         else if (cp == 0x00a0)
           kind = token_kind::no_break_space;
-        else if (unicode::contains(wrap_spaces, cp))
+        else if (tjg::detail::unicode::contains(wrap_spaces, cp))
           kind = token_kind::space;
         else if (cp < 0x20 || (cp >= 0x7f && cp <= 0x9f))
           continue;
-        else if (unicode::contains(wrap_punctuation, cp))
+        else if (tjg::detail::unicode::contains(wrap_punctuation, cp))
           kind = token_kind::punctuation;
         else if (cp >= wrap_ideographic[0].first
-                 && unicode::contains(wrap_ideographic, cp))
+                 && tjg::detail::unicode::contains(wrap_ideographic, cp))
           kind = token_kind::ideographic;
       }
       if (kind == token_kind::punctuation && (cp == '-' || cp == 0x2010))

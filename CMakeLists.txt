@@ -33,7 +33,9 @@ add_library(tjg STATIC
   src/ostream.cpp
   src/parse_styled_text.cpp
   src/sgr.cpp
+  src/styled_text_utilities.cpp
   src/styled_text_value.cpp
+  src/strutil.cpp
   src/tagged.cpp
   src/unicode.cpp
   src/unicode_ostream.cpp

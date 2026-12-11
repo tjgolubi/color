@@ -3,13 +3,15 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
-#include <tjg/color/display_width.hpp>
+#include <tjg/display_width.hpp>
 #include <tjg/color/text_style.hpp>
-#include <tjg/color/word_wrap.hpp>
+#include <tjg/strutil.hpp>
+#include <tjg/word_wrap.hpp>
 #include <tjg/utility.hpp>
 
 #include <string>
 #include <string_view>
+#include <span>
 
 #include <vector>
 #include <memory>
@@ -28,6 +30,7 @@ struct styled_text_word_wrapper;
 inline constexpr std::size_t min_wrap_width = 4;
 template<StyledChar Char> class styled_text_renderer;
 template<StyledChar Char> class tagged_parser;
+template<StyledChar Char> struct styled_text_utilities;
 
 } // detail
 
@@ -43,6 +46,7 @@ private:
   using leaf   = std::shared_ptr<const string_type>;
   using branch = std::vector<basic_styled_text>;
   friend class detail::styled_text_renderer<Char>;
+  friend struct detail::styled_text_utilities<Char>;
   friend struct detail::styled_text_ansi_stripper;
   friend struct detail::styled_text_word_wrapper;
   template<StyledChar> friend class detail::tagged_parser;
@@ -111,6 +115,7 @@ private:
     return *this;
   }
 
+  /// Returns the outermost style.
   [[nodiscard]] constexpr auto style() const noexcept -> text_style
   { return _style; }
 
@@ -140,7 +145,7 @@ private:
     return *this;
   }
 
-  // Empty leaves are concatenation identities.
+  /// Tests whether this value is an empty text span.
   [[nodiscard]] auto empty() const noexcept -> bool
   { return _children.empty() && !_text; }
 
@@ -191,12 +196,248 @@ template<StyledChar Char>
   -> std::size_t
 {
   if (text._text)
-    return display_width(*text._text);
+    return tjg::display_width(*text._text);
   auto columns = std::size_t{0};
   for (const auto& child : text._children)
     columns += display_width(child);
   return columns;
 } // display_width
+
+namespace detail {
+
+template<StyledChar Char>
+struct styled_text_utilities {
+  using text_type = basic_styled_text<Char>;
+  using view_type = typename text_type::view_type;
+
+  static auto symbols(const text_type& text, view_type source)
+    -> std::vector<display_symbol<Char>>;
+
+  static auto slices(const text_type& text, view_type source,
+                     std::span<const view_type> fields)
+    -> std::vector<text_type>;
+
+  static auto slice(const text_type& text, std::size_t offset,
+                    std::size_t length)
+    -> text_type;
+
+  static auto change_case(const text_type& text, tjg::detail::case_operation op)
+    -> text_type;
+
+  static auto justify(const text_type& text, std::size_t width,
+                      tjg::detail::strutil_unit<Char> pad,
+                      tjg::detail::justification align)
+    -> text_type;
+
+private:
+  struct slice_index;
+  template<typename Node, typename Visit>
+  static void visit_nodes(Node& root, Visit visit);
+}; // styled_text_utilities
+
+template<StyledChar Char, typename Delimiter>
+auto split_styled(const basic_styled_text<Char>& text, Delimiter delimiter,
+                  bool keep_empty) -> std::vector<basic_styled_text<Char>>
+{
+  using utilities = styled_text_utilities<Char>;
+  const auto source  = text.text_view();
+  const auto symbols = utilities::symbols(text, source);
+  const auto fields  = tjg::detail::split_at(source, symbols,
+                                             std::move(delimiter), keep_empty);
+  return utilities::slices(text, source, fields);
+} // split_styled
+
+template<bool Left, bool Right, StyledChar Char, typename Predicate>
+auto trim_styled(const basic_styled_text<Char>& text, Predicate& predicate)
+  -> basic_styled_text<Char>
+{
+  using utilities = styled_text_utilities<Char>;
+  const auto source = text.text_view();
+  if (source.empty()) return text;
+  const auto symbols = utilities::symbols(text, source);
+  auto first = symbols.begin();
+  auto last  = symbols.end();
+  if constexpr (Left) {
+    while (first != last && predicate(tjg::detail::predicate_unit(*first)))
+      ++first;
+  }
+  if constexpr (Right) {
+    while (first != last && predicate(tjg::detail::predicate_unit(*(last - 1))))
+      --last;
+  }
+  if (first == last)
+    return basic_styled_text<Char>{source.substr(0, 0), text.style()};
+  if (first == symbols.begin() && last == symbols.end()) return text;
+  const auto start = first->text.data();
+  const auto end = (last - 1)->text.data() + (last - 1)->text.size();
+  return utilities::slice(text, static_cast<std::size_t>(start - source.data()),
+                                static_cast<std::size_t>(end - start));
+} // trim_styled
+
+} // detail
+
+/// Splits styled text on breakable whitespace and omits empty fields.
+/// The returned values own their text and preserve enclosing styles.
+template<StyledChar Char>
+[[nodiscard]] auto split(const basic_styled_text<Char>& text)
+  -> std::vector<basic_styled_text<Char>>
+{
+  return detail::split_styled(text,
+        [](auto it, auto) { return tjg::detail::breakable_space(*it); }, false);
+}
+
+/// Splits styled text wherever `predicate` selects a code unit or grapheme.
+/// Graphemes stay within individual spans. Empty fields are omitted.
+template<StyledChar Char, typename Predicate>
+  requires std::predicate<Predicate&, tjg::detail::strutil_unit<Char>>
+[[nodiscard]] auto split(const basic_styled_text<Char>& text,
+                         Predicate predicate)
+  -> std::vector<basic_styled_text<Char>>
+{
+  return detail::split_styled(text,
+    [&](auto it, auto) { return predicate(tjg::detail::predicate_unit(*it)); },
+    false);
+}
+
+/// Splits on an exact code unit or grapheme and retains empty fields.
+/// Each result preserves the original outermost style.
+template<StyledChar Char>
+[[nodiscard]] auto split(const basic_styled_text<Char>& text,
+                         tjg::detail::strutil_unit<Char> delimiter)
+  -> std::vector<basic_styled_text<Char>>
+{
+  return detail::split_styled(text,
+                  [=](auto it, auto)
+                     { return tjg::detail::predicate_unit(*it) == delimiter; },
+                  true);
+}
+
+/// Splits into owning styled words using the rules of tjg::split_words().
+/// Words can span styles, and graphemes stay within individual text spans.
+template<StyledChar Char>
+[[nodiscard]] auto split_words(const basic_styled_text<Char>& text)
+  -> std::vector<basic_styled_text<Char>>
+{
+  using utilities = detail::styled_text_utilities<Char>;
+  const auto source = text.text_view();
+  const auto symbols = utilities::symbols(text, source);
+  const auto fields = tjg::detail::word_views(source, symbols);
+  return utilities::slices(text, source, fields);
+}
+
+/// Removes leading units selected by `predicate`, preserving retained styles.
+/// The default predicate selects whitespace.
+template<StyledChar Char, typename Predicate = tjg::detail::trim_space<Char>>
+  requires std::predicate<Predicate&, tjg::detail::strutil_unit<Char>>
+[[nodiscard]] auto ltrim(const basic_styled_text<Char>& text,
+                         Predicate predicate = {}) -> basic_styled_text<Char>
+{ return detail::trim_styled<true, false>(text, predicate); }
+
+/// Removes trailing units selected by `predicate`, preserving retained styles.
+/// The default predicate selects whitespace.
+template<StyledChar Char, typename Predicate = tjg::detail::trim_space<Char>>
+  requires std::predicate<Predicate&, tjg::detail::strutil_unit<Char>>
+[[nodiscard]] auto rtrim(const basic_styled_text<Char>& text,
+                         Predicate predicate = {}) -> basic_styled_text<Char>
+{ return detail::trim_styled<false, true>(text, predicate); }
+
+/// Removes units selected at either edge, preserving the original styles.
+/// The default predicate selects whitespace, including U+00A0 in UTF text.
+template<StyledChar Char, typename Predicate = tjg::detail::trim_space<Char>>
+  requires std::predicate<Predicate&, tjg::detail::strutil_unit<Char>>
+[[nodiscard]] auto trim(const basic_styled_text<Char>& text,
+                        Predicate predicate = {}) -> basic_styled_text<Char>
+{ return detail::trim_styled<true, true>(text, predicate); }
+
+/// Counts matching prefix units without comparing styles.
+/// Offsets address the corresponding text_view() results. UTF graphemes
+/// are measured within each span, and `equal` receives two grapheme views.
+template<StyledChar Char, typename Equal = std::equal_to<>>
+  requires std::predicate<Equal&, tjg::detail::strutil_unit<Char>,
+                                  tjg::detail::strutil_unit<Char>>
+[[nodiscard]] auto match_length(const basic_styled_text<Char>& lhs,
+                                const basic_styled_text<Char>& rhs,
+                                Equal equal = {}) -> tjg::match_length_result
+{
+  using utilities = detail::styled_text_utilities<Char>;
+  return tjg::detail::match_symbols(utilities::symbols(lhs, lhs.text_view()),
+                                    utilities::symbols(rhs, rhs.text_view()),
+                                    equal);
+}
+
+/// Returns uppercase styled text, preserving style on each replacement.
+template<StyledChar Char>
+[[nodiscard]] auto to_upper(const basic_styled_text<Char>& text)
+  -> basic_styled_text<Char>
+{
+  return detail::styled_text_utilities<Char>::change_case(
+                                   text, tjg::detail::case_operation::upper);
+}
+
+/// Returns lowercase styled text. Unicode casing context spans style changes.
+template<StyledChar Char>
+[[nodiscard]] auto to_lower(const basic_styled_text<Char>& text)
+  -> basic_styled_text<Char>
+{
+  return detail::styled_text_utilities<Char>::change_case(
+                                   text, tjg::detail::case_operation::lower);
+}
+
+/// Titlecases the first cased character of each styled word and preserves
+/// the other characters and styles.
+template<StyledChar Char>
+[[nodiscard]] auto capitalize(const basic_styled_text<Char>& text)
+  -> basic_styled_text<Char>
+{
+  return detail::styled_text_utilities<Char>::change_case(
+                              text, tjg::detail::case_operation::capitalize);
+}
+
+/// Orders the underlying text case-insensitively, without comparing styles.
+template<StyledChar Char>
+[[nodiscard]] auto compare_caseless(const basic_styled_text<Char>& lhs,
+                                    const basic_styled_text<Char>& rhs)
+  -> std::strong_ordering
+{ return tjg::compare_caseless(lhs.text_view(), rhs.text_view()); }
+
+/// Pads styled text on the right using its outermost style.
+/// Width and pad validation follow tjg::left_justify().
+template<StyledChar Char>
+[[nodiscard]] auto left_justify(const basic_styled_text<Char>& text,
+                                std::size_t width,
+                                tjg::detail::strutil_unit<Char> pad
+                                           = tjg::detail::default_pad<Char>())
+  -> basic_styled_text<Char>
+{
+  return detail::styled_text_utilities<Char>::justify(
+                           text, width, pad, tjg::detail::justification::left);
+}
+
+/// Pads styled text on the left using its outermost style.
+/// Width and pad validation follow tjg::right_justify().
+template<StyledChar Char>
+[[nodiscard]] auto right_justify(const basic_styled_text<Char>& text,
+                                 std::size_t width,
+                                 tjg::detail::strutil_unit<Char> pad
+                                           = tjg::detail::default_pad<Char>())
+  -> basic_styled_text<Char>
+{
+  return detail::styled_text_utilities<Char>::justify(
+                          text, width, pad, tjg::detail::justification::right);
+}
+
+/// Centers styled text using its outermost style for padding.
+/// An odd extra pad goes on the right, as in the formatter.
+template<StyledChar Char>
+[[nodiscard]] auto center(const basic_styled_text<Char>& text,
+                          std::size_t width,
+                          tjg::detail::strutil_unit<Char> pad
+                                           = tjg::detail::default_pad<Char>())
+  -> basic_styled_text<Char>
+{
+  return detail::styled_text_utilities<Char>::justify(
+                         text, width, pad, tjg::detail::justification::center);
+}
 
 using styled_text  = basic_styled_text<char>;
 using wstyled_text = basic_styled_text<wchar_t>;
@@ -283,9 +524,17 @@ template<StyledChar Char>
  * spaces and blank lines are ignored. These measurements do not include indent.
  */
 [[nodiscard]] auto measure_wrap(const styled_text& text) -> wrap_measurement;
+
+/// Measures wide styled text using code-unit widths.
 [[nodiscard]] auto measure_wrap(const wstyled_text& text) -> wrap_measurement;
+
+/// Measures UTF-8 styled text using grapheme display widths.
 [[nodiscard]] auto measure_wrap(const u8styled_text& text) -> wrap_measurement;
+
+/// Measures UTF-16 styled text using grapheme display widths.
 [[nodiscard]] auto measure_wrap(const u16styled_text& text) -> wrap_measurement;
+
+/// Measures UTF-32 styled text using grapheme display widths.
 [[nodiscard]] auto measure_wrap(const u32styled_text& text) -> wrap_measurement;
 
 /**

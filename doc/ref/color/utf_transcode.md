@@ -1,6 +1,6 @@
-# [`tjg::color::utf_transcode`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/utf_transcode.hpp#L29)
+# [`tjg::utf_transcode`](https://github.com/tjgolubi/color/blob/d85616e0d1341050c8a8388817fcd0a11e9d6cdd/include/tjg/utf_transcode.hpp#L31)
 
-Declared in `<tjg/color/utf_transcode.hpp>` and available through
+Declared in `<tjg/utf_transcode.hpp>` and available through
 [`<tjg/color.hpp>`](index.md).
 
 ## Synopsis
@@ -43,7 +43,7 @@ The pointer overload takes a NUL-terminated string.
 ## Example
 
 ```cpp
-using tjg::color::utf_transcode;
+using tjg::utf_transcode;
 
 std::u8string utf8 = utf_transcode<char8_t>(L"\u754c");
 std::wstring wide = utf_transcode<wchar_t>(u"\u754c");

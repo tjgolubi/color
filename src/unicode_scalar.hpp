@@ -1,11 +1,11 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
-#include <tjg/color/bits/unicode.hpp>
+#include <tjg/bits/unicode.hpp>
 
 #include <algorithm>
 
-namespace tjg::color::detail::unicode {
+namespace tjg::detail::unicode {
 
 template<typename Range, std::size_t N>
 constexpr auto contains(const Range (&ranges)[N], std::uint32_t value)
@@ -16,4 +16,4 @@ constexpr auto contains(const Range (&ranges)[N], std::uint32_t value)
   return it != std::end(ranges) && it->first <= value;
 }
 
-} // tjg::color::detail::unicode
+} // tjg::detail::unicode

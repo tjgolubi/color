@@ -1,10 +1,10 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 // Unicode algorithms adapted from {fmt}, copyright (c) 2012-present
 // Victor Zverovich and {fmt} contributors. See the repository's license.
-#include <tjg/color/bits/unicode.hpp>
+#include <tjg/bits/unicode.hpp>
 #include "UnicodeData.hpp"
 
-namespace tjg::color::detail::unicode {
+namespace tjg::detail::unicode {
 
 namespace detail {
 
@@ -73,4 +73,4 @@ auto is_printable(uint32_t cp) -> bool {
   return cp < 0x110000;
 } // is_printable(uint32_t)
 
-} // tjg::color::detail::unicode
+} // tjg::detail::unicode

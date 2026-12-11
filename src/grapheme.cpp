@@ -1,8 +1,8 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-#include <tjg/color/display_width.hpp>
+#include <tjg/display_width.hpp>
 #include "unicode_scalar.hpp"
 
-namespace tjg::color::detail {
+namespace tjg::detail {
 namespace {
 
 enum class gcb {
@@ -130,4 +130,4 @@ auto grapheme_prefix(std::u32string_view text) noexcept
   -> std::pair<std::size_t, std::size_t>
 { return prefix(text); }
 
-} // tjg::color::detail
+} // tjg::detail

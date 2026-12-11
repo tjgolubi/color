@@ -1,4 +1,7 @@
 #include <tjg/color.hpp>
+#include <tjg/display_width.hpp>
+#include <tjg/utf_transcode.hpp>
+#include <tjg/word_wrap.hpp>
 
 #include <print>
 #include <sstream>
@@ -47,5 +50,10 @@ int main() {
   const auto wide_lines = tjg::color::word_wrap(
     tjg::color::wstyled_text{L"abcdefghijklmnop next"}, 16);
   if (wide_lines.size() != 2 || wide_lines[1].plain_text() != L"next") return 10;
+  const auto utf = tjg::utf_transcode<char8_t>(U"\u6771\u4eac");
+  if (tjg::display_width(utf) != 4) return 11;
+  if (tjg::measure_wrap(utf).longest_line != 4) return 12;
+  const auto plain_lines = tjg::word_wrap(utf + u8" next", 4);
+  if (plain_lines.size() != 2 || plain_lines[1] != u8"next") return 13;
   std::println("{}", hello);
 }

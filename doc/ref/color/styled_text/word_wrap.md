@@ -1,12 +1,15 @@
 # [`tjg::color::word_wrap`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L313)
 
-Plain-text overloads are declared in `<tjg/color/word_wrap.hpp>`. Styled
+Plain-text overloads are declared in `<tjg/word_wrap.hpp>` in namespace
+`tjg`. Styled
 overloads are declared in [`<tjg/color/styled_text.hpp>`](index.md).
 All are available through [`<tjg/color.hpp>`](../index.md).
 
 ## Synopsis
 
 ```cpp
+namespace tjg {
+
 [[nodiscard]]
 auto word_wrap(std::string_view text, std::size_t width,
                std::size_t indent = 0)
@@ -36,6 +39,10 @@ template<TextCodeUnit Char>
 auto word_wrap(const Char* text, std::size_t width, std::size_t indent = 0)
   -> std::vector<std::basic_string<Char>>;
 
+} // tjg
+
+namespace tjg::color {
+
 auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<styled_text>;
 auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
@@ -46,6 +53,8 @@ auto word_wrap(const u32styled_text& text, std::size_t width, std::size_t indent
   -> std::vector<u32styled_text>;
 auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<wstyled_text>;
+
+} // tjg::color
 ```
 
 ## Description
@@ -54,7 +63,7 @@ Returns lines whose estimated display widths do not exceed `width`. Standard
 strings, string views, and null-terminated pointers for `char`, `wchar_t`,
 `char8_t`, `char16_t`, and `char32_t` return a vector of owning strings with
 the same character type. The plain-text overloads borrow the input during
-the call. For example, `word_wrap("one two", 4)` returns a
+the call. For example, `tjg::word_wrap("one two", 4)` returns a
 `std::vector<std::string>` containing `"one"` and `"two"`.
 
 Styled-text input returns styled lines and preserves

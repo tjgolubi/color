@@ -1,7 +1,8 @@
 # Using {color} styling from Make and CMake
 
-{color} is a standalone C++23 header library. It uses `std::format` and
-`std::print`, with public APIs in namespace `tjg::color`. Headers live under
+{color} is a standalone C++23 library with a static archive. It uses
+`std::format` and `std::print`, with styling APIs in `tjg::color` and
+plain-text utilities in `tjg`. Headers live under
 `include/tjg/` and are included as `<tjg/...>`. Use a C++23 compiler and
 standard library with working `<format>` and `<print>`.
 
@@ -10,17 +11,20 @@ standard library with working `<format>` and `<print>`.
 | Header | Use |
 | --- | --- |
 | `<tjg/color/colors.hpp>` | RGB, terminal, cube, and grayscale colors, plus conversions and blending. |
-| `<tjg/emphasis.hpp>` | Text attributes such as bold and underline. |
 | `<tjg/color/text_style.hpp>` | Combine colors and emphasis into a style. |
-| `<tjg/color.hpp>` | Styled arguments, narrow and wide formatting, and printing to standard output or a `FILE*`. |
-| `<tjg/color-ostream.hpp>` | Styled printing to `std::ostream` and styled insertion into narrow and wide streams. |
-| `<tjg/color/bits/sgr-support.hpp>` | Convert styles to SGR sequences, obtain a reset sequence, or wrap text with a style. |
+| `<tjg/color.hpp>` | Formatting, printing, stream insertion, selectable writers, and SGR tools. |
+| `<tjg/color/styled_text.hpp>` | Compose, edit, align, measure, and wrap styled text. |
+| `<tjg/strutil.hpp>` | Classify, split, trim, match, case-convert, or align plain text. |
+| `<tjg/display_width.hpp>` | Measure plain-text display columns and iterate over display symbols. |
+| `<tjg/word_wrap.hpp>` | Measure and wrap plain text. |
+| `<tjg/utf_transcode.hpp>` | Convert between UTF encodings. |
 | `<tjg/strip_ansi.hpp>` | Strip ANSI escape sequences from strings. |
 | `<tjg/backslash.hpp>` | Escape control characters or decode backslash escapes. |
 | `<tjg/inline_buffer.hpp>` | Fixed-capacity character buffers with inline storage. |
 
-Owning `styled_text` trees and SGR parsing into those trees are still being
-refactored.
+See the [utility reference](doc/ref/util/index.md) for the plain-text APIs
+and the [styled-text reference](doc/ref/color/styled_text/index.md) for
+their styled counterparts.
 
 ## Example application
 
@@ -57,38 +61,34 @@ for octal escapes above 255.
 
 ## SGR output
 
-An ANSI-capable terminal interprets the generated SGR sequences. Styled
-output also includes those sequences when redirected to a file or pipe.
-Use `tjg::strip_ansi` to get plain text from an already formatted string.
-
-Relative styled arguments inherit their enclosing style and restore it
-after formatting. An absolute style uses terminal defaults for unspecified
-colors and emphasis. A style-taking `println` completes the styled span
-before writing the newline.
-
-The formatting and printing functions track a shared style state and
-assume terminal defaults at the start of the outermost call. If you write
-raw SGR, restore terminal defaults before calling those functions. Styled
-stream insertion emits its own reset for a nonempty style. Serialize
-concurrent calls that use the shared style state.
+An ANSI-capable terminal interprets SGR sequences. The default writer
+emits SGR for terminal print destinations. {color}'s print functions use
+plain text for non-terminal destinations when the default writer is active.
+Formatting and direct stream insertion use the selected writer.
+Use `tjg::strip_ansi` on an already formatted SGR string to get plain text.
+See the [styled output guide](doc/print.md) for writer selection and
+concurrent output.
 
 ## Use Make
 
-Save the example as `hello.cpp` and point `TJG_ROOT` at this checkout.
+Build the archive with CMake. Save the example as `hello.cpp` and point
+`TJG_ROOT` and `TJG_LIB` at the source checkout and the built archive.
 
 ```makefile
 CXX = g++
 TJG_ROOT ?= /path/to/checkout
+TJG_LIB ?= $(TJG_ROOT)/build/libcolor.a
 CPPFLAGS += -I$(TJG_ROOT)/include
 CXXFLAGS += -O2 -std=c++23
+LDLIBS += "$(TJG_LIB)"
 
-hello: hello.cpp
+hello: hello.cpp $(TJG_LIB)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDFLAGS) $(LDLIBS) -o $@
 ```
 
 On MSYS, use `make CXXFLAGS='-O2 -std=gnu++23'` with GCC so libstdc++'s
-`<print>` has the stdio declarations it needs. From the checkout, run
-`make -C demo run` to build and run [FmtColorDemo1](demo/FmtColorDemo1.cpp).
+`<print>` has the stdio declarations it needs. See the
+[demo README](demo/README.md) for the example programs.
 
 ## Build and install the standalone package
 
@@ -97,10 +97,11 @@ Use the repository root as the CMake source directory.
 ```bash
 cmake -S . -B build/color-install \
   -DCMAKE_INSTALL_PREFIX="$HOME/.local/tjg"
+cmake --build build/color-install
 cmake --install build/color-install
 ```
 
-The package installs the `include/tjg/` headers, license notices, and package
+The package installs the static archive, `include/tjg/` headers, license notices, and package
 configuration under `lib/cmake/tjg/` or the platform's configured library
 directory. `TJG_INSTALL=OFF` disables installation rules.
 
@@ -109,7 +110,7 @@ directory. `TJG_INSTALL=OFF` disables installation rules.
 Save the example as `hello.cpp` next to this `CMakeLists.txt`.
 
 ```cmake
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.31)
 project(tjg_hello LANGUAGES CXX)
 find_package(tjg CONFIG REQUIRED)
 add_executable(hello hello.cpp)
@@ -143,7 +144,7 @@ With FetchContent, use `FetchContent_MakeAvailable` and link the same target.
 ## Run the tests
 
 Run `./build.bash` from the checkout to build with GCC in Debug mode and run
-the tests with warnings treated as errors. It uses `build/color/`.
+the tests with warnings treated as errors. It uses `build/`.
 
 To select a different compiler or generator, configure the project directly.
 
@@ -167,6 +168,8 @@ The Linux, Windows, and macOS workflows build the standalone project in
 C++23 Debug and Release configurations. Linux also runs an address and
 undefined-behavior sanitizer build. Test configuration checks support for
 `<format>`, `std::formattable`, and `<print>` by compiling a small program.
+Pushes to `dev` trigger these jobs automatically. Use **Run workflow**
+in GitHub Actions to test another branch.
 
 ## User guide sources
 

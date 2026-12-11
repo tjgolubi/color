@@ -1,4 +1,4 @@
-# tjg::color::basic_styled_text::size
+# [`tjg::color::basic_styled_text::size`](https://github.com/tjgolubi/color/blob/d85616e0d1341050c8a8388817fcd0a11e9d6cdd/include/tjg/color/styled_text.hpp#L153)
 
 Type: [`tjg::color::basic_styled_text`](index.md).
 

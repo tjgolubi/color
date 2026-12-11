@@ -69,6 +69,7 @@ foreach (
   color-assert
   color-wide
   strip-ansi
+  strutil
   styled-text
   styled-text-format
   word-wrap

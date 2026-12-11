@@ -1,12 +1,15 @@
 # [`tjg::color::measure_wrap`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L287)
 
-Plain-text overloads are declared in `<tjg/color/word_wrap.hpp>`. Styled
+Plain-text overloads are declared in `<tjg/word_wrap.hpp>` in namespace
+`tjg`. Styled
 overloads are declared in [`<tjg/color/styled_text.hpp>`](index.md).
 All are available through [`<tjg/color.hpp>`](../index.md).
 
 ## Synopsis
 
 ```cpp
+namespace tjg {
+
 struct wrap_measurement {
   std::size_t longest_word{};
   std::size_t longest_hyphenated{};
@@ -25,11 +28,17 @@ auto measure_wrap(const std::basic_string<Char>& text) -> wrap_measurement;
 template<TextCodeUnit Char>
 [[nodiscard]] auto measure_wrap(const Char* text) -> wrap_measurement;
 
-auto measure_wrap(const styled_text& text) -> wrap_measurement;
-auto measure_wrap(const wstyled_text& text) -> wrap_measurement;
-auto measure_wrap(const u8styled_text& text) -> wrap_measurement;
-auto measure_wrap(const u16styled_text& text) -> wrap_measurement;
-auto measure_wrap(const u32styled_text& text) -> wrap_measurement;
+} // tjg
+
+namespace tjg::color {
+
+auto measure_wrap(const styled_text& text) -> tjg::wrap_measurement;
+auto measure_wrap(const wstyled_text& text) -> tjg::wrap_measurement;
+auto measure_wrap(const u8styled_text& text) -> tjg::wrap_measurement;
+auto measure_wrap(const u16styled_text& text) -> tjg::wrap_measurement;
+auto measure_wrap(const u32styled_text& text) -> tjg::wrap_measurement;
+
+} // tjg::color
 ```
 
 ## Description
@@ -61,10 +70,8 @@ one, and discarded controls contribute none.
 ## Example
 
 ```cpp
-using namespace tjg::color;
-
 const auto [word, piece, line, count] =
-  measure_wrap(u8"ab\u00adcd\n東京");
+  tjg::measure_wrap(u8"ab\u00adcd\n東京");
 // word == 4, piece == 3, line == 4, count == 2
 ```
 

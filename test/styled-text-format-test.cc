@@ -13,7 +13,7 @@
 #include <cstdio>
 
 TEST(styled_text_format_test, utf_transcode_between_code_unit_types) {
-  using tjg::color::utf_transcode;
+  using tjg::utf_transcode;
   constexpr auto utf8 = std::u8string_view{u8"A\0\u00e9\u20ac\U0001f600", 11};
   constexpr auto utf16 = std::u16string_view{u"A\0\u00e9\u20ac\U0001f600", 6};
   constexpr auto utf32 = std::u32string_view{U"A\0\u00e9\u20ac\U0001f600", 5};
@@ -37,13 +37,13 @@ TEST(styled_text_format_test, utf_transcode_between_code_unit_types) {
 
 TEST(styled_text_format_test, display_width_of_strings_and_styled_text) {
   using namespace tjg::color;
-  static_assert(display_width(std::string_view{"A\0B", 3}) == 3);
-  static_assert(display_width(std::wstring_view{L"\u754c"}) == 1);
+  static_assert(tjg::display_width(std::string_view{"A\0B", 3}) == 3);
+  static_assert(tjg::display_width(std::wstring_view{L"\u754c"}) == 1);
   const auto bytes = std::string{"\xe6\x9d\xb1\xe4\xba\xac"};
-  EXPECT_EQ(display_width(bytes), 6u);
-  EXPECT_EQ(display_width(std::u8string{u8"\u6771\u4eac"}), 4u);
-  EXPECT_EQ(display_width(std::u16string_view{u"\u6771\u4eac"}), 4u);
-  EXPECT_EQ(display_width(U"\u6771\u4eac"), 4u);
+  EXPECT_EQ(tjg::display_width(bytes), 6u);
+  EXPECT_EQ(tjg::display_width(std::u8string{u8"\u6771\u4eac"}), 4u);
+  EXPECT_EQ(tjg::display_width(std::u16string_view{u"\u6771\u4eac"}), 4u);
+  EXPECT_EQ(tjg::display_width(U"\u6771\u4eac"), 4u);
 
   EXPECT_EQ(display_width(styled_text{}), 0u);
   EXPECT_EQ(display_width(styled_text{bytes}), 6u);
@@ -762,31 +762,31 @@ TEST(styled_text_format_test, wide_code_unit_precision) {
   EXPECT_EQ(std::format(L"{:.1}", text), std::wstring(1, high));
   EXPECT_EQ(std::format(L"{:>3}", text), L" " + units);
   EXPECT_EQ(std::format(L"{:?}", text), L"\"\\ud83d\\ude00\"");
-  const auto symbols = display_symbols{std::wstring_view{units}};
+  const auto symbols = tjg::display_symbols{std::wstring_view{units}};
   EXPECT_EQ(symbols.front().text.size(), 1u);
-  EXPECT_EQ(display_width(symbols.begin(), symbols.end()), 2u);
+  EXPECT_EQ(tjg::display_width(symbols.begin(), symbols.end()), 2u);
 }
 
 TEST(styled_text_format_test, display_symbol_iteration) {
   using namespace tjg::color;
   constexpr auto bytes = std::string_view{"a\x1b[31mb\x1b[m"};
-  constexpr auto visible = make_display_symbols<true>(bytes);
+  constexpr auto visible = tjg::make_display_symbols<true>(bytes);
   static_assert(std::ranges::forward_range<decltype(visible)>);
   static_assert(!std::ranges::bidirectional_range<decltype(visible)>);
-  static_assert(display_width(visible.begin(), visible.end()) == 2);
-  static_assert(display_width(bytes.data(), bytes.data() + bytes.size()) == bytes.size());
+  static_assert(tjg::display_width(visible.begin(), visible.end()) == 2);
+  static_assert(tjg::display_width(bytes.data(), bytes.data() + bytes.size()) == bytes.size());
 
-  static_assert(make_display_symbols<true>(L"a\x1b[0m").front().text == L"a");
+  static_assert(tjg::make_display_symbols<true>(L"a\x1b[0m").front().text == L"a");
   const auto utf8_text = std::u8string{u8"\u03c0\u0302\U0001f469\u200d\U0001f4bb"};
-  const auto utf8 = make_display_symbols(utf8_text);
-  const auto utf16 = make_display_symbols(u"\u03c0\u0302\U0001f469\u200d\U0001f4bb");
-  const auto utf32 = make_display_symbols(U"\u03c0\u0302\U0001f469\u200d\U0001f4bb");
+  const auto utf8 = tjg::make_display_symbols(utf8_text);
+  const auto utf16 = tjg::make_display_symbols(u"\u03c0\u0302\U0001f469\u200d\U0001f4bb");
+  const auto utf32 = tjg::make_display_symbols(U"\u03c0\u0302\U0001f469\u200d\U0001f4bb");
   EXPECT_EQ(utf8.front().text, u8"\u03c0\u0302");
   EXPECT_EQ(utf16.front().text, u"\u03c0\u0302");
   EXPECT_EQ(utf32.front().text, U"\u03c0\u0302");
-  EXPECT_EQ(display_width(utf8.begin(), utf8.end()), 3u);
-  EXPECT_EQ(display_width(utf16.begin(), utf16.end()), 3u);
-  EXPECT_EQ(display_width(utf32.begin(), utf32.end()), 3u);
+  EXPECT_EQ(tjg::display_width(utf8.begin(), utf8.end()), 3u);
+  EXPECT_EQ(tjg::display_width(utf16.begin(), utf16.end()), 3u);
+  EXPECT_EQ(tjg::display_width(utf32.begin(), utf32.end()), 3u);
   EXPECT_EQ(std::format("{:>4.1}", u8styled_text{u8"\u03c0\u0302\u00b2"}),
             "   \xcf\x80\xcc\x82");
   EXPECT_EQ(std::format("{:4}", wrapped(u8styled_text{u8"12\u03c0\u0302" u8"34"})),

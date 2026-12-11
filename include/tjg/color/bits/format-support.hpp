@@ -5,7 +5,7 @@
 
 #include "error-support.hpp"
 #include <tjg/inline_buffer.hpp>
-#include "unicode.hpp"
+#include <tjg/bits/unicode.hpp>
 #include <tjg/utility.hpp>
 
 #include <format>
@@ -72,7 +72,8 @@ struct string_format_specs {
     auto next = it + 1;
     if constexpr (UnicodeFill) {
       const auto bytes = std::string_view{it, end};
-      next = it + static_cast<std::ptrdiff_t>(unicode::decode_utf8(bytes).size);
+      const auto size = tjg::detail::unicode::decode_utf8(bytes).size;
+      next = it + static_cast<std::ptrdiff_t>(size);
     }
     if (next != end && align(*next)) {
       if (*it == Char{'{'} || *it == Char{'}'})

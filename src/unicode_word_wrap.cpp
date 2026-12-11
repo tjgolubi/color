@@ -19,28 +19,32 @@ auto wrap_for_formatting(const u32styled_text& text, std::size_t width,
 
 } // tjg::color::detail
 
-namespace tjg::color {
+namespace tjg {
 
 auto measure_wrap(std::u8string_view text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+{ return color::detail::styled_text_word_wrapper::measure(text); }
 
 auto word_wrap(std::u8string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::u8string>
-{ return detail::styled_text_word_wrapper::wrap(text, width, indent); }
+{ return color::detail::styled_text_word_wrapper::wrap(text, width, indent); }
 
 auto measure_wrap(std::u16string_view text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+{ return color::detail::styled_text_word_wrapper::measure(text); }
 
 auto word_wrap(std::u16string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::u16string>
-{ return detail::styled_text_word_wrapper::wrap(text, width, indent); }
+{ return color::detail::styled_text_word_wrapper::wrap(text, width, indent); }
 
 auto measure_wrap(std::u32string_view text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+{ return color::detail::styled_text_word_wrapper::measure(text); }
 
 auto word_wrap(std::u32string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::u32string>
-{ return detail::styled_text_word_wrapper::wrap(text, width, indent); }
+{ return color::detail::styled_text_word_wrapper::wrap(text, width, indent); }
+
+} // tjg
+
+namespace tjg::color {
 
 auto measure_wrap(const u8styled_text& text) -> wrap_measurement
 { return detail::styled_text_word_wrapper::measure(text); }

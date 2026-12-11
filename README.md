@@ -1,7 +1,8 @@
 # {color}
 
 {color} is a standalone C++23 library for terminal colors and text
-styles. It uses `std::format` and `std::print`, with APIs in namespace `tjg::color`.
+styles. It uses `std::format` and `std::print`. Styling APIs live in
+`tjg::color`, and plain-text utilities live in `tjg`.
 
 ## Quick start
 
@@ -34,13 +35,21 @@ for the full set of examples and the {fmt} comparison builds.
 | `<tjg/color.hpp>`             | Full library, including formatting, printing, streams, and SGR tools |
 | `<tjg/color/colors.hpp>`      | Named RGB colors, `term_color`, `cube`, `gray`, and `color_t`         |
 | `<tjg/color/text_style.hpp>`  | Color values, emphasis, `text_style`, and style composition          |
-| `<tjg/color/styled_text.hpp>` | Nested groups of styled text and their composition                       |
+| `<tjg/color/styled_text.hpp>` | Styled text composition, editing, alignment, and wrapping             |
+| `<tjg/strutil.hpp>`           | Plain-text classification, splitting, trimming, casing, and alignment |
+| `<tjg/display_width.hpp>`     | Plain-text display width and display-symbol iteration                 |
+| `<tjg/word_wrap.hpp>`         | Plain-text wrap measurement and wrapping                             |
+| `<tjg/utf_transcode.hpp>`     | Conversion between UTF encodings                                    |
 | `<tjg/backslash.hpp>`         | Backslash escaping and unescaping                                    |
 | `<tjg/strip_ansi.hpp>`        | ANSI escape sequence removal from strings                            |
 
 Use `<tjg/color.hpp>` for formatted output, SGR generation and parsing, or ANSI
 stripping on nested groups of styled text. The narrower headers support code
-that only needs the value types or string utilities. Headers in
+that only needs the value types or string utilities. The
+[plain-text utilities](doc/ref/util/strutil.md) use ASCII rules for `char`
+and `wchar_t` and Unicode rules for UTF-8, UTF-16, and UTF-32. The
+[styled overloads](doc/ref/color/styled_text/string-utilities.md) retain
+styles through editing and alignment. Headers in `tjg/bits/` and
 `tjg/color/bits/` are implementation headers.
 
 ## CMake
@@ -105,6 +114,8 @@ For a local server that refreshes as you edit, see the
 
 - [Color user guide](https://tjgolubi.github.io/color/)
 - [Color user guide source](doc/index.md)
+- [API reference](https://tjgolubi.github.io/color/ref/index.html)
+- [Make and CMake integration](Integration.md)
 - [Change log](CHANGELOG.md)
 - [Project website and design rationale](https://color-kit-cpp23.tjgolubi.chatgpt.site)
 - [License](LICENSE) and [Boost Software License](https://www.boost.org/LICENSE_1_0.txt)

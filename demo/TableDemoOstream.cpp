@@ -35,19 +35,6 @@ auto cell(u8styled_text text, text_style column, text_style row)
   return text;
 }
 
-auto center(u8styled_text text, std::size_t columns) -> u8styled_text {
-  const auto width = tjg::color::display_width(text);
-  if (width >= columns) return text;
-  auto padding = columns - width;
-  auto left    = padding / 2;
-  auto right   = padding - left;
-  auto result = u8styled_text{};
-  result += std::u8string(left, ' ');
-  result += std::move(text);
-  result += std::u8string(right, ' ');
-  return result;
-} // center
-
 // Each field has a minimum width.
 // Long content is not truncated; short content is padded.
 void print_row(std::ostream& out,
@@ -60,7 +47,7 @@ void print_row(std::ostream& out,
   // setw() applies to one cell. Width is a minimum, so use notes that fit.
   out        << std::left << std::setw(16)
              << cell(std::move(service), service_color, row)
-      << ' ' << cell(center(std::move(status), 12), status_color, row)
+      << ' ' << cell(tjg::color::center(status, 12), status_color, row)
       << ' ' << std::right << std::setw(12)
              << cell(std::move(latency), latency_color, row)
       << ' ' << std::left << std::setw(30)

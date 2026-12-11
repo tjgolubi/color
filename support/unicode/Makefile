@@ -26,7 +26,7 @@ BIN2 := $(addprefix $(BUILD_DIR)/,$(addsuffix $(EXEEXT),$(PRG2)))
 
 BINARIES := $(BIN1) $(BIN2)
 
-INCLUDE := $(PROJDIR)/include/tjg/color/bits
+INCLUDE := $(PROJDIR)/include/tjg/bits
 
 .PHONY: all clean download
 all: $(PROJDIR)/src/UnicodeData.hpp $(INCLUDE)/EastAsianWidth.hpp \

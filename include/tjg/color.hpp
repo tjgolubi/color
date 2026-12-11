@@ -9,4 +9,4 @@
 #include <tjg/strip_ansi.hpp>
 #include <tjg/color/bits/strip_ansi-style_text.hpp>
 #include <tjg/color/bits/parse_styled_text.hpp>
-#include <tjg/color/utf_transcode.hpp>
+#include <tjg/utf_transcode.hpp>

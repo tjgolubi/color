@@ -77,7 +77,6 @@ nav:
           - ref/color/println.md
           - ref/color/style-writers.md
           - ref/color/styled.md
-          - ref/color/utf_transcode.md
           - ref/color/vformat.md
           - ref/color/vformat_to.md
           - ref/color/vprint_nonunicode.md
@@ -202,6 +201,7 @@ nav:
                   - ref/color/styled_text/basic_styled_text/operator-not-equal.md
                   - ref/color/styled_text/basic_styled_text/overlay.md
                   - ref/color/styled_text/basic_styled_text/plain_text.md
+                  - ref/color/styled_text/basic_styled_text/size.md
                   - ref/color/styled_text/basic_styled_text/text_view.md
                   - ref/color/styled_text/basic_styled_text/style.md
                   - ref/color/styled_text/basic_styled_text/underlay.md
@@ -211,6 +211,7 @@ nav:
               - ref/color/styled_text/faint.md
               - ref/color/styled_text/italic.md
               - ref/color/styled_text/measure_wrap.md
+              - ref/color/styled_text/string-utilities.md
               - ref/color/styled_text/overlay.md
               - ref/color/styled_text/reverse.md
               - ref/color/styled_text/strike.md
@@ -233,6 +234,8 @@ nav:
               - ref/color/sgr/wrap_sgr.md
       - TJG utilities:
           - Overview: ref/util/index.md
+          - ref/util/strutil.md
+          - ref/color/utf_transcode.md
           - ref/util/CharType.md
           - ref/util/backslash_escape.md
           - ref/util/backslash_escape_to.md

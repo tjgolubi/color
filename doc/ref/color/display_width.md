@@ -1,13 +1,16 @@
-# [`tjg::color::display_width`](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/display_width.hpp#L166)
+# [`tjg::display_width`](https://github.com/tjgolubi/color/blob/d85616e0d1341050c8a8388817fcd0a11e9d6cdd/include/tjg/display_width.hpp#L194)
 
-The string overloads are declared in `<tjg/color/display_width.hpp>`.
-The [styled-text overload](https://github.com/tjgolubi/color/blob/3e59821a9d6830001cb65930db6b7f171741291e/include/tjg/color/styled_text.hpp#L184)
+The plain-text overloads are declared in `<tjg/display_width.hpp>` in
+namespace `tjg`.
+The [`tjg::color::display_width` overload](https://github.com/tjgolubi/color/blob/d85616e0d1341050c8a8388817fcd0a11e9d6cdd/include/tjg/color/styled_text.hpp#L195)
 is declared in [`<tjg/color/styled_text.hpp>`](styled_text/index.md).
 Both are available through [`<tjg/color.hpp>`](index.md).
 
 ## Synopsis
 
 ```cpp
+namespace tjg {
+
 template<TextCodeUnit Char>
 constexpr auto display_width(display_symbol<Char> symbol) noexcept
   -> std::size_t;
@@ -32,8 +35,14 @@ constexpr auto display_width(
 template<TextCodeUnit Char>
 constexpr auto display_width(const Char* text) noexcept -> std::size_t;
 
+} // tjg
+
+namespace tjg::color {
+
 template<StyledChar Char>
 auto display_width(const basic_styled_text<Char>& text) noexcept -> std::size_t;
+
+} // tjg::color
 ```
 
 ## Description
@@ -46,7 +55,7 @@ sums the widths of the Unicode grapheme clusters.
 Strings and string views measure their entire range, including any embedded
 NULs. The pointer overload requires a NUL-terminated string. Use this
 function on text before adding terminal escapes. To measure a raw string
-that contains SGR escapes, make a `make_display_symbols<true>(text)` view
+that contains SGR escapes, make a `tjg::make_display_symbols<true>(text)` view
 and pass its iterator pair to `display_width()`.
 
 A single display symbol returns its stored column width. The iterator-pair
@@ -60,7 +69,7 @@ directly without creating a plain-text copy.
 ## Example
 
 ```cpp
-using tjg::color::display_width;
+using tjg::display_width;
 using tjg::color::u8styled_text;
 
 auto columns = display_width(u8"東京 NAS");                // 8

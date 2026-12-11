@@ -11,6 +11,19 @@ Use the headers listed below for the shared utilities.
 - [`tjg::backslash_unescape`](backslash_unescape.md)
 - [`tjg::backslash_unescape_to`](backslash_unescape_to.md)
 
+## `<tjg/display_width.hpp>`
+
+- [`tjg::display_width` and display-symbol iteration](../color/display_width.md)
+
+## `<tjg/utf_transcode.hpp>`
+
+- [`tjg::utf_transcode`](../color/utf_transcode.md)
+
+## `<tjg/word_wrap.hpp>`
+
+- [`tjg::measure_wrap`](../color/styled_text/measure_wrap.md)
+- [`tjg::word_wrap`](../color/styled_text/word_wrap.md)
+
 ## Hash helpers
 
 `<tjg/hash-support.hpp>` provides internal utilities used by the library's
@@ -28,6 +41,10 @@ should not be serialized.
 
 - [`tjg::basic_inline_buffer`](basic_inline_buffer/index.md)
 - [`tjg::inline_buffer`](inline_buffer.md)
+
+## `<tjg/strutil.hpp>`
+
+- [Plain-text string utilities](strutil.md)
 
 ## `<tjg/strip_ansi.hpp>`
 

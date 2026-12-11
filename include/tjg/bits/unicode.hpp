@@ -10,7 +10,7 @@
 
 #include "EastAsianWidth.hpp"
 
-#include "error-support.hpp"
+#include <tjg/color/bits/error-support.hpp>
 #include <tjg/utility.hpp>
 
 #include <string_view>
@@ -23,7 +23,7 @@
 #include <cstdint>
 #include <cstddef>
 
-namespace tjg::color::detail::unicode {
+namespace tjg::detail::unicode {
 
 using std::size_t;
 using std::uint16_t;
@@ -246,4 +246,4 @@ auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
   return out;
 } // quote_text
 
-} // tjg::color::detail::unicode
+} // tjg::detail::unicode
