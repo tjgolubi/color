@@ -197,6 +197,8 @@ nav:
                   - ref/color/styled_text/basic_styled_text/index.md
                   - ref/color/styled_text/basic_styled_text/constructor.md
                   - ref/color/styled_text/basic_styled_text/empty.md
+                  - ref/color/styled_text/basic_styled_text/transform.md
+                  - ref/color/styled_text/basic_styled_text/for-each.md
                   - ref/color/styled_text/basic_styled_text/operator-addition-assignment.md
                   - ref/color/styled_text/basic_styled_text/operator-addition.md
                   - ref/color/styled_text/basic_styled_text/operator-assignment.md

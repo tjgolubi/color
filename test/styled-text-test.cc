@@ -2,6 +2,7 @@
 #include "tjg/color/bits/strip_ansi-style_text.hpp"
 #include "test-support.h"
 
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -659,4 +660,79 @@ TEST(styled_text_test, standard_character_deduction) {
   EXPECT_EQ(tjg::color::bold(narrow).plain_text(), "text");
   EXPECT_EQ(tjg::color::underline(wide).plain_text(), L"wide");
   EXPECT_EQ(tjg::color::bold(std::string{"owned"}).plain_text(), "owned");
+}
+
+TEST(styled_text_test, transform_preserves_styles_and_updates_cached_text) {
+  using namespace tjg::color;
+  auto value = styled_text{"ab", bold()} + styled_text{"c", underline()};
+  value.style(fg(term_color::red));
+  EXPECT_EQ(value.text_view(), "abc");
+  const auto original = value;
+  auto seen = std::string{};
+  auto callback = [&](char c) {
+    seen.push_back(c);
+    return tjg::to_upper(c);
+  };
+
+  EXPECT_EQ(&value.transform(callback), &value);
+  auto expected = styled_text{"AB", bold()} + styled_text{"C", underline()};
+  expected.style(fg(term_color::red));
+  EXPECT_TRUE(strictly_equal(value, expected));
+  EXPECT_EQ(value.text_view(), "ABC");
+  EXPECT_EQ(original.text_view(), "abc");
+  EXPECT_EQ(seen, "abc");
+}
+
+TEST(styled_text_test, transform_replaces_utf_graphemes_with_text) {
+  using namespace tjg::color;
+  auto value = u8styled_text{u8"e\u0301", bold()}
+             + u8styled_text{u8"!", underline()};
+  auto calls = 0;
+  value.transform([&](std::u8string_view cluster) -> std::u8string_view {
+    ++calls;
+    return cluster == u8"e\u0301" ? u8"echo" : cluster;
+  });
+  EXPECT_EQ(calls, 2);
+  EXPECT_TRUE(strictly_equal(value, u8styled_text{u8"echo", bold()}
+                                 + u8styled_text{u8"!", underline()}));
+
+  value.transform([](std::u8string_view) { return std::u8string{}; });
+  EXPECT_TRUE(value.empty());
+  EXPECT_TRUE(value.text_view().empty());
+}
+
+TEST(styled_text_test, transform_keeps_text_when_callback_throws) {
+  using namespace tjg::color;
+  auto value = styled_text{"a", bold()} + styled_text{"b", underline()};
+  const auto original = value;
+  const auto old_view = value.text_view();
+  EXPECT_THROW(value.transform([](char c) {
+    if (c == 'b') throw std::runtime_error{"callback failed"};
+    return 'A';
+  }), std::runtime_error);
+  EXPECT_TRUE(strictly_equal(value, original));
+  EXPECT_EQ(value.text_view().data(), old_view.data());
+}
+
+TEST(styled_text_test, for_each_visits_const_text_in_order) {
+  using namespace tjg::color;
+  const auto value = wstyled_text{L"ab", bold()} + wstyled_text{L"c", underline()};
+  const auto original = value;
+  const auto cached = value.text_view();
+  auto seen = std::wstring{};
+  value.for_each([&](wchar_t unit) { seen.push_back(unit); });
+  EXPECT_EQ(seen, L"abc");
+  EXPECT_TRUE(strictly_equal(value, original));
+  EXPECT_EQ(value.text_view().data(), cached.data());
+}
+
+TEST(styled_text_test, for_each_visits_utf_graphemes_within_spans) {
+  using namespace tjg::color;
+  const auto value = u8styled_text{u8"e\u0301", bold()}
+                   + u8styled_text{u8"x\u0301!", underline()};
+  auto seen = std::vector<std::u8string_view>{};
+  value.for_each([&](std::u8string_view cluster) { seen.push_back(cluster); });
+  EXPECT_EQ(seen, (std::vector<std::u8string_view>{u8"e\u0301", u8"x\u0301",
+                                                  u8"!"}));
+  u8styled_text{}.for_each([](std::u8string_view) { ADD_FAILURE(); });
 }

@@ -29,6 +29,10 @@ public:
   [[nodiscard]] auto size() const noexcept -> std::size_t;
   auto text_view() const -> view_type;
   auto plain_text() const -> string_type;
+  template<typename F>
+  auto transform(F&& function) -> basic_styled_text&;
+  template<typename F>
+  void for_each(F&& function) const;
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&;
 
   friend bool operator==(const basic_styled_text&, const basic_styled_text&);
@@ -87,6 +91,8 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`size`](size.md)                               | Counts the stored text code units across all groups.                                |
 | [`text_view`](text_view.md)                     | Views the text in order, caching the joined text lazily.                            |
 | [`plain_text`](plain_text.md)                   | Returns an independent string containing the text in order.                         |
+| [`transform`](transform.md)                     | Replaces text in place with a callable while preserving styles.                    |
+| [`for_each`](for-each.md)                       | Visits each text unit with a read-only callback.                                     |
 | [`operator+=`](operator-addition-assignment.md) | Appends `rhs`, preserving the styles of the original pieces, and returns `*this`.   |
 
 ## Non-member functions

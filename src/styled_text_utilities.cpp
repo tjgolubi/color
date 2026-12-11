@@ -8,28 +8,6 @@
 namespace tjg::color::detail {
 
 template<StyledChar Char>
-template<typename Node, typename Visit>
-void styled_text_utilities<Char>::visit_nodes(Node& root, Visit visit) {
-  auto pending = std::vector<std::span<Node>>{};
-  auto nodes = std::span<Node>{&root, 1};
-  for (;;) {
-    if (nodes.empty()) {
-      if (pending.empty()) return;
-      nodes = pending.back();
-      pending.pop_back();
-      continue;
-    }
-    auto& current = nodes.front();
-    nodes = nodes.subspan(1);
-    visit(current);
-    if (!current._children.empty()) {
-      if (!nodes.empty()) pending.push_back(nodes);
-      nodes = current._children;
-    }
-  }
-} // visit_nodes
-
-template<StyledChar Char>
 auto styled_text_utilities<Char>::symbols(const text_type& text,
                                           view_type source)
   -> std::vector<display_symbol<Char>>

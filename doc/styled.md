@@ -362,6 +362,31 @@ for the complete set of operations, including case conversion and matching.
 Use [`size()`](ref/color/styled_text/basic_styled_text/size.md) for the
 stored code-unit count and `display_width()` for columns.
 
+### Visiting and replacing text units
+
+Use [`for_each()`](ref/color/styled_text/basic_styled_text/for-each.md) for
+a read-only pass in text order. The callback returns `void` and can collect
+results in captured state. Use
+[`transform()`](ref/color/styled_text/basic_styled_text/transform.md) when the
+callback should return replacement text. Replacements keep their source style.
+
+```cpp
+using namespace tjg::color;
+auto status = styled_text{"re", bold()} + styled_text{"ady", underline()};
+auto letters = std::size_t{0};
+status.for_each([&](char c) {
+  if (!tjg::is_whitespace(c)) ++letters;
+});
+status.transform([](char c) { return tjg::to_upper(c); });
+// letters == 5. The text is "READY", with "RE" bold and "ADY" underlined.
+```
+
+These callbacks receive one code unit for `char` or `wchar_t`, or a read-only
+grapheme view for the explicit UTF types. Each grapheme cluster must fit
+within one styled text span. For searching, lookahead, or custom traversal,
+take a [`text_view()`](ref/color/styled_text/basic_styled_text/text_view.md).
+It lets you search the contiguous text across style changes.
+
 ### Wrapping text into lines
 
 Use `tjg::measure_wrap(text)` for plain text or
