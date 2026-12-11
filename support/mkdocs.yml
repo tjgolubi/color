@@ -59,6 +59,7 @@ nav:
   - Emphasis: emphasis.md
   - Text styles: text-style.md
   - Styled arguments: styled.md
+  - Unicode: unicode.md
   - Styled output: print.md
   - Styled formatting: format.md
   - API reference:

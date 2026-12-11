@@ -267,6 +267,9 @@ when the groups and their stored styles must match at every level.
 
 ### Measuring text width
 
+See the [Unicode guide](unicode.md) for character types, grapheme iteration,
+and conversions between UTF encodings.
+
 `styled_text` and `wstyled_text` count one column per code unit and pass
 their text units through unchanged. Use `u8styled_text`, `u16styled_text`,
 or `u32styled_text` to measure UTF-8, UTF-16, or UTF-32 by grapheme.
