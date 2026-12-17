@@ -736,3 +736,160 @@ TEST(styled_text_test, for_each_visits_utf_graphemes_within_spans) {
                                                   u8"!"}));
   u8styled_text{}.for_each([](std::u8string_view) { ADD_FAILURE(); });
 }
+
+namespace {
+
+template<typename Char>
+void check_span_callbacks() {
+  using namespace tjg::color;
+  using node = basic_styled_text<Char>;
+  using view = std::basic_string_view<Char>;
+  const auto first = node{text<Char>("ab"), bold()};
+  const auto second = node{text<Char>("cd"), underline()};
+  const auto third = node{text<Char>("ef"), italic()};
+  auto value = first + absolute(second + third);
+  value.style(fg(term_color::red));
+  const auto original = value;
+  const auto cached = value.text_view();
+
+  auto spans = std::vector<view>{};
+  std::as_const(value).for_each_span([&](view span) { spans.push_back(span); });
+  ASSERT_EQ(spans.size(), 3u);
+  EXPECT_EQ(spans[0], first.text_view());
+  EXPECT_EQ(spans[1], second.text_view());
+  EXPECT_EQ(spans[2], third.text_view());
+
+  auto styles = std::vector<text_style>{};
+  value.for_each_span([&](view, const text_style& style) {
+    styles.push_back(style);
+  });
+  ASSERT_EQ(styles.size(), 3u);
+  EXPECT_EQ(styles, (std::vector<text_style>{fg(term_color::red).bold(),
+                                   absolute(underline()), absolute(italic())}));
+
+  auto units = std::vector<text_style>{};
+  value.for_each([&](auto, const text_style& style = {}) {
+    units.push_back(style);
+  });
+  EXPECT_EQ(units, (std::vector<text_style>{styles[0], styles[0],
+                    styles[1], styles[1], styles[2], styles[2]}));
+  auto unit_copy = value;
+  unit_copy.transform([](auto unit, const text_style& style = {}) -> Char {
+    if (style.is_underline()) return Char{'*'};
+    if constexpr (std::same_as<decltype(unit), Char>) return unit;
+    else return unit.front();
+  });
+  EXPECT_EQ(unit_copy.text_view(), text<Char>("ab**ef"));
+  EXPECT_EQ(value.text_view().data(), cached.data());
+
+  EXPECT_EQ(&value.transform_spans([](view span) { return span; }), &value);
+  EXPECT_EQ(value.text_view().data(), cached.data());
+  EXPECT_TRUE(strictly_equal(value, original));
+
+  value.transform_spans([](view span, const text_style& style) -> view {
+    return style.is_underline() ? span.substr(1) : span;
+  });
+  auto expected = first + absolute(node{text<Char>("d"), underline()} + third);
+  expected.style(fg(term_color::red));
+  EXPECT_TRUE(strictly_equal(value, expected));
+  EXPECT_EQ(value.text_view(), text<Char>("abdef"));
+  auto current = std::vector<view>{};
+  value.for_each_span([&](view span) { current.push_back(span); });
+  ASSERT_EQ(current.size(), 3u);
+  EXPECT_EQ(current[0].data(), spans[0].data());
+  EXPECT_EQ(current[2].data(), spans[2].data());
+  EXPECT_EQ(original.text_view(), text<Char>("abcdef"));
+
+  value.transform_spans([](view span) { return span.front(); });
+  EXPECT_EQ(value.text_view(), text<Char>("ade"));
+  value.transform_spans([](view span) {
+    return span.front() == Char{'d'} ? std::basic_string<Char>{}
+                                   : std::basic_string<Char>{span};
+  });
+  EXPECT_EQ(value.text_view(), text<Char>("ae"));
+  const auto empty = std::basic_string<Char>{};
+  value.transform_spans([&](view) { return empty.c_str(); });
+  EXPECT_TRUE(value.empty());
+  EXPECT_TRUE(value.text_view().empty());
+  value.for_each_span([](view) { ADD_FAILURE(); });
+  value.transform_spans([](view) { ADD_FAILURE(); return Char{'x'}; });
+}
+
+} // namespace
+
+TEST(styled_text_test, span_callbacks_for_all_character_types) {
+  check_span_callbacks<char>();
+  check_span_callbacks<wchar_t>();
+  check_span_callbacks<char8_t>();
+  check_span_callbacks<char16_t>();
+  check_span_callbacks<char32_t>();
+}
+
+TEST(styled_text_test, unit_callbacks_receive_effective_style_per_grapheme) {
+  using namespace tjg::color;
+  auto value = underlay(bg(term_color::blue),
+                      bold(u8"e\u0301!") + absolute(underline(u8"\u754c?")));
+  auto seen = std::vector<std::u8string_view>{};
+  auto styles = std::vector<text_style>{};
+  value.for_each([&](std::u8string_view cluster, const text_style& style) {
+    seen.push_back(cluster);
+    styles.push_back(style);
+  });
+  EXPECT_EQ(seen, (std::vector<std::u8string_view>{u8"e\u0301", u8"!",
+                                                  u8"\u754c", u8"?"}));
+  const auto inherited = bg(term_color::blue).bold();
+  const auto isolated = absolute(underline());
+  EXPECT_EQ(styles, (std::vector<text_style>{inherited, inherited,
+                                            isolated, isolated}));
+  value.transform([](std::u8string_view cluster, const text_style& style)
+    -> std::u8string_view
+  {
+    return style.is_bold() && cluster == u8"e\u0301" ? u8"E\u0301" : cluster;
+  });
+  const auto expected = underlay(bg(term_color::blue),
+                     bold(u8"E\u0301!") + absolute(underline(u8"\u754c?")));
+  EXPECT_TRUE(strictly_equal(value, expected));
+}
+
+TEST(styled_text_test, transform_spans_preserves_text_when_callback_throws) {
+  using namespace tjg::color;
+  auto value = styled_text{"ab", bold()} + styled_text{"cd", underline()};
+  const auto original = value;
+  const auto cached = value.text_view();
+  EXPECT_THROW(value.transform_spans([](std::string_view,
+                                        const text_style& style) {
+    if (style.is_underline()) throw std::runtime_error{"callback failed"};
+    return "AB";
+  }), std::runtime_error);
+  EXPECT_TRUE(strictly_equal(value, original));
+  EXPECT_EQ(value.text_view().data(), cached.data());
+}
+
+TEST(styled_text_test, span_callbacks_prefer_effective_style_and_restore_groups) {
+  using namespace tjg::color;
+  using enum term_color;
+  const auto root_style = fg(red).bg(blue).bold();
+  const auto isolated_style = absolute(fg(green).italic());
+  auto value = underline("a")
+             + underlay(isolated_style, styled_text{"b"} + bold("c"))
+             + styled_text{"d", fg(yellow)};
+  value.style(root_style);
+
+  auto seen = std::vector<text_style>{};
+  value.for_each_span([&](std::string_view, const text_style& style = {}) {
+    seen.push_back(style);
+  });
+  EXPECT_EQ(seen, (std::vector<text_style>{text_style{root_style}.underline(),
+                    isolated_style, text_style{isolated_style}.bold(),
+                    text_style{root_style}.fg(yellow)}));
+
+  const auto old_view = value.text_view();
+  const auto before = value;
+  value.transform_spans([](std::string_view span, const text_style& style = {}) {
+    return style.is_absolute() ? std::string_view{""} : span;
+  });
+  EXPECT_EQ(value.text_view(), "ad");
+  EXPECT_EQ(before.text_view(), "abcd");
+  EXPECT_NE(value.text_view().data(), old_view.data());
+  EXPECT_EQ(value.style(), root_style);
+}

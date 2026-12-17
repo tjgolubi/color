@@ -24,3 +24,4 @@ to, or its text changes. Style changes preserve the view. Use
 Use the contiguous view for searching, lookahead, and custom traversal.
 [`for_each()`](for-each.md) visits units in order within their original text
 spans. Each styled UTF grapheme cluster must fit within one text span.
+[`for_each_span()`](for-each-span.md) visits entire text spans.

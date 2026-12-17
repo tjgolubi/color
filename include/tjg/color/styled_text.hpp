@@ -34,18 +34,27 @@ template<StyledChar Char> class styled_text_renderer;
 template<StyledChar Char> class tagged_parser;
 template<StyledChar Char> struct styled_text_utilities;
 
-template<typename F, typename Char>
-concept StyledTextTransform = std::invocable<F&, tjg::detail::strutil_unit<Char>>
-  && (std::convertible_to<std::invoke_result_t<F&, tjg::detail::strutil_unit<Char>>,
-                          Char>
-   || std::convertible_to<std::invoke_result_t<F&, tjg::detail::strutil_unit<Char>>,
+template<typename F, typename Char,
+         typename Unit = tjg::detail::strutil_unit<Char>, typename... Args>
+concept StyledTextTransform = std::invocable<F&, Unit, Args...>
+  && (std::convertible_to<std::invoke_result_t<F&, Unit, Args...>, Char>
+   || std::convertible_to<std::invoke_result_t<F&, Unit, Args...>,
                           std::basic_string_view<Char>>);
 
-template<typename F, typename Char>
-concept StyledTextVisitor = requires(F& function,
-                                    tjg::detail::strutil_unit<Char> unit) {
-  { std::invoke(function, std::move(unit)) } -> std::same_as<void>;
-};
+template<typename F, typename Char,
+         typename Unit = tjg::detail::strutil_unit<Char>, typename... Args>
+concept StyledTextVisitor = std::invocable<F&, Unit, Args...>
+  && std::same_as<std::invoke_result_t<F&, Unit, Args...>, void>;
+
+template<typename F, typename Char,
+         typename Unit = tjg::detail::strutil_unit<Char>>
+concept StyledTransform = StyledTextTransform<F, Char, Unit, const text_style&>
+                       || StyledTextTransform<F, Char, Unit>;
+
+template<typename F, typename Char,
+         typename Unit = tjg::detail::strutil_unit<Char>>
+concept StyledVisitor = StyledTextVisitor<F, Char, Unit, const text_style&>
+                     || StyledTextVisitor<F, Char, Unit>;
 
 } // detail
 
@@ -189,6 +198,9 @@ private:
    * a string view of each UTF grapheme within a text span. The result is a
    * code unit or a string convertible to view_type. Empty results remove
    * the input unit. Replacements inherit the source span's style.
+   * An optional second argument is a const reference to the effective style,
+   * resolved within this styled text. If both signatures are valid, the
+   * two-argument form is used. The reference is valid during the call.
    *
    * If the function or allocation throws, the styled text is unchanged.
    * The callback must leave this value untouched and keep returned views
@@ -196,7 +208,7 @@ private:
    * @pre Each UTF grapheme cluster fits within one styled text span.
    */
   template<typename F>
-    requires detail::StyledTextTransform<F, Char>
+    requires detail::StyledTransform<F, Char>
   auto transform(F&& function) -> basic_styled_text&;
 
   /**
@@ -205,11 +217,42 @@ private:
    * The argument is a char or wchar_t code unit, or a read-only view of one
    * UTF grapheme within a text span. The callback may accumulate results
    * in captured state and must leave this value untouched.
+   * An optional second argument is a const reference to the effective style,
+   * resolved within this styled text. If both signatures are valid, the
+   * two-argument form is used. The reference is valid during the call.
    * @pre Each UTF grapheme cluster fits within one styled text span.
    */
   template<typename F>
-    requires detail::StyledTextVisitor<F, Char>
+    requires detail::StyledVisitor<F, Char>
   void for_each(F&& function) const;
+
+  /**
+   * Replaces entire text spans in place and returns this value for chaining.
+   * Calls the function in text order with a view of each nonempty span.
+   * An optional second argument is a const reference to the effective style,
+   * resolved within this styled text. If both signatures are valid, the
+   * two-argument form is used. The reference is valid during the call.
+   * The result is a code unit or a string convertible to view_type.
+   * Replacements keep the source span's style. An empty result removes it.
+   * Unchanged spans retain their shared text storage.
+   * If the function or allocation throws, the styled text is unchanged.
+   * The callback must leave this value untouched and keep returned views
+   * valid until their replacement text is copied.
+   */
+  template<typename F>
+    requires detail::StyledTransform<F, Char, std::basic_string_view<Char>>
+  auto transform_spans(F&& function) -> basic_styled_text&;
+
+  /**
+   * Calls a void-returning function in text order with a read-only view of
+   * each nonempty text span. The callback must leave this value untouched.
+   * An optional second argument is a const reference to the effective style,
+   * resolved within this styled text. If both signatures are valid, the
+   * two-argument form is used. The reference is valid during the call.
+   */
+  template<typename F>
+    requires detail::StyledVisitor<F, Char, std::basic_string_view<Char>>
+  void for_each_span(F&& function) const;
 
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&; // operator+=
 
@@ -274,34 +317,57 @@ struct styled_text_utilities {
     -> text_type;
 
   template<typename F>
-  static void transform(text_type& text, F& function);
+  static void transform_spans(text_type& text, F& function);
 
   template<typename F>
-  static void for_each(const text_type& text, F& function);
+  static void for_each_span(const text_type& text, F& function);
 
 private:
   struct slice_index;
-  template<typename Node, typename Visit>
+  template<bool WithStyle = false, typename Node, typename Visit>
   static void visit_nodes(Node& root, Visit visit);
 }; // styled_text_utilities
 
 template<StyledChar Char>
-template<typename Node, typename Visit>
+template<bool WithStyle, typename Node, typename Visit>
 void styled_text_utilities<Char>::visit_nodes(Node& root, Visit visit) {
-  auto pending = std::vector<std::span<Node>>{};
-  auto nodes = std::span<Node>{&root, 1};
+  struct no_style {};
+  using style_type = std::conditional_t<WithStyle, text_style, no_style>;
+  using node_span = std::span<Node>;
+  using frame = std::conditional_t<WithStyle,
+                                   std::pair<node_span, text_style>, node_span>;
+  auto pending = std::vector<frame>{};
+  auto nodes = node_span{&root, 1};
+  auto enclosing = style_type{};
   for (;;) {
     if (nodes.empty()) {
       if (pending.empty()) return;
-      nodes = pending.back();
+      if constexpr (WithStyle) {
+        nodes = pending.back().first;
+        enclosing = pending.back().second;
+      } else {
+        nodes = pending.back();
+      }
       pending.pop_back();
       continue;
     }
     auto& current = nodes.front();
     nodes = nodes.subspan(1);
-    visit(current);
+    auto effective = style_type{};
+    if constexpr (WithStyle) {
+      effective = current._style;
+      effective.underlay(enclosing);
+      visit(current, std::as_const(effective));
+    } else {
+      visit(current);
+    }
     if (!current._children.empty()) {
-      if (!nodes.empty()) pending.push_back(nodes);
+      if constexpr (WithStyle) {
+        if (!nodes.empty()) pending.emplace_back(nodes, enclosing);
+        enclosing = effective;
+      } else {
+        if (!nodes.empty()) pending.push_back(nodes);
+      }
       nodes = current._children;
     }
   }
@@ -309,17 +375,23 @@ void styled_text_utilities<Char>::visit_nodes(Node& root, Visit visit) {
 
 template<StyledChar Char>
 template<typename F>
-void styled_text_utilities<Char>::for_each(const text_type& text, F& function) {
-  visit_nodes(text, [&](const text_type& node) {
-    if (!node._text) return;
-    for (const auto symbol : tjg::make_display_symbols(*node._text))
-      std::invoke(function, tjg::detail::predicate_unit(symbol));
+void styled_text_utilities<Char>::for_each_span(const text_type& text,
+                                               F& function)
+{
+  constexpr bool with_style = StyledTextVisitor<F, Char, view_type,
+                                                const text_style&>;
+  visit_nodes<with_style>(text, [&](const text_type& node,
+                                   const auto&... style) {
+    if (node._text)
+      std::invoke(function, view_type{*node._text}, style...);
   });
-} // for_each
+} // for_each_span
 
 template<StyledChar Char>
 template<typename F>
-void styled_text_utilities<Char>::transform(text_type& text, F& function) {
+void styled_text_utilities<Char>::transform_spans(text_type& text,
+                                                 F& function)
+{
   using leaf = typename text_type::leaf;
   using string_type = typename text_type::string_type;
   auto replacements = std::vector<std::pair<text_type*, leaf>>{};
@@ -327,30 +399,43 @@ void styled_text_utilities<Char>::transform(text_type& text, F& function) {
   auto removed_span = false;
 
   // Keep the source strings and cached views alive until every call succeeds.
-  visit_nodes(text, [&](text_type& node) {
+  constexpr bool with_style = StyledTextTransform<F, Char, view_type,
+                                                  const text_style&>;
+  visit_nodes<with_style>(text, [&](text_type& node, const auto&... style) {
     if (!node._children.empty()) {
       branches.push_back(&node);
       return;
     }
     if (!node._text) return;
 
-    auto output = string_type{};
-    output.reserve(node._text->size());
-    for (const auto symbol : tjg::make_display_symbols(*node._text)) {
-      decltype(auto) result =
-        std::invoke(function, tjg::detail::predicate_unit(symbol));
-      if constexpr (std::convertible_to<decltype(result), Char>)
-        output.push_back(static_cast<Char>(
-                                   std::forward<decltype(result)>(result)));
-      else
-        output.append(view_type{std::forward<decltype(result)>(result)});
-    }
-    if (output == *node._text) return;
+    auto replace = [&](auto&& output) {
+      const auto view = view_type{output};
+      if (view == *node._text) return;
+      auto replacement = leaf{};
+      if (view.empty()) {
+        removed_span = true;
+      } else if constexpr (std::same_as<std::remove_cvref_t<decltype(output)>,
+                                        string_type>) {
+        replacement = std::make_shared<const string_type>(
+                                   std::forward<decltype(output)>(output));
+      } else {
+        replacement = std::make_shared<const string_type>(view);
+      }
+      replacements.emplace_back(&node, std::move(replacement));
+    };
 
-    removed_span |= output.empty();
-    auto replacement = output.empty() ? leaf{}
-                     : std::make_shared<const string_type>(std::move(output));
-    replacements.emplace_back(&node, std::move(replacement));
+    decltype(auto) result =
+                     std::invoke(function, view_type{*node._text}, style...);
+    if constexpr (std::convertible_to<decltype(result), Char>) {
+      const auto unit = static_cast<Char>(
+                                   std::forward<decltype(result)>(result));
+      replace(view_type{&unit, 1});
+    } else if constexpr (std::same_as<std::remove_cvref_t<decltype(result)>,
+                                      string_type>) {
+      replace(std::forward<decltype(result)>(result));
+    } else {
+      replace(view_type{std::forward<decltype(result)>(result)});
+    }
   });
 
   if (replacements.empty()) return;
@@ -366,7 +451,7 @@ void styled_text_utilities<Char>::transform(text_type& text, F& function) {
         return child.empty();
       });
   }
-} // transform
+} // transform_spans
 
 template<StyledChar Char, typename Delimiter>
 auto split_styled(const basic_styled_text<Char>& text, Delimiter delimiter,
@@ -411,17 +496,55 @@ auto trim_styled(const basic_styled_text<Char>& text, Predicate& predicate)
 
 template<StyledChar Char>
 template<typename F>
-  requires detail::StyledTextTransform<F, Char>
+  requires detail::StyledTransform<F, Char>
 auto basic_styled_text<Char>::transform(F&& function) -> basic_styled_text& {
-  detail::styled_text_utilities<Char>::transform(*this, function);
-  return *this;
+  return transform_spans([&](view_type span, const auto&... style)
+    requires detail::StyledTextTransform<F, Char, tjg::detail::strutil_unit<Char>,
+                                         decltype(style)...>
+  {
+    auto output = string_type{};
+    output.reserve(span.size());
+    for (const auto symbol : tjg::make_display_symbols(span)) {
+      decltype(auto) result =
+        std::invoke(function, tjg::detail::predicate_unit(symbol), style...);
+      if constexpr (std::convertible_to<decltype(result), Char>)
+        output.push_back(static_cast<Char>(
+                                   std::forward<decltype(result)>(result)));
+      else
+        output.append(view_type{std::forward<decltype(result)>(result)});
+    }
+    return output;
+  });
 } // transform
 
 template<StyledChar Char>
 template<typename F>
-  requires detail::StyledTextVisitor<F, Char>
+  requires detail::StyledVisitor<F, Char>
 void basic_styled_text<Char>::for_each(F&& function) const {
-  detail::styled_text_utilities<Char>::for_each(*this, function);
+  for_each_span([&](view_type span, const auto&... style)
+    requires detail::StyledTextVisitor<F, Char, tjg::detail::strutil_unit<Char>,
+                                       decltype(style)...>
+  {
+    for (const auto symbol : tjg::make_display_symbols(span))
+      std::invoke(function, tjg::detail::predicate_unit(symbol), style...);
+  });
+}
+
+template<StyledChar Char>
+template<typename F>
+  requires detail::StyledTransform<F, Char, std::basic_string_view<Char>>
+auto basic_styled_text<Char>::transform_spans(F&& function)
+  -> basic_styled_text&
+{
+  detail::styled_text_utilities<Char>::transform_spans(*this, function);
+  return *this;
+}
+
+template<StyledChar Char>
+template<typename F>
+  requires detail::StyledVisitor<F, Char, std::basic_string_view<Char>>
+void basic_styled_text<Char>::for_each_span(F&& function) const {
+  detail::styled_text_utilities<Char>::for_each_span(*this, function);
 }
 
 /// Splits styled text on breakable whitespace and omits empty fields.
