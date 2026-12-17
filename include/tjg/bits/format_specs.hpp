@@ -149,10 +149,13 @@ struct text_format_spec {
     else if (it != end && *it == Native{'{'})
       width_arg = argument();
     if (it != end && *it == Native{'.'}) {
-      if constexpr (Character) fail("character format does not accept precision");
-      ++it;
-      if (it != end && *it == Native{'{'}) precision_arg = argument();
-      else precision = static_cast<std::size_t>(digits());
+      if constexpr (Character) {
+        fail("character format does not accept precision");
+      } else {
+        ++it;
+        if (it != end && *it == Native{'{'}) precision_arg = argument();
+        else precision = static_cast<std::size_t>(digits());
+      }
     }
     constexpr auto presentation = Character ? Native{'c'} : Native{'s'};
     if (it != end && (*it == presentation || *it == Native{'?'}))
