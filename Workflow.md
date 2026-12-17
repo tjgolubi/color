@@ -94,6 +94,12 @@ compile-time policies for escape selection, output encoding, and error
 handling. Keep the simple owning interfaces convenient, and avoid imposing
 unused escape features or runtime lookup tables on embedded users.
 
+For styled text traversal, compute the effective style only when the
+callback accepts its optional second argument. Resolve inherited styles
+with `underlay()` and reuse that style for the units of the same span.
+Preserve shared text storage for identical replacements and apply replacements
+only after all callbacks and allocations have succeeded.
+
 Do not reintroduce `detail::output` or an equivalent erased callback per
 output code unit. That bridge was removed because it added indirect calls
 to iterator-dependent rendering. Keep those paths templated in headers;

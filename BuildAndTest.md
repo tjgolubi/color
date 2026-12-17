@@ -110,6 +110,44 @@ MkDocs syntax, so their appearance in raw GitHub Markdown does not establish
 whether they render correctly. A successful guide build establishes generation,
 not visual review or deployment; record those checks separately.
 
+## Taskwarrior beta validation
+
+The local and pushed `beta/TaskWarrior` tips match at
+`59ed0307113cce3a0faf327912009b8165a560ea`, a merge commit with parents
+`c728d405d6518b51d8bcce7020e81e599c22a6e9` (`feat/TransformSpans`) and
+`e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577` (`feat/NewBs`).
+The merge tree is `50890fb26d3864e0b4456662f6a39ca0d46747a4`.
+
+No platform or guide workflow runs were found for the combined commit on
+December 17. No local test result for that tree has been recorded. The
+separate candidate results below apply to their respective commits.
+The beta is prepared for Taskwarrior refactor team feedback.
+
+## TransformSpans candidate validation
+
+The local and pushed `feat/TransformSpans` tips match at
+`c728d405d6518b51d8bcce7020e81e599c22a6e9`. All nine platform jobs and the
+guide build passed for that exact SHA, including the GCC sanitizer job.
+
+| Workflow                                                                  | Configurations                                                             | Result     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50051307169)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50051407886)       | LLVM 20/libc++ Debug and Release                                           | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50051341017)     | MSVC v143 x64 Debug and Release                                            | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50051447848) | Python 3.14 guide build                                                    | 1/1 passed |
+
+Guide artifact upload and publication were skipped as configured for the
+feature branch. All 25 local CTest entries passed using MSYS2 GCC 16.2,
+Debug, C++23, `TJG_TEST=ON`, and `TJG_WERROR=ON` with `./build.bash` on the
+final source tree before committing. The guide also built successfully.
+No Google Test skips were reported. The committed tree is
+`bd2535157c3d5e76cdcd5787ea406e0cf8daa539`.
+
+The styled-text regressions exercise span and unit callbacks across all five
+character types, inherited and absolute styles, the selection of the
+two-argument callback, span-local UTF graphemes, preservation of shared
+strings and cached views, empty replacements, and callback exceptions.
+
 ## Backslash codec candidate validation
 
 The `feat/NewBs` candidate is pushed at
@@ -154,8 +192,8 @@ ctest --test-dir build -R '^bs-(decode|encode)-test$' --output-on-failure
 The codec tests cover escape grammar, policies, character-type conversion,
 offsets and resumption, constant evaluation, and iterator exceptions. The
 full suite also checks allocation policies, disabled exceptions, and the
-installed package. The candidate remains separate from `dev`, pending
-feedback from the Taskwarrior refactor team and its final guide check.
+installed package. The candidate is included in `beta/TaskWarrior`. Its
+integration into `dev` and final guide check remain pending.
 
 ## Current `dev` validation
 

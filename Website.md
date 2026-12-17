@@ -147,9 +147,13 @@ for `dev` commit `3fa0c46`. The publication includes the
 and the
 [`for_each()` reference](https://tjgolubi.github.io/color/ref/color/styled_text/basic_styled_text/for-each.html).
 
-The backslash codec guide and reference updates are on `feat/NewBs`.
-The branch guide build passed at `be65a96`. The current candidate
-`e0d8aec` has passed all platform tests and awaits its guide build.
+The span traversal and effective-style callback guide and reference updates
+on `feat/TransformSpans` passed their
+[guide build](https://github.com/tjgolubi/color/actions/runs/50051447848) at
+`c728d40`. The backslash codec guide and reference updates on `feat/NewBs`
+passed the guide build at `be65a96`, and the final candidate `e0d8aec` awaits
+its guide build. Both sets of updates are included in `beta/TaskWarrior`
+at `59ed030`. No guide run has been recorded for the combined commit.
 The live guide continues to reflect the `dev` publication above.
 
 For the earlier absolute-style update at `9cd26c7`, the live [Text Styles guide](https://tjgolubi.github.io/color/text-style.html#absolute-styles),

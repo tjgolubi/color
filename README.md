@@ -32,15 +32,22 @@ in styled UTF text must fit entirely within one text span.
 
 ## Current handoff
 
-The active library branch is `feat/NewBs`, pushed at
-`e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`. It replaces the former
-backslash utilities with a shared, policy-based encoder and decoder in
-`<tjg/bs_codec.hpp>`. All nine platform CI jobs passed, including the two
-MSVC configurations after the unreachable-code fix. The guide build passed
-on the preceding commit, and a guide run on the current candidate is pending.
-See [BuildAndTest.md](BuildAndTest.md#backslash-codec-candidate-validation).
-Terry plans to share the candidate with the Taskwarrior refactor team for
-feedback. Integration into `dev` is pending.
+The active library branch is `beta/TaskWarrior`, pushed at
+`59ed0307113cce3a0faf327912009b8165a560ea`. Terry created it for evaluation by
+the Taskwarrior refactor team. The merge commit has these two parents:
+
+- `feat/TransformSpans` at `c728d405d6518b51d8bcce7020e81e599c22a6e9`,
+  adding span-level callbacks and optional effective styles to all four
+  traversal methods.
+- `feat/NewBs` at `e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`, replacing the
+  former backslash utilities with a policy-based codec in
+  `<tjg/bs_codec.hpp>`.
+
+Both components passed the nine platform CI jobs. The TransformSpans guide
+build passed, and the NewBs guide check for its final commit remains pending.
+The combined beta commit has no recorded local or GitHub CI validation yet.
+See [BuildAndTest.md](BuildAndTest.md#taskwarrior-beta-validation).
+Feedback and integration of the features into `dev` are pending.
 
 The local and pushed `dev` tips match at
 `3fa0c46ac168a92773623a967a3f7049f53ae07c`, which integrates
@@ -52,6 +59,23 @@ span's style. Its const `for_each()` visits the same units with a void
 callback. Both visit code units for `char` and `wchar_t` and span-local
 graphemes for UTF types. Use `text_view()` for algorithms that need
 lookahead or contiguous text.
+
+The TransformSpans candidate adds `transform_spans()` and const
+`for_each_span()`. These visit each nonempty text span in text order, passing
+a `std::basic_string_view<Char>` for all five character types. All four
+methods accept an optional second callback argument, `const text_style&`,
+which describes the span's effective style within the styled value.
+The traversal computes it with `underlay()` only when the callback accepts
+the second argument, and reuses it for every unit of that span. If both
+signatures are valid, the two-argument form takes precedence.
+The callback can inspect the effective style during the call.
+
+Both transform methods accept a result convertible to `Char` or
+`std::basic_string_view<Char>`, return `*this`, preserve styles, and remove
+units or spans for empty results. Identical replacement text retains its
+shared storage, and a wholly unchanged transformation preserves cached
+`text_view()` results. Callback or allocation failure preserves the original
+value. Both visitor methods require a void callback.
 
 `9cd26c7` integrates `fix/TextStyle`. `overlay()` applies enclosing
 overrides and `underlay()` applies enclosing defaults. Both leave an absolute receiving style unchanged.
