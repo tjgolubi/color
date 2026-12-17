@@ -159,20 +159,25 @@ built locally on the final source tree for `951232f`. `feat/NewBs` passed
 the guide build at `be65a96`. No separate guide workflow has run for
 `e0d8aec`.
 
-The [CharLatin1 guide build](https://github.com/tjgolubi/color/actions/runs/50154652883)
-passed on the candidate at `407ec88`. It documents encoding-aware
-formatting, runtime argument stores, printing in `tjg`, and the revised
-demo programs and walkthroughs. Terry confirmed that the existing
-screenshots still match. The guide publication was skipped for the feature
-branch. The live guide and marketing site continue to reflect their
+The [CharLatin1 guide build](https://github.com/tjgolubi/color/actions/runs/50178464807)
+passed on the candidate at `72f6ac0`. It documents encoding-aware
+formatting, runtime argument stores, printing in `tjg`, cross-encoding
+append and styled-text construction, the defaulted `styled_text` alias
+template, and the MSVC default-deduction workaround. It also incorporates
+the simplified demo programs and walkthroughs. Terry confirmed that the
+existing screenshots still match, and the four simplified Unicode demos
+produced identical output in local comparisons. Guide publication was
+skipped for the feature branch. The live guide and marketing site reflect their
 previous verified deployments.
 
 When this candidate is integrated and a website refresh is authorized,
 update the homepage and comparison excerpts, demo downloads, and source
 links together. The new output examples use `tjg::print()` and
 `tjg::println()` for both individual styled arguments and an enclosing
-style. Unicode table and prose examples use UTF-8 format strings and
-literals. Retain the screenshots.
+style. Unicode table and prose examples use UTF-8 format strings, retain
+`u8` prefixes on literals containing Unicode characters, and use ordinary
+ASCII literals where mixed-character construction or append suffices.
+Use CTAD for styled-text construction when possible. Retain the screenshots.
 
 For the earlier absolute-style update at `9cd26c7`, the live [Text Styles guide](https://tjgolubi.github.io/color/text-style.html#absolute-styles),
 [Styled Text guide](https://tjgolubi.github.io/color/styled.html#absolute-spans-ignore-the-surrounding-style),

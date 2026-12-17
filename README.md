@@ -33,7 +33,7 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The active library checkout and pushed `ref/CharLatin1` tip match at
-`407ec883a6c0dc5f98f8d85c09fffdc53197543d`, based on `dev` at
+`72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`, based on `dev` at
 `3fa0c46ac168a92773623a967a3f7049f53ae07c`. Its transcoding implementation
 interprets `char` text as Latin-1 in both directions, and `char8_t` as UTF-8.
 Identical-type copies preserve all code units. Conversions to UTF replace
@@ -71,11 +71,42 @@ The candidate also establishes the shared formatting and printing APIs:
   by the destination. The existing styled-text structural debug output,
   wrapping, alignment, and style inheritance use the shared machinery.
 
+The candidate extends mixed-character text composition and construction:
+
+- `4b45482` adds `tjg::append()` for mutable strings and styled text. It
+  returns the left-hand object by reference. Unicode destinations accept
+  sources of all five character types, and same-type appends preserve code
+  units. Styled-text `operator+` and `operator+=` accept mixed character
+  types when the left-hand styled value is Unicode. The result retains
+  the left-hand character type. Latin-1 destinations require explicit
+  transcoding of Unicode input.
+- `216f38f` adds mixed-character construction, copy initialization, and
+  assignment for Unicode styled text. Conversion preserves the source's
+  stored styles and grouping through `tjg::color::utf_transcode<To>()`,
+  which is also implemented on this candidate with the Latin-1 rules.
+  `wrapped()` preserves the source character type of plain inputs.
+- `bc2b6e7` makes `styled_text<Char = char>` an alias template for
+  `basic_styled_text<Char>`. It supports deduction from all five character
+  types, including literals, strings, views, and styled values. Explicit
+  Latin-1 type references use `styled_text<>`. The four wide and Unicode
+  convenience aliases remain available. The demos use deduction and plain
+  ASCII literals where appropriate, retaining `u8` for Unicode literals
+  and format strings that select UTF-8 output.
+- `ad95fc2` adds the unconditional default deduction guide
+  `basic_styled_text() -> basic_styled_text<char>;`. MSVC 19.44 still
+  rejects `styled_text empty;` with C2641. `72f6ac0` uses `styled_text<>`
+  for the two affected test declarations only under MSVC, excluding
+  Clang, and documents the workaround. The standard API and other
+  deduction tests remain supported.
+
 All nine platform CI jobs and the guide build passed at the current tip.
 All nine demo sources passed local syntax checks, the revised walkthroughs
-use the new APIs, and the screenshots still match. See
-[BuildAndTest.md](BuildAndTest.md#charlatin1-candidate-validation).
-Integration with `dev` and the Taskwarrior beta is pending.
+use the new APIs, and the four changed Unicode demos produced byte-for-byte
+identical output after literal simplification. The screenshots still match.
+See [BuildAndTest.md](BuildAndTest.md#charlatin1-candidate-validation).
+Integration with `dev` is pending. Reconcile the overlapping styled-text
+transcoder changes and the backslash codec when rebasing or integrating
+`feat/TransformSpans` and `feat/NewBs`, then refresh the Taskwarrior beta.
 
 The original `backslash_unescape()` on this branch still writes UTF-8 bytes
 for Unicode escapes in narrow output. Its documentation records that
@@ -134,10 +165,10 @@ character types, preserves the complete style structure and embedded nulls,
 and leaves the source unchanged. Identical character types use the normal
 styled-text copy, sharing immutable strings. On the validated beta commit,
 the plain and styled transcoding functions still use the prior UTF-8
-convention for `char`. The Latin-1 policy from `ref/CharLatin1` will apply
-to the styled overload through the shared string transcoder when integrated.
-Update its tests and guide at integration, including expectations for raw
-byte copies and non-Latin-1 scalars.
+convention for `char`. `ref/CharLatin1` now also implements this styled
+overload using the Latin-1 string transcoder. Reconcile the overlapping
+implementations, tests, and reference when integrating, preserving the
+Latin-1 rules for raw byte copies and unrepresentable scalars.
 
 `9cd26c7` integrates `fix/TextStyle`. `overlay()` applies enclosing
 overrides and `underlay()` applies enclosing defaults. Both leave an absolute receiving style unchanged.
@@ -313,14 +344,15 @@ User-guide simplification remains pending Terry's review and instructions.
 
 ## Wrap handoff
 
-`styled_text` and `wstyled_text` count one column per code unit. The
+`styled_text<>` and `wstyled_text` count one column per code unit. The
 `u8styled_text`, `u16styled_text`, and `u32styled_text` types use grapheme
 widths. In the standard formatting and stream insertion interfaces, UTF-8
 styled text renders to narrow output and UTF-16 and UTF-32 styled text render
 to wide output in the UTF encoding that fits `wchar_t`'s width.
 The CharLatin1 candidate's `tjg::format()` and printing APIs support all
 25 source/destination combinations, transcoding each span as it is rendered.
-`utf_transcode()` provides explicit conversion for strings and views.
+`utf_transcode()` provides explicit conversion for strings, views, and
+styled text on the CharLatin1 candidate.
 
 `display_width()` measures field width for strings, views, and styled text.
 `measure_wrap()` reports the longest word, longest hyphenated piece, longest

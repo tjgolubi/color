@@ -114,29 +114,38 @@ not visual review or deployment; record those checks separately.
 
 `ref/CharLatin1` starts from `dev` at
 `3fa0c46ac168a92773623a967a3f7049f53ae07c`. The local and pushed tips
-match at `407ec883a6c0dc5f98f8d85c09fffdc53197543d`, which includes the
+match at `72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`, which includes the
 Latin-1 transcoder, standalone formatting and printing, color integration,
-and the unified runtime argument-store and printing APIs.
+the unified runtime argument-store and printing APIs, encoding-aware append
+and styled-text construction, and the defaulted `styled_text` alias template.
 
 All nine platform configurations and the guide build passed on December 17
 for this exact candidate commit, including GCC ASan/UBSan.
 
 | Workflow                                                                  | Configurations                                                             | Result     |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50154519600)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50154615572)       | LLVM 20/libc++ Debug and Release                                           | 2/2 passed |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50154564872)     | MSVC v143 x64 Debug and Release                                            | 2/2 passed |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/50154652883) | Python 3.14 guide build                                                    | 1/1 passed |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50178402610)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50178437047)       | LLVM 20/libc++ Debug and Release                                           | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50178364598)     | MSVC v143 x64 Debug and Release                                            | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50178464807) | Python 3.14 guide build                                                    | 1/1 passed |
 
 These were manually dispatched feature-branch workflows. Guide publication
 was skipped as configured. No integration into `dev` has been recorded.
 
-The final local source tree passed all 27 CTest entries with MSYS2 GCC 16.2,
-Debug, C++23, `TJG_TEST=ON`, and `TJG_WERROR=ON`, including the package
-installation test. The guide built successfully. All nine demo sources
-passed GCC syntax checking with `-Wall -Wextra -Werror`; the demos were
-not rebuilt and run as part of that syntax check. Terry confirmed that
-the existing screenshots still match the revised programs.
+The local source tree for the initial alias-template change passed all 27
+CTest entries with MSYS2 GCC 16.2, Debug, C++23, `TJG_TEST=ON`, and
+`TJG_WERROR=ON`, including the package installation test. All nine demo
+sources passed GCC syntax checking with `-Wall -Wextra -Werror` after the
+literal and deduction simplifications. Separate builds and byte-for-byte
+output comparisons passed for `WrapTable`, `TableDemo`, `TableDemoOstream`,
+and `Tagged`. Terry previously confirmed that the existing screenshots
+match the revised programs.
+
+After the MSVC test workarounds, the three affected local CTest entries
+(`styled-text-test`, `allocation-noexcept-test`, and
+`allocation-noexcept-enabled-test`) passed with the same MSYS2 configuration,
+and the guide built successfully. The CI table above covers the pushed
+tip with these workarounds.
 
 The transcoding test covers all 256 Latin-1 bytes, cross-encoding conversions,
 embedded nulls, unrepresentable Unicode scalars, and malformed UTF input.
@@ -150,6 +159,12 @@ selection, and wide formatting through a narrow SGR or HTML writer.
 Invalid format specifications were also rejected in compile-time syntax
 checks of all five character types on the initial formatting implementation.
 
+The append and mixed-character construction tests cover the supported
+source/destination encoding combinations, embedded nulls, style-tree
+preservation, and the rejection of implicit conversion to Latin-1.
+The alias-template test covers default construction, literals, strings,
+string views, and styled-text copies for all five character types.
+
 MSVC Debug on `acafc71` reported C4702 in the precision parser of
 `format_specs.hpp`. For character formatting, the nonreturning rejection
 left the subsequent precision parsing unreachable. Commit `682db5b`
@@ -158,9 +173,19 @@ configurations passed for the fix
 ([workflow](https://github.com/tjgolubi/color/actions/runs/50148192694))
 and the latest candidate.
 
-The styled transcoding implementation is still on `feat/TransformSpans`
-and `beta/TaskWarrior`. When integrating, update its conversion tests and
-reference to use the Latin-1 rules, then validate the combined tree.
+MSVC 19.44 reported C2641 for declarations of `styled_text` without an
+initializer on `bc2b6e7` ([workflow](https://github.com/tjgolubi/color/actions/runs/50175459698)).
+The unconditional zero-argument deduction guide in `ad95fc2` did not fix
+that compiler failure ([workflow](https://github.com/tjgolubi/color/actions/runs/50176928665)).
+`72f6ac0` keeps the guide and uses an explicit `styled_text<>` specialization
+for the two affected test declarations under MSVC, with Clang excluded from
+the guard. The tests continue running and retain default deduction coverage
+on other compilers. Both Windows configurations passed at `72f6ac0`.
+
+Styled transcoding now exists on `ref/CharLatin1` as well as
+`feat/TransformSpans` and `beta/TaskWarrior`. Reconcile the overlapping
+implementations and tests during integration, preserving the Latin-1 rules,
+then validate the combined tree.
 
 ## Taskwarrior beta validation
 

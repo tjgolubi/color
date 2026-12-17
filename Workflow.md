@@ -111,6 +111,21 @@ scalars outside Latin-1 when representing them in a `char` text container.
 Retain the existing ASCII classification and code-unit layout rules for
 `char` and `wchar_t`.
 
+Use `tjg::append()` for cross-encoding plain-string and styled-text appends.
+Unicode styled-text destinations also support mixed-character construction,
+copy initialization, assignment, `operator+`, and `operator+=`.
+Preserve the destination's encoding and the source styled value's stored
+style tree. Require explicit transcoding for Unicode-to-Latin-1 conversion.
+
+Use `styled_text<Char = char>` as the defaulted alias template and prefer
+deduction where the source identifies the intended character type. Use
+`styled_text<>` in explicit Latin-1 type contexts. Retain the unconditional
+default deduction guide on `basic_styled_text`. MSVC 19.44 fails to deduce
+`styled_text empty;`; use the explicit specialization for affected test
+declarations under MSVC, leaving the remaining deduction coverage active.
+Keep the standard C++ declaration supported and document the compiler
+limitation and workaround.
+
 The shared formatting and printing foundation belongs in
 `<tjg/format.hpp>` and `<tjg/print.hpp>`, with general implementation
 details in `<tjg/bits/>`. Keep those headers independent of color headers.
@@ -118,7 +133,10 @@ The CharLatin1 candidate's compile-time-checked format strings and runtime
 argument stores carry the destination character type. Format results
 have the format string's character type. On narrow output destinations,
 `char` format strings select Latin-1 and all Unicode format strings
-select UTF-8. Use `u8` format strings and literals for the Unicode demos.
+select UTF-8. Retain `u8` format strings for UTF-8 output and `u8` prefixes
+on literals containing Unicode characters in the TJG demos. Use ordinary
+ASCII literals where mixed-character operations preserve the intended
+encoding, and use CTAD wherever practical.
 Use the shared runtime formatting and printing implementation for the
 compile-time APIs. Adapt arguments before native type erasure and keep
 adapted wrappers alive for the lifetime of the native argument store.
