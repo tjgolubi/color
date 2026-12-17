@@ -53,7 +53,7 @@ An object that stores the text and applies wrapping on formatting or insertion.
 ```cpp
 using namespace tjg::color;
 auto notes = styled_text{"Build completed with warnings."};
-tjg::color::println(stdout, "{:{}}", wrapped(notes), 18);
-tjg::color::println(stdout, "{:18.2}", wrapped(notes));
+tjg::println(stdout, "{:{}}", wrapped(notes), 18);
+tjg::println(stdout, "{:18.2}", wrapped(notes));
 std::cout << std::setw(18) << wrapped(notes) << '\n';
 ```

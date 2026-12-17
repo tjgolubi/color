@@ -35,7 +35,7 @@ namespace clr = tjg::color;
 using namespace clr;
 using enum term_color;
 using em = clr::emphasis;
-clr::println(em::bold | em::reverse, u8"{:^80}\n",
+tjg::println(em::bold | em::reverse, u8"{:^80}\n",
              u8"PLATFORM MAINTENANCE — weekly work queue");
 ```
 
@@ -93,12 +93,12 @@ Starting `height` at one also gives a wholly empty row one visible line.
 ## Align the lines and draw the borders
 
 Format each wrapped line as `u8styled_text`. For the status column, the demo
-calls [`clr::print()`](ref/color/print.md). Here, `value` is the cell's
+calls [`tjg::print()`](ref/color/print.md). Here, `value` is the cell's
 line and `style` is the [`text_style`](ref/color/text_style/text_style/index.md)
 that supplies the default foreground and background colors.
 
 ```cpp
-clr::print(style, u8" {:^{}} ", value, col.width);
+tjg::print(style, u8" {:^{}} ", value, col.width);
 ```
 
 The `^` centers the line, and the inner `{}` takes the field width from

@@ -2,7 +2,7 @@
 
 {color} is a standalone C++23 library for terminal colors and text
 styles. It uses `std::format` and `std::print`. Styling APIs live in
-`tjg::color`, and plain-text utilities live in `tjg`.
+`tjg::color`, and printing and plain-text utilities live in `tjg`.
 
 ## Quick start
 
@@ -16,7 +16,7 @@ with `<format>` and `<print>`.
 int main() {
   const auto green = tjg::color::fg(tjg::color::term_color::green);
   const auto out = tjg::color::sgr_writer_adapter(stdout);
-  tjg::color::println(out, tjg::color::bold(), "Build {}",
+  tjg::println(out, tjg::color::bold(), "Build {}",
                       tjg::color::styled("passed", green));
 }
 ```

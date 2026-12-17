@@ -42,17 +42,17 @@ inline void print_latin1(std::ostream& out, std::string_view text) {
 }
 
 template<typename Destination, TextCodeUnit Char, typename... Args>
-void print_impl(Destination&& dest, bool newline,
-                basic_format_string<Char, std::type_identity_t<Args>...> fmt,
-                Args&&... args)
+void vprint_impl(Destination& dest, bool newline,
+                 std::basic_string_view<Char> fmt,
+                 const format_arg_store<Char, Args...>& args)
 {
   [[maybe_unused]] const auto scope =
-    make_print_scope<Char, std::remove_reference_t<Destination>, Args...>(dest);
+    make_print_scope<Char, Destination, Args...>(dest);
   auto text = [&] {
-    if constexpr (std::derived_from<std::remove_reference_t<Destination>, std::ostream>)
-      return tjg::format(dest.getloc(), fmt, std::forward<Args>(args)...);
+    if constexpr (std::derived_from<Destination, std::ostream>)
+      return tjg::vformat(dest.getloc(), fmt, args);
     else
-      return tjg::format(fmt, std::forward<Args>(args)...);
+      return tjg::vformat(fmt, args);
   }();
   if (newline) text.push_back(Char{'\n'});
   if constexpr (std::same_as<Char, char>) {
@@ -68,9 +68,37 @@ void print_impl(Destination&& dest, bool newline,
   }
 }
 
+template<typename Destination, TextCodeUnit Char, typename... Args>
+void print_impl(Destination& dest, bool newline,
+                basic_format_string<Char, std::type_identity_t<Args>...> fmt,
+                Args&&... args)
+{
+  vprint_impl(dest, newline, fmt.get(), tjg::make_format_args<Char>(args...));
+}
+
 } // tjg::detail
 
 namespace tjg {
+
+/// Prints a runtime format string using an encoding-aware argument store.
+template<TextCodeUnit Char, typename... Args>
+void vprint(FILE* fp, std::type_identity_t<std::basic_string_view<Char>> fmt,
+            const detail::format_arg_store<Char, Args...>& args) {
+  detail::vprint_impl(fp, false, fmt, args);
+}
+
+template<TextCodeUnit Char, typename... Args>
+void vprint(std::type_identity_t<std::basic_string_view<Char>> fmt,
+            const detail::format_arg_store<Char, Args...>& args) {
+  tjg::vprint(stdout, fmt, args);
+}
+
+template<TextCodeUnit Char, typename... Args>
+void vprint(std::ostream& os,
+            std::type_identity_t<std::basic_string_view<Char>> fmt,
+            const detail::format_arg_store<Char, Args...>& args) {
+  detail::vprint_impl(os, false, fmt, args);
+}
 
 /// Prints Latin-1 for a char format string and UTF-8 for Unicode formats.
 #define TJG_PRINT_OVERLOADS(FormatString) \
@@ -106,6 +134,30 @@ TJG_PRINT_OVERLOADS(u16format_string)
 TJG_PRINT_OVERLOADS(u32format_string)
 
 #undef TJG_PRINT_OVERLOADS
+
+// Preserve callers that pass an explicitly constructed std::format_string.
+// Their arguments are still adapted by the same Latin-1 runtime path.
+#define TJG_STD_PRINT(Name, Newline) \
+  template<typename F, typename... Args> \
+    requires std::same_as<std::remove_cvref_t<F>, std::format_string<Args...>> \
+  void Name(FILE* fp, F&& fmt, Args&&... args) { \
+    detail::vprint_impl(fp, Newline, fmt.get(), tjg::make_format_args(args...)); \
+  } \
+  template<typename F, typename... Args> \
+    requires std::same_as<std::remove_cvref_t<F>, std::format_string<Args...>> \
+  void Name(F&& fmt, Args&&... args) { \
+    tjg::Name(stdout, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename F, typename... Args> \
+    requires std::same_as<std::remove_cvref_t<F>, std::format_string<Args...>> \
+  void Name(std::ostream& os, F&& fmt, Args&&... args) { \
+    detail::vprint_impl(os, Newline, fmt.get(), tjg::make_format_args(args...)); \
+  }
+
+TJG_STD_PRINT(print, false)
+TJG_STD_PRINT(println, true)
+
+#undef TJG_STD_PRINT
 
 inline void println(FILE* fp = stdout) { detail::print_latin1(fp, "\n"); }
 inline void println(std::ostream& os)  { detail::print_latin1(os, "\n"); }

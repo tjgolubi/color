@@ -42,7 +42,7 @@ int main() {
   {
     namespace clr = tjg::color;
     using namespace clr;
-    clr::println(underline(), "The result is {} bytes.",
+    tjg::println(underline(), "The result is {} bytes.",
                               styled(result, fg(term_color::red)));
   }
 } // main

@@ -153,13 +153,13 @@ public:
         // bytes, and formatting a rendered ANSI string would count escapes.
         switch (col.align) {
           case alignment::left:
-            clr::print(style, u8" {:<{}} ", value, col.width);
+            tjg::print(style, u8" {:<{}} ", value, col.width);
             break;
           case alignment::center:
-            clr::print(style, u8" {:^{}} ", value, col.width);
+            tjg::print(style, u8" {:^{}} ", value, col.width);
             break;
           case alignment::right:
-            clr::print(style, u8" {:>{}} ", value, col.width);
+            tjg::print(style, u8" {:>{}} ", value, col.width);
             break;
         }
         tjg::print(u8"│");
@@ -190,7 +190,7 @@ int main() {
   }}};
 
   using em = clr::emphasis;
-  clr::println(em::bold | em::reverse, u8"{:^80}\n",
+  tjg::println(em::bold | em::reverse, u8"{:^80}\n",
           u8"PLATFORM MAINTENANCE — weekly work queue");
 
   work.print_header();

@@ -2319,33 +2319,34 @@ TEST(color_test, format_to) {
 }
 
 TEST(color_test, print) {
-  EXPECT_WRITE(stdout, tjg::color::print(fg(tjg::color::rgb(255, 20, 30)), "rgb(255,20,30)"),
+  EXPECT_WRITE(stdout, tjg::print(fg(tjg::color::rgb(255, 20, 30)), "rgb(255,20,30)"),
                "rgb(255,20,30)");
 }
 
 TEST(color_test, runtime_print) {
   auto value = 42;
-  auto args = std::make_format_args(value);
+  auto args = tjg::make_format_args(value);
+  auto u8args = tjg::make_format_args<char8_t>(value);
   const auto style = tjg::color::bold();
-  EXPECT_WRITE(stdout, tjg::color::vprint_unicode(stdout, style, "{:04}", args),
+  EXPECT_WRITE(stdout, tjg::vprint(stdout, style, u8"{:04}", u8args),
                "0042");
-  EXPECT_WRITE(stdout, tjg::color::vprint_unicode(style, "{}", args),
+  EXPECT_WRITE(stdout, tjg::vprint(style, u8"{}", u8args),
                "42");
-  EXPECT_WRITE(stdout, tjg::color::vprint_nonunicode(stdout, style, "{:04}", args),
+  EXPECT_WRITE(stdout, tjg::vprint(stdout, style, "{:04}", args),
                "0042");
-  EXPECT_WRITE(stdout, tjg::color::vprint_nonunicode(style, "{}", args),
+  EXPECT_WRITE(stdout, tjg::vprint(style, "{}", args),
                "42");
 }
 
 TEST(color_test, println) {
   EXPECT_WRITE(stdout,
-               tjg::color::println(fg(tjg::color::rgb(255, 20, 30)), "rgb(255,20,30)"),
+               tjg::println(fg(tjg::color::rgb(255, 20, 30)), "rgb(255,20,30)"),
                "rgb(255,20,30)\n");
-  EXPECT_WRITE(stdout, tjg::color::println(tjg::color::emphasis::bold, "bold"),
+  EXPECT_WRITE(stdout, tjg::println(tjg::color::emphasis::bold, "bold"),
                "bold\n");
   EXPECT_WRITE(
       stdout,
-      tjg::color::println(fg(tjg::color::rgb::blue).bold(), "blue/bold"),
+      tjg::println(fg(tjg::color::rgb::blue).bold(), "blue/bold"),
       "blue/bold\n");
 }
 

@@ -25,13 +25,13 @@ An `emphasis` value converts implicitly to `text_style`.
 ```cpp
 using namespace tjg::color;
 auto style = emphasis::bold | emphasis::underline;
-println(style, "Important: {}", 42);
+tjg::println(style, "Important: {}", 42);
 ```
 
 ```cpp
 text_style style = emphasis::bold | emphasis::underline;
 if (style.has_emph())
-  println(style, "Important");
+  tjg::println(style, "Important");
 ```
 
 Bold and faint remain independent bits: combining them preserves both and

@@ -510,9 +510,9 @@ TEST(styled_text_format_test, enclosing_format_context) {
     auto plain = tjg::color::detail::style_writer<char>{};
     const auto select = tjg::color::scoped_style_writer{plain};
     std::ostringstream os{};
-    tjg::color::print(os, outer, "a{}z", tjg::color::styled(42, red));
+    tjg::print(os, outer, "a{}z", tjg::color::styled(42, red));
     EXPECT_EQ(os.str(), "a42z");
-    EXPECT_WRITE(stdout, tjg::color::print(outer, "a{}z",
+    EXPECT_WRITE(stdout, tjg::print(outer, "a{}z",
                                    tjg::color::styled(42, red)),
         "a42z");
   }
@@ -1063,12 +1063,12 @@ TEST(styled_text_format_test, sgr_adapter_supports_temporary_print_destinations)
   EXPECT_EQ(os.str(), expected);
   EXPECT_EQ(&detail::get_style_writer<char>(), &previous);
   os.str("");
-  tjg::color::print(sgr_writer_adapter(os), "{:5}", text);
+  tjg::print(sgr_writer_adapter(os), "{:5}", text);
   EXPECT_EQ(os.str(), expected);
 
   auto file = temporary_file{std::tmpfile()};
   ASSERT_NE(file, nullptr);
-  tjg::color::print(sgr_writer_adapter(file.get()), "{:5}", text);
+  tjg::print(sgr_writer_adapter(file.get()), "{:5}", text);
   ASSERT_EQ(std::fseek(file.get(), 0, SEEK_SET), 0);
   auto output = std::string(expected.size(), '\0');
   ASSERT_EQ(std::fread(output.data(), 1, output.size(), file.get()),
@@ -1090,7 +1090,7 @@ TEST(styled_text_format_test, tagged_adapter_supports_temporary_destinations) {
 
   auto file = temporary_file{std::tmpfile()};
   ASSERT_NE(file, nullptr);
-  tjg::color::print(tagged_writer_adapter(file.get()), "{}", text);
+  tjg::print(tagged_writer_adapter(file.get()), "{}", text);
   ASSERT_EQ(std::fseek(file.get(), 0, SEEK_SET), 0);
   auto output = std::string(expected.size(), '\0');
   ASSERT_EQ(std::fread(output.data(), 1, output.size(), file.get()), output.size());
@@ -1110,7 +1110,7 @@ TEST(styled_text_format_test, html_adapter_preserves_spaces_and_newlines) {
   {
     const auto out = html_writer_adapter(os);
     std::println(out, "{:>8}", text);
-    tjg::color::print(out, "{:5}", lines);
+    tjg::print(out, "{:5}", lines);
   }
   EXPECT_EQ(os.str(), std::string{opening}
             + "<span style=\"font-weight:bold;\"> &lt;&amp;&gt;\n  x</span>"

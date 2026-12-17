@@ -37,22 +37,13 @@ inline void write_print_bytes(std::ostream& os, std::string_view text) {
 }
 
 template<typename Destination, StyledChar Char, typename... Args>
-void print_with_style(Destination&& dest, const text_style* style, bool newline,
-                      tjg::basic_format_string<Char, std::type_identity_t<Args>...> fmt,
-                      Args&&... args)
+void vprint_with_style(Destination& dest, const text_style& style, bool newline,
+                       std::basic_string_view<Char> fmt,
+                       const tjg::detail::format_arg_store<Char, Args...>& args)
 {
   using Native = tjg::detail::native_format_char<Char>;
   const auto writer_scope = print_writer_scope{dest, std::same_as<Native, wchar_t>};
   const auto reset = reset_style_scope<Native>{};
-  auto print_body = [&] {
-    if (newline) tjg::println(dest, fmt, std::forward<Args>(args)...);
-    else tjg::print(dest, fmt, std::forward<Args>(args)...);
-  };
-  if (!style) {
-    print_body();
-    return;
-  }
-
   auto emit = [&](const Native* data, std::size_t size) {
     const std::basic_string_view<Native> native{data, size};
     if constexpr (std::same_as<Char, char>) {
@@ -63,18 +54,25 @@ void print_with_style(Destination&& dest, const text_style* style, bool newline,
       write_print_bytes(dest, tjg::detail::native_format_text<char>(native));
     }
   };
-  auto scope = styled_output_scope{emit, *style, get_style_writer<Native>()};
-  print_body();
+  auto scope = styled_output_scope{emit, style, get_style_writer<Native>()};
+  tjg::detail::vprint_impl(dest, newline, fmt, args);
   scope.finish();
+}
+
+template<typename Destination, StyledChar Char, typename... Args>
+void print_with_style(Destination& dest, const text_style& style, bool newline,
+                      tjg::basic_format_string<Char, std::type_identity_t<Args>...> fmt,
+                      Args&&... args)
+{
+  vprint_with_style(dest, style, newline, fmt.get(), tjg::make_format_args<Char>(args...));
 }
 
 } // namespace tjg::color::detail
 
 namespace tjg::color {
 
-// The format string determines the result encoding and, for narrow output
-// destinations, the Latin-1 or UTF-8 printing path.
-#define TJG_COLOR_FORMAT_PRINT(Char, FormatString) \
+// The format string determines the result encoding.
+#define TJG_COLOR_FORMAT(Char, FormatString) \
   template<typename... Args> \
   auto format(const text_style& style, tjg::FormatString<Args...> fmt, Args&&... args) \
     -> std::basic_string<Char> { \
@@ -85,72 +83,102 @@ namespace tjg::color {
                  Args&&... args) -> OutputIt { \
     const auto result = tjg::color::format(style, fmt, std::forward<Args>(args)...); \
     return std::ranges::copy(result, std::move(out)).out; \
-  } \
-  template<typename... Args> \
-  void print(FILE* fp, tjg::FormatString<Args...> fmt, Args&&... args) { \
-    detail::print_with_style(fp, nullptr, false, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void print(FILE* fp, const text_style& style, tjg::FormatString<Args...> fmt, \
-             Args&&... args) { \
-    detail::print_with_style(fp, &style, false, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void print(tjg::FormatString<Args...> fmt, Args&&... args) { \
-    tjg::color::print(stdout, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void print(const text_style& style, tjg::FormatString<Args...> fmt, Args&&... args) { \
-    tjg::color::print(stdout, style, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void print(std::ostream& os, tjg::FormatString<Args...> fmt, Args&&... args) { \
-    detail::print_with_style(os, nullptr, false, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void print(std::ostream& os, const text_style& style, tjg::FormatString<Args...> fmt, \
-             Args&&... args) { \
-    detail::print_with_style(os, &style, false, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void println(FILE* fp, tjg::FormatString<Args...> fmt, Args&&... args) { \
-    detail::print_with_style(fp, nullptr, true, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void println(FILE* fp, const text_style& style, tjg::FormatString<Args...> fmt, \
-               Args&&... args) { \
-    detail::print_with_style(fp, &style, true, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void println(tjg::FormatString<Args...> fmt, Args&&... args) { \
-    tjg::color::println(stdout, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void println(const text_style& style, tjg::FormatString<Args...> fmt, Args&&... args) { \
-    tjg::color::println(stdout, style, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void println(std::ostream& os, tjg::FormatString<Args...> fmt, Args&&... args) { \
-    detail::print_with_style(os, nullptr, true, fmt, std::forward<Args>(args)...); \
-  } \
-  template<typename... Args> \
-  void println(std::ostream& os, const text_style& style, tjg::FormatString<Args...> fmt, \
-               Args&&... args) { \
-    detail::print_with_style(os, &style, true, fmt, std::forward<Args>(args)...); \
   }
 
-TJG_COLOR_FORMAT_PRINT(char, format_string)
-TJG_COLOR_FORMAT_PRINT(wchar_t, wformat_string)
-TJG_COLOR_FORMAT_PRINT(char8_t, u8format_string)
-TJG_COLOR_FORMAT_PRINT(char16_t, u16format_string)
-TJG_COLOR_FORMAT_PRINT(char32_t, u32format_string)
+TJG_COLOR_FORMAT(char, format_string)
+TJG_COLOR_FORMAT(wchar_t, wformat_string)
+TJG_COLOR_FORMAT(char8_t, u8format_string)
+TJG_COLOR_FORMAT(char16_t, u16format_string)
+TJG_COLOR_FORMAT(char32_t, u32format_string)
 
-#undef TJG_COLOR_FORMAT_PRINT
-
-inline void println(std::ostream& os) {
-  const auto writer_scope = detail::print_writer_scope{os};
-  const auto reset = detail::reset_style_scope<char>{};
-  tjg::println(os);
-}
+#undef TJG_COLOR_FORMAT
 
 } // namespace tjg::color
+
+namespace tjg {
+
+template<TextCodeUnit Char, typename... Args>
+void vprint(FILE* fp, const color::text_style& style,
+            std::type_identity_t<std::basic_string_view<Char>> fmt,
+            const detail::format_arg_store<Char, Args...>& args) {
+  color::detail::vprint_with_style(fp, style, false, fmt, args);
+}
+
+template<TextCodeUnit Char, typename... Args>
+void vprint(const color::text_style& style,
+            std::type_identity_t<std::basic_string_view<Char>> fmt,
+            const detail::format_arg_store<Char, Args...>& args) {
+  tjg::vprint(stdout, style, fmt, args);
+}
+
+template<TextCodeUnit Char, typename... Args>
+void vprint(std::ostream& os, const color::text_style& style,
+            std::type_identity_t<std::basic_string_view<Char>> fmt,
+            const detail::format_arg_store<Char, Args...>& args) {
+  color::detail::vprint_with_style(os, style, false, fmt, args);
+}
+
+// Style overloads complement the plain print and println overloads.
+#define TJG_STYLED_PRINT(FormatString) \
+  template<typename... Args> \
+  void print(FILE* fp, const color::text_style& style, FormatString<Args...> fmt, \
+             Args&&... args) { \
+    color::detail::print_with_style(fp, style, false, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename... Args> \
+  void print(const color::text_style& style, FormatString<Args...> fmt, Args&&... args) { \
+    tjg::print(stdout, style, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename... Args> \
+  void print(std::ostream& os, const color::text_style& style, FormatString<Args...> fmt, \
+             Args&&... args) { \
+    color::detail::print_with_style(os, style, false, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename... Args> \
+  void println(FILE* fp, const color::text_style& style, FormatString<Args...> fmt, \
+               Args&&... args) { \
+    color::detail::print_with_style(fp, style, true, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename... Args> \
+  void println(const color::text_style& style, FormatString<Args...> fmt, Args&&... args) { \
+    tjg::println(stdout, style, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename... Args> \
+  void println(std::ostream& os, const color::text_style& style, FormatString<Args...> fmt, \
+               Args&&... args) { \
+    color::detail::print_with_style(os, style, true, fmt, std::forward<Args>(args)...); \
+  }
+
+TJG_STYLED_PRINT(format_string)
+TJG_STYLED_PRINT(wformat_string)
+TJG_STYLED_PRINT(u8format_string)
+TJG_STYLED_PRINT(u16format_string)
+TJG_STYLED_PRINT(u32format_string)
+
+#undef TJG_STYLED_PRINT
+
+#define TJG_STD_STYLED_PRINT(Name, Newline) \
+  template<typename F, typename... Args> \
+    requires std::same_as<std::remove_cvref_t<F>, std::format_string<Args...>> \
+  void Name(FILE* fp, const color::text_style& style, F&& fmt, Args&&... args) { \
+    color::detail::vprint_with_style(fp, style, Newline, fmt.get(), \
+                                   tjg::make_format_args(args...)); \
+  } \
+  template<typename F, typename... Args> \
+    requires std::same_as<std::remove_cvref_t<F>, std::format_string<Args...>> \
+  void Name(const color::text_style& style, F&& fmt, Args&&... args) { \
+    tjg::Name(stdout, style, fmt, std::forward<Args>(args)...); \
+  } \
+  template<typename F, typename... Args> \
+    requires std::same_as<std::remove_cvref_t<F>, std::format_string<Args...>> \
+  void Name(std::ostream& os, const color::text_style& style, F&& fmt, Args&&... args) { \
+    color::detail::vprint_with_style(os, style, Newline, fmt.get(), \
+                                   tjg::make_format_args(args...)); \
+  }
+
+TJG_STD_STYLED_PRINT(print, false)
+TJG_STD_STYLED_PRINT(println, true)
+
+#undef TJG_STD_STYLED_PRINT
+
+} // namespace tjg

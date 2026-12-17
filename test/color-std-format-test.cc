@@ -165,7 +165,7 @@ TEST(color_std_format_test, exception_keeps_last_applied_style) {
 
   writer.reset();
   auto stream = std::ostringstream{};
-  EXPECT_THROW(tjg::color::print(stream, "{}", value), std::format_error);
+  EXPECT_THROW(tjg::print(stream, "{}", value), std::format_error);
   EXPECT_TRUE(writer.style().empty());
 }
 

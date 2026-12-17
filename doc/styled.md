@@ -7,7 +7,7 @@ arrange it into nested groups. Grouping works like parentheses: a style applied
 to a group provides the surrounding style for its contents. Include
 `<tjg/color/styled_text.hpp>` to create and combine text that keeps its own
 contents. Include `<tjg/color.hpp>` to use it with `std::format`,
-`std::format_to`, or [`tjg::color::println()`](print.md). Use `{:?}` to
+`std::format_to`, or [`tjg::println()`](print.md). Use `{:?}` to
 inspect the text and its
 groups.
 
@@ -32,7 +32,7 @@ using namespace tjg::color;
 auto red_text = underlay(fg(rgb::red),
     "red text with " + bold("nested bold") + " still red");
 auto line = styled_text{"plain | "} + red_text + " | plain again";
-tjg::color::println(stdout, "{}", line);
+tjg::println(stdout, "{}", line);
 ```
 
 Expected output (followed by a newline):
@@ -68,7 +68,7 @@ auto words =       styled_text{"red",   fg(rgb::red)}
            + " " + styled_text{"blue",  fg(rgb::blue)};
 auto defaults = fg(rgb::black).bg(rgb::light_gray);
 auto group = underlay(defaults, words);
-tjg::color::println(stdout, "{}", group);
+tjg::println(stdout, "{}", group);
 ```
 
 Expected output (followed by a newline):
@@ -99,7 +99,7 @@ replace explicit choices:
 ```cpp
 using namespace tjg::color;
 auto all_red = overlay(fg(rgb::red), words);
-tjg::color::println(stdout, "{}", all_red);
+tjg::println(stdout, "{}", all_red);
 ```
 
 Expected output (followed by a newline):
@@ -156,7 +156,7 @@ using namespace tjg::color;
 auto underline_only = absolute(underline("underline only"));
 auto sentence = styled_text{"before "} + underline_only + " after";
 auto decorated = strike(underlay(bg(rgb::gray), sentence));
-tjg::color::println(stdout, "{}", decorated);
+tjg::println(stdout, "{}", decorated);
 ```
 
 Expected output (followed by a newline):
@@ -185,7 +185,7 @@ styles. At field completion, it restores the enclosing style.
 
 ```cpp
 using namespace tjg::color;
-print(underline(), "The result is {} after rounding.",
+tjg::print(underline(), "The result is {} after rounding.",
                     styled_text{"42", fg(term_color::bright_red)});
 ```
 
@@ -203,7 +203,7 @@ presentation described below.
 
 ```cpp
 using namespace tjg::color;
-tjg::color::println(stdout, "{:*>13.9}", bold("hello " + styled_text{"world", fg(rgb::blue)}));
+tjg::println(stdout, "{:*>13.9}", bold("hello " + styled_text{"world", fg(rgb::blue)}));
 // Four '*' characters followed by "hello wor", all bold; "wor" is blue.
 ```
 
@@ -337,7 +337,7 @@ auto label = styled_text{"  "} + styled_text{"Ready", bold()}
            + styled_text{"  "};
 label.style(bg(term_color::blue));
 const auto cell = center(trim(label), 12);
-clr::println("{}", cell);
+tjg::println("{}", cell);
 ```
 
 The blue background fills the 12-column cell, including the padding.
@@ -353,7 +353,7 @@ styles. A word can cross a style change, so `don't` stays together when
 const auto message = styled_text{"don", bold()}
                    + styled_text{"'t", underline()} + " stop";
 for (const auto& word : split_words(capitalize(message)))
-  clr::println("{}", word);
+  tjg::println("{}", word);
 // Don't
 // Stop
 ```
@@ -419,7 +419,7 @@ using namespace tjg::color;
 auto message = bold(styled_text{"Build completed; "}
                   + styled_text{"all checks passed", fg(term_color::green)});
 for (const auto& line : word_wrap(message, 20))
-  tjg::color::println(stdout, "{}", line);
+  tjg::println(stdout, "{}", line);
 // Build completed; all
 // checks passed
 ```
@@ -465,18 +465,18 @@ a dynamic field width. Format precision sets the hanging indent. Use `<`,
 indent. In a stream, set the width with `std::setw()`.
 
 ```cpp
-tjg::color::print(stdout, "{:{}}", wrapped(message), column_width);
+tjg::print(stdout, "{:{}}", wrapped(message), column_width);
 std::cout << std::setw(20) << wrapped(message);
 ```
 
 ```cpp
 auto item = styled_text{"- Build finished with warnings."};
-tjg::color::println(stdout, "{:20.2}", wrapped(item));
+tjg::println(stdout, "{:20.2}", wrapped(item));
 // - Build finished
 //   with warnings.
 ```
 
-`wrapped()` writes newlines between the lines. Use `tjg::color::println()` or insert
+`wrapped()` writes newlines between the lines. Use `tjg::println()` or insert
 `'\n'` yourself when you want a final newline.
 
 ### Debug output
@@ -494,7 +494,7 @@ characters.
 using namespace tjg::color;
 auto text = bold(styled_text{"hello\n", fg(term_color::red)}
                       + (underline("world") + "!"));
-tjg::color::print(stdout, "{:?}", text);
+tjg::print(stdout, "{:?}", text);
 ```
 
 Output:
@@ -565,7 +565,7 @@ using namespace tjg::color;
 
 auto note = tagged("<cyan>Task reports now wrap "
                    "<yellow>**long notes**</> within each column.</>");
-tjg::color::println(stdout, "{:<40}", wrapped(note));
+tjg::println(stdout, "{:<40}", wrapped(note));
 ```
 
 The outer tag sets cyan. The inner tag makes “long notes” yellow, and
@@ -602,11 +602,11 @@ escape bytes visible as `\e`. Parse the original string and print the parsed
 value with `{:?}` as well.
 
 ```cpp
-tjg::color::println(stdout, "{:?}", group);
+tjg::println(stdout, "{:?}", group);
 auto encoded = std::format("{}", group);
-tjg::color::println(stdout, "{}", tjg::backslash_escape(encoded));
+tjg::println(stdout, "{}", tjg::backslash_escape(encoded));
 auto parsed = tjg::color::parse_styled_text(encoded);
-tjg::color::println(stdout, "{:?}", parsed);
+tjg::println(stdout, "{:?}", parsed);
 ```
 
 ```text
@@ -650,7 +650,7 @@ text, even when that text enables another attribute:
 
 ```cpp
 auto parsed = tjg::color::parse_styled_text("\x1b[1mA\x1b[mB\x1b[1mC");
-tjg::color::println(tjg::color::underline(), "{}", parsed);
+tjg::println(tjg::color::underline(), "{}", parsed);
 ```
 
 Expected output (followed by a newline):
@@ -848,7 +848,7 @@ Expected output for the example above (without a trailing newline):
 
 ```cpp
 using namespace tjg::color;
-tjg::color::println(stdout, "Amount: {:>8.2f}", styled(1.23, fg(rgb::green)));
+tjg::println(stdout, "Amount: {:>8.2f}", styled(1.23, fg(rgb::green)));
 ```
 
 Expected output (followed by a newline):

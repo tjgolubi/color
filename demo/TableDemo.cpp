@@ -39,7 +39,7 @@ void print_row(u8styled_text service,
                u8styled_text notes,
                text_style row = {})
 {
-  clr::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
+  tjg::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
                cell(std::move(service), service_color),
                cell(std::move(status),  status_color),
                cell(std::move(latency), latency_color),

@@ -20,46 +20,6 @@ detail::print_writer_scope::print_writer_scope(std::ostream& os, bool wide)
   : print_writer_scope{standard_file(os), wide}
 {}
 
-void vprint_nonunicode(std::ostream& os,
-                      std::string_view fmt, std::format_args args)
-{
-  const auto writer_scope = detail::print_writer_scope{os};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::vprint_nonunicode(os, fmt, args);
-}
-
-void vprint_unicode(std::ostream& os,
-                    std::string_view fmt, std::format_args args)
-{
-  const auto writer_scope = detail::print_writer_scope{os};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::vprint_unicode(os, fmt, args);
-}
-
-void vprint_nonunicode(std::ostream& os, const text_style& style,
-                      std::string_view fmt, std::format_args args)
-{
-  const auto writer_scope = detail::print_writer_scope{os};
-  auto writer = [&](const char* data, std::size_t size)
-    { detail::write_stream(os, data, size); };
-  const auto reset_scope = detail::reset_style_scope<char>{};
-  auto scope = detail::styled_output_scope{writer, style};
-  std::vprint_nonunicode(os, fmt, args);
-  scope.finish();
-}
-
-void vprint_unicode(std::ostream& os, const text_style& style,
-                    std::string_view fmt, std::format_args args)
-{
-  const auto writer_scope = detail::print_writer_scope{os};
-  auto writer = [&](const char* data, std::size_t size)
-    { detail::write_stream(os, data, size); };
-  const auto reset_scope = detail::reset_style_scope<char>{};
-  auto scope = detail::styled_output_scope{writer, style};
-  std::vprint_unicode(os, fmt, args);
-  scope.finish();
-}
-
 auto operator<<(std::ostream&  os, const styled_text&  value) -> std::ostream&
 { return insert_styled_text(os, value); }
 

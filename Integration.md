@@ -36,7 +36,7 @@ their styled counterparts.
 
 int main() {
   const auto green = tjg::color::fg(tjg::color::term_color::green);
-  tjg::color::println(tjg::color::bold(), "Hello, {:>8}!", tjg::color::styled("world", green));
+  tjg::println(tjg::color::bold(), "Hello, {:>8}!", tjg::color::styled("world", green));
 
   const auto message = tjg::color::format(green, "Result: {}", 42);
   std::println("{}", tjg::strip_ansi(message));

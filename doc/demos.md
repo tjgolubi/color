@@ -6,7 +6,7 @@ prints the same styled note at different widths and alignments.
 
 | Demo                               | What it shows                                                                |
 | ---------------------------------- | ---------------------------------------------------------------------------- |
-| [StyledDemo][styled-demo]          | Apply a style to a value with `tjg::println()` or style the whole message with `tjg::color::println()`. |
+| [StyledDemo][styled-demo]          | Apply styles to individual values or the whole message with `tjg::println()`. |
 | [StyledTextDemo][styled-text-demo] | [Walkthrough](styled-text-demo.md) of composition, underlay, and overlay.    |
 | [Tagged][tagged]                   | [Walkthrough](tagged-demo.md) of tagged prose, wrapping, and alignment.      |
 | [WrapTable][wrap-table]            | [Walkthrough](wrap-table.md) of wrapping and aligning styled cells.          |
@@ -32,9 +32,9 @@ Replace `StyledDemo` with another demo name. `TableDemoFmt` and
 [demo README][demo-build] for build options.
 
 The formatted {color} demos include `<tjg/color.hpp>` and
-`<tjg/print.hpp>`. They use `tjg::print()` and `tjg::println()` for styled
-arguments, and the corresponding `tjg::color` functions when passing a
-style for the whole message. The UTF-8 examples use `u8` format strings.
+`<tjg/print.hpp>`. They use `tjg::print()` and `tjg::println()` with styled
+arguments and with optional styles for the whole message. The UTF-8
+examples use `u8` format strings.
 
 [styled-demo]: https://github.com/tjgolubi/color/blob/dev/demo/StyledDemo.cpp
 [styled-text-demo]: https://github.com/tjgolubi/color/blob/dev/demo/StyledTextDemo.cpp

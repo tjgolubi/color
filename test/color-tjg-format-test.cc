@@ -55,8 +55,8 @@ TEST(ColorTjgFormat, DebugAndNesting) {
 TEST(ColorTjgPrint, StyleAndOutputEncoding) {
   const auto writers = tjg::test::scoped_sgr_writers{};
   std::ostringstream out;
-  tjg::color::print(out, bold(), "{}", U"\u00e9\u20ac");
-  tjg::color::println(out, bold(), u"{}", U"\u20ac");
+  tjg::print(out, bold(), "{}", U"\u00e9\u20ac");
+  tjg::println(out, bold(), u"{}", U"\u20ac");
   EXPECT_EQ(out.str(),
             "\x1b[1m\xe9?\x1b[0m\x1b[1m\xe2\x82\xac\n\x1b[0m");
   EXPECT_EQ(tjg::color::format(bold(), U"{}", u8"\u20ac"),
@@ -75,7 +75,7 @@ TEST(ColorTjgPrint, DirectPrintAndNarrowWriter) {
   const auto selection = scoped_style_writer<char>{narrow};
   std::ostringstream out;
   tjg::println(out, u"{}", bold(u8"\u20ac"));
-  tjg::color::println(out, L"{}", wrapped(bold(u8"\u20ac")));
+  tjg::println(out, L"{}", wrapped(bold(u8"\u20ac")));
   tjg::println(out, U"{}", styled(u8"\u20ac", bold()));
   EXPECT_EQ(out.str(), "\x1b[1m\xe2\x82\xac\x1b[0m\n"
                        "\x1b[1m\xe2\x82\xac\x1b[0m\n"
@@ -92,6 +92,26 @@ TEST(ColorTjgPrint, HtmlWriterAcrossContexts) {
   tjg::print(wide, u"{}", text);
   EXPECT_EQ(wide.str(), narrow.str());
   EXPECT_NE(wide.str().find("&amp;"), std::string::npos);
+}
+
+TEST(ColorTjgPrint, RuntimeArgumentStore) {
+  const auto text = bold(u8"\u20ac");
+  const auto style = underline();
+  const auto value = styled(text, style);
+  const auto block = wrapped(text);
+  auto args = tjg::make_format_args<char16_t>(value, block);
+  std::ostringstream plain;
+  tjg::vprint(plain, u"{} {}", args);
+  EXPECT_EQ(plain.str(), "\xe2\x82\xac \xe2\x82\xac");
+
+  sgr_writer<char> narrow;
+  const auto selection = scoped_style_writer<char>{narrow};
+  std::ostringstream out;
+  tjg::vprint(out, u"{} {}", args);
+  EXPECT_EQ(out.str(),
+    "\x1b[4m\x1b[1m\xe2\x82\xac\x1b[22m\x1b[0m "
+    "\x1b[1m\xe2\x82\xac\x1b[0m");
+  EXPECT_TRUE(narrow.style().empty());
 }
 
 } // namespace

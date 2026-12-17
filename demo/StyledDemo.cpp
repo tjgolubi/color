@@ -16,7 +16,7 @@ int main() {
 
   constexpr auto surrounding = fg(white).bg(gray).strike();
 
-  clr::println(surrounding, "{} {} {} | {} | {} | {}",
+  tjg::println(surrounding, "{} {} {} | {} | {} | {}",
             styled("red text with", fg(red)),
             styled("nested bold", fg(red).bold()),
             styled("still red", fg(red)),

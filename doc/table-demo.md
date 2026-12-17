@@ -57,11 +57,11 @@ colors throughout the relative cell contents.
 ## Combine row emphasis with fixed-width fields
 
 The demo's `print_row` function passes the row style to
-[`clr::println()`](ref/color/println.md) and formats four cells.
+[`tjg::println()`](ref/color/println.md) and formats four cells.
 The `u8` format string selects UTF-8 output.
 
 ```cpp
-clr::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
+tjg::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
              cell(std::move(service), service_color),
              cell(std::move(status),  status_color),
              cell(std::move(latency), latency_color),

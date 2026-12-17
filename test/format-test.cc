@@ -90,4 +90,45 @@ TEST(Print, NarrowDestinations) {
   EXPECT_EQ((std::string_view{bytes, count}), "\xe9?\xe2\x82\xac\n");
 }
 
+TEST(Format, RuntimeArgumentStores) {
+  std::string latin1{"\xe9"};
+  const std::u16string unicode{u"\u20ac"};
+  const auto value = ordinary_value{42};
+  int width = 4;
+  auto args = tjg::make_format_args(latin1, unicode, value, width);
+  auto wargs = tjg::make_format_args<wchar_t>(latin1, unicode, value, width);
+  auto u8args = tjg::make_format_args<char8_t>(latin1, unicode, value, width);
+  auto u16args = tjg::make_format_args<char16_t>(latin1, unicode, value, width);
+  auto u32args = tjg::make_format_args<char32_t>(latin1, unicode, value, width);
+  static_assert(!std::is_move_constructible_v<decltype(args)>);
+
+  EXPECT_EQ(tjg::vformat("{}{} {:0{}}", args.get()), "\xe9? 0042");
+  EXPECT_EQ(tjg::vformat(L"{}{} {:0{}}", wargs), L"\u00e9\u20ac 0042");
+  EXPECT_EQ(tjg::vformat(u8"{}{} {:0{}}", u8args), u8"\u00e9\u20ac 0042");
+  EXPECT_EQ(tjg::vformat(u"{}{} {:0{}}", u16args), u"\u00e9\u20ac 0042");
+  EXPECT_EQ(tjg::vformat(U"{}{} {:0{}}", u32args), U"\u00e9\u20ac 0042");
+  const std::u8string pattern{u8"{1:?}/{0}"};
+  EXPECT_EQ(tjg::vformat(pattern, u8args.get()), u8"\"\u20ac\"/\u00e9");
+  EXPECT_THROW(tjg::vformat("{", args), std::format_error);
+  EXPECT_EQ(tjg::vformat("literal", tjg::make_format_args()), "literal");
+}
+
+TEST(Print, RuntimeArgumentStores) {
+  const auto text = U"\u00e9\u20ac";
+  std::ostringstream out;
+  auto args = tjg::make_format_args(text);
+  auto wargs = tjg::make_format_args<wchar_t>(text);
+  auto u8args = tjg::make_format_args<char8_t>(text);
+  auto u16args = tjg::make_format_args<char16_t>(text);
+  auto u32args = tjg::make_format_args<char32_t>(text);
+  tjg::vprint(out, "{}", args);
+  tjg::vprint(out, L"{}", wargs);
+  tjg::vprint(out, u8"{}", u8args);
+  const std::u16string pattern{u"{}"};
+  tjg::vprint(out, pattern, u16args);
+  tjg::vprint(out, U"{}", u32args);
+  EXPECT_EQ(out.str(), "\xe9?\xc3\xa9\xe2\x82\xac\xc3\xa9\xe2\x82\xac"
+                       "\xc3\xa9\xe2\x82\xac\xc3\xa9\xe2\x82\xac");
+}
+
 } // namespace

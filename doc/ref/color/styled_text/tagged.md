@@ -101,7 +101,7 @@ after the input string is changed or destroyed.
 
 int main() {
   using namespace tjg::color;
-  tjg::color::println(stdout, "{}", tagged("<cyan>Build **passed**.</>"));
+  tjg::println(stdout, "{}", tagged("<cyan>Build **passed**.</>"));
 }
 ```
 

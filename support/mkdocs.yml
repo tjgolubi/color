@@ -82,8 +82,7 @@ nav:
           - ref/color/styled.md
           - ref/color/vformat.md
           - ref/color/vformat_to.md
-          - ref/color/vprint_nonunicode.md
-          - ref/color/vprint_unicode.md
+          - ref/color/vprint.md
           - ref/color/wrapped.md
           - Colors:
               - Overview: ref/color/colors/index.md
@@ -239,6 +238,7 @@ nav:
               - ref/color/sgr/wrap_sgr.md
       - TJG utilities:
           - Overview: ref/util/index.md
+          - ref/util/runtime-format.md
           - ref/util/strutil.md
           - ref/color/utf_transcode.md
           - ref/util/CharType.md

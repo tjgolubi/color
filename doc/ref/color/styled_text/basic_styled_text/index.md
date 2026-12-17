@@ -143,10 +143,10 @@ int main() {
 
   auto message1 = underlay(fg(rgb::green), "Build " + bold("passed"))
                 + " (9 jobs on 3 platforms)";
-  println(default_style, "{}", message1);
+  tjg::println(default_style, "{}", message1);
 
   auto message2 = tagged("<green>Build **passed**</> (9 jobs on 3 platforms)");
-  println(default_style, "{}", message2);
+  tjg::println(default_style, "{}", message2);
 } // main
 ```
 

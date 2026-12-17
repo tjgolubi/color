@@ -29,7 +29,7 @@ TEST(color_ostream_test, serializes_styled_print_and_insertion) {
     std::jthread print_thread{[&] {
       start.arrive_and_wait();
       for (int i = 0; i < repetitions; ++i)
-        clr::println(os, "{}", printed);
+        tjg::println(os, "{}", printed);
     }};
     std::jthread insert_thread{[&] {
       start.arrive_and_wait();
@@ -247,7 +247,7 @@ TEST(color_ostream_test, print) {
   std::ostringstream os;
   const auto style = tjg::color::text_style{tjg::color::emphasis::bold, tjg::color::rgb{1, 2, 3},
                                     tjg::color::term_color::black};
-  tjg::color::print(os, style, "Result: {:04x} {}", 42, "done");
+  tjg::print(os, style, "Result: {:04x} {}", 42, "done");
   EXPECT_EQ(os.str(), "Result: 002a done");
   os << " plain";
   EXPECT_EQ(os.str(), "Result: 002a done plain");
@@ -255,18 +255,19 @@ TEST(color_ostream_test, print) {
 
 TEST(color_ostream_test, println) {
   std::ostringstream os;
-  tjg::color::println(os, tjg::color::emphasis::underline, "Result: {}", 42);
+  tjg::println(os, tjg::color::emphasis::underline, "Result: {}", 42);
   EXPECT_EQ(os.str(), "Result: 42\n");
 }
 
 TEST(color_ostream_test, argument_packs) {
   std::ostringstream os;
   int value = 42;
-  auto args = std::make_format_args(value);
-  tjg::color::vprint_nonunicode(os, tjg::color::emphasis::bold, "{:04}", args);
+  auto args = tjg::make_format_args(value);
+  auto u8args = tjg::make_format_args<char8_t>(value);
+  tjg::vprint(os, tjg::color::emphasis::bold, "{:04}", args);
   EXPECT_EQ(os.str(), "0042");
   os.str("");
-  tjg::color::vprint_unicode(os, tjg::color::emphasis::bold, "{}\n", args);
+  tjg::vprint(os, tjg::color::emphasis::bold, u8"{}\n", u8args);
   EXPECT_EQ(os.str(), "42\n");
 }
 
@@ -278,24 +279,25 @@ TEST(color_ostream_test, localized_runtime_print) {
   auto os = std::ostringstream{};
   os.imbue(std::locale{std::locale::classic(), new punctuation});
   auto value = 1234;
-  auto args = std::make_format_args(value);
-  tjg::color::vprint_nonunicode(os, tjg::color::bold(), "{:L}", args);
-  tjg::color::vprint_unicode(os, tjg::color::bold(), "{:L}", args);
+  auto args = tjg::make_format_args(value);
+  auto u8args = tjg::make_format_args<char8_t>(value);
+  tjg::vprint(os, tjg::color::bold(), "{:L}", args);
+  tjg::vprint(os, tjg::color::bold(), u8"{:L}", u8args);
   EXPECT_EQ(os.str(), "1_2341_234");
 }
 
 TEST(color_ostream_test, empty_style_and_text) {
   std::ostringstream os;
-  tjg::color::print(os, tjg::color::text_style{}, "{}", "plain");
-  tjg::color::println(os, tjg::color::text_style{}, "{}", 42);
+  tjg::print(os, tjg::color::text_style{}, "{}", "plain");
+  tjg::println(os, tjg::color::text_style{}, "{}", 42);
   EXPECT_EQ(os.str(), "plain42\n");
   os.str("");
-  tjg::color::print(os, tjg::color::text_style{}, "");
+  tjg::print(os, tjg::color::text_style{}, "");
   EXPECT_EQ(os.str(), "");
-  tjg::color::print(os, tjg::color::emphasis::bold, "");
+  tjg::print(os, tjg::color::emphasis::bold, "");
   EXPECT_EQ(os.str(), "");
   os.str("");
-  tjg::color::println(os, tjg::color::emphasis::bold, "");
+  tjg::println(os, tjg::color::emphasis::bold, "");
   EXPECT_EQ(os.str(), "\n");
 }
 
@@ -307,7 +309,7 @@ TEST(color_ostream_test, literal_text_and_stream_state) {
   const char text[] = "a\0{}b";
   const auto value = std::string_view(text, sizeof(text) - 1);
   std::print(plain, "{} {}", value, 42);
-  tjg::color::print(os, tjg::color::emphasis::bold, "{} {}", value, 42);
+  tjg::print(os, tjg::color::emphasis::bold, "{} {}", value, 42);
   EXPECT_EQ(os.str(), plain.str());
   EXPECT_EQ(os.width(), plain.width());
   EXPECT_EQ(os.fill(), '*');
@@ -327,7 +329,7 @@ TEST(color_ostream_test, empty_style_matches_std_print) {
       styled.copyfmt(plain);
 
       std::print(plain, fmt, values...);
-      tjg::color::print(styled, tjg::color::text_style{}, fmt, values...);
+      tjg::print(styled, tjg::color::text_style{}, fmt, values...);
       EXPECT_EQ(styled.str(), plain.str());
       EXPECT_EQ(styled.width(), plain.width());
 
@@ -347,7 +349,7 @@ TEST(color_ostream_test, empty_style_matches_std_print) {
 TEST(color_ostream_test, long_output) {
   std::ostringstream os;
   const auto text = std::string(4096, 'x');
-  tjg::color::print(os, tjg::color::emphasis::bold, "{}", text);
+  tjg::print(os, tjg::color::emphasis::bold, "{}", text);
   EXPECT_EQ(os.str(), text);
 }
 
@@ -355,7 +357,7 @@ TEST(color_ostream_test, formatting_error) {
   auto& previous = tjg::color::detail::get_style_writer<char>();
   std::ostringstream os;
   os << "original";
-  EXPECT_THROW(tjg::color::vprint_nonunicode(os, tjg::color::emphasis::bold, "{", std::make_format_args()),
+  EXPECT_THROW(tjg::vprint(os, tjg::color::emphasis::bold, "{", tjg::make_format_args()),
                std::format_error);
   EXPECT_EQ(os.str(), "original");
   EXPECT_EQ(&tjg::color::detail::get_style_writer<char>(), &previous);
@@ -380,14 +382,14 @@ TEST(color_ostream_test, stream_failure) {
   failing_streambuf buf;
   std::ostream os(&buf);
   buf.writes_before_failure = 2;
-  EXPECT_THROW(tjg::color::print(os, tjg::color::emphasis::bold, "{}", 42),
+  EXPECT_THROW(tjg::print(os, tjg::color::emphasis::bold, "{}", 42),
                std::ios_base::failure);
   EXPECT_TRUE(os.bad());
   EXPECT_TRUE(writer.style().empty());
   os.clear();
   os.exceptions(std::ios_base::badbit);
   buf.writes_before_failure = 1;
-  EXPECT_THROW(tjg::color::println(os, tjg::color::emphasis::bold, "{}", 42),
+  EXPECT_THROW(tjg::println(os, tjg::color::emphasis::bold, "{}", 42),
                std::ios_base::failure);
   EXPECT_TRUE(writer.style().empty());
 }

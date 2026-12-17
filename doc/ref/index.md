@@ -8,7 +8,7 @@ Browse by topic or by the public header you include.
 - Xterm-default palette: [indexed color behavior and fixed RGB conversions](color/colors/xterm-palette.md).
 - Text styles: [`text_style`](color/text_style/text_style/index.md), [`emphasis`](color/text_style/emphasis.md), [`fg`](color/text_style/fg.md), [`bg`](color/text_style/bg.md).
 - Styled text: [`basic_styled_text`](color/styled_text/basic_styled_text/index.md), [`styled_text`](color/styled_text/styled_text.md), [`styled`](color/styled.md), [`tagged`](color/styled_text/tagged.md).
-- Formatting and output: [`format`](color/format.md), [`print`](color/print.md), [`println`](color/println.md), [stream insertion](color/operator-insertion.md).
+- Formatting and output: [`format`](color/format.md), [runtime formatting](util/runtime-format.md), [`print`](color/print.md), [`println`](color/println.md), [`vprint`](color/vprint.md), [stream insertion](color/operator-insertion.md).
 - Terminal sequences: [SGR](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters) [helpers](color/sgr/index.md), [`parse_styled_text`](color/sgr/parse_styled_text.md), [`strip_ansi`](util/strip_ansi.md).
 - Shared tools: [TJG utilities](util/index.md).
 

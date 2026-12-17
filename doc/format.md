@@ -26,6 +26,22 @@ output iterator.
 
 ## `vformat`
 
+Use `tjg::make_format_args<Char>()` and `tjg::vformat()` from
+`<tjg/format.hpp>` to format a runtime pattern in any of the five character
+types. The argument store adapts both ordinary and styled arguments.
+
+```cpp
+auto value = tjg::color::bold(u8"Tokyo");
+auto args = tjg::make_format_args<char8_t>(value);
+auto message = tjg::vformat(u8"Result: {}", args);
+```
+
+See [Runtime formatting](ref/util/runtime-format.md) for argument lifetimes
+and the argument-store view.
+
+The existing explicit-style `tjg::color::vformat()` overloads use the
+standard library's native argument packs.
+
 ::: vformat(const text_style&, std::string_view, std::format_args)
     options:
       color_reference: true
@@ -36,7 +52,8 @@ output iterator.
     options:
       color_reference: true
 
-The `v` functions accept an argument pack created with `std::make_format_args`.
+The `tjg::color::vformat()` and `tjg::color::vformat_to()` overloads above
+accept an argument pack created with `std::make_format_args`.
 The referenced arguments must remain alive while the pack is used.
 
 ```cpp
