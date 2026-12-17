@@ -40,6 +40,8 @@ preserve all code units. Other conversions replace each malformed input
 code unit with U+FFFD. Strings and string views preserve embedded NULs.
 The pointer overload takes a NUL-terminated string.
 
+For styled text, use [`tjg::color::utf_transcode()`](styled_text/utf_transcode.md).
+
 ## Example
 
 ```cpp

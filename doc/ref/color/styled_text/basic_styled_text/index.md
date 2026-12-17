@@ -127,6 +127,7 @@ outermost style stays unchanged.
 | [`strike`](../strike.md)                    | Applies crossed-out text.                                               |
 | [`strip_ansi`](../../sgr/strip_ansi.md)     | Removes escape sequences while preserving styles and grouping.          |
 | [`display_width`](../../display_width.md) | Measures columns for field padding.                                    |
+| [`utf_transcode`](../utf_transcode.md)       | Converts the text encoding while preserving styles and grouping.       |
 | [`measure_wrap`](../measure_wrap.md)      | Measures explicit lines and wrap opportunities.                        |
 | [`word_wrap`](../word_wrap.md)              | Wraps text into lines by display width while preserving styles.         |
 | [Styled string utilities](../string-utilities.md) | Split, trim, compare, change case, or align styled values.              |
