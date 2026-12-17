@@ -113,21 +113,44 @@ not visual review or deployment; record those checks separately.
 ## Taskwarrior beta validation
 
 The local and pushed `beta/TaskWarrior` tips match at
-`59ed0307113cce3a0faf327912009b8165a560ea`, a merge commit with parents
-`c728d405d6518b51d8bcce7020e81e599c22a6e9` (`feat/TransformSpans`) and
-`e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577` (`feat/NewBs`).
-The merge tree is `50890fb26d3864e0b4456662f6a39ca0d46747a4`.
+`c36d8cbc8f4fb108be3f17adf1ac24d4e69110a6`, a merge commit with parents
+`59ed0307113cce3a0faf327912009b8165a560ea` (previous beta) and
+`951232fd8877120b2c0578e34e54ec85e0887493` (`feat/TransformSpans`).
+It retains `feat/NewBs` at `e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`.
+The merge tree is `53b1fa0d172252bd9002ccd72441e2f5ae0e96a7`.
 
-No platform or guide workflow runs were found for the combined commit on
-December 17. No local test result for that tree has been recorded. The
-separate candidate results below apply to their respective commits.
-The beta is prepared for Taskwarrior refactor team feedback.
+All nine platform jobs and the guide build passed on December 17 for the
+exact combined commit, including the GCC ASan/UBSan job.
+
+| Workflow                                                                  | Configurations                                                             | Result     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50060052457)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50060145317)       | LLVM 20/libc++ Debug and Release                                           | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50060086155)     | MSVC v143 x64 Debug and Release                                            | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50060183935) | Python 3.14 guide build                                                    | 1/1 passed |
+
+All platform jobs completed their build and test steps. Guide artifact
+upload and publication were skipped as configured. No separate local
+test run for the combined tree has been recorded. The beta is ready for
+Taskwarrior refactor team evaluation.
 
 ## TransformSpans candidate validation
 
 The local and pushed `feat/TransformSpans` tips match at
-`c728d405d6518b51d8bcce7020e81e599c22a6e9`. All nine platform jobs and the
-guide build passed for that exact SHA, including the GCC sanitizer job.
+`951232fd8877120b2c0578e34e54ec85e0887493`, adding styled UTF transcoding
+since `c728d405d6518b51d8bcce7020e81e599c22a6e9`. The latest committed tree
+is `18df914626a3e6a221c212a568636ca26286ac4d`. All 25 local CTest entries
+and the guide build passed on its final source tree with `./build.bash`,
+using MSYS2 GCC 16.2 in Debug C++23 mode with warnings treated as errors.
+No Google Test skips were reported. The new regressions exercise all 25
+source/destination character-type combinations, the complete style tree,
+empty spans, embedded NULs, malformed UTF, and source preservation.
+No separate CI runs were found for `951232f`. Its changes passed CI as
+part of the combined beta commit above.
+
+The preceding TransformSpans commit at
+`c728d405d6518b51d8bcce7020e81e599c22a6e9` passed all nine platform jobs
+and the guide build for that exact SHA, including the GCC sanitizer job.
 
 | Workflow                                                                  | Configurations                                                             | Result     |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
@@ -137,11 +160,8 @@ guide build passed for that exact SHA, including the GCC sanitizer job.
 | [Color guide](https://github.com/tjgolubi/color/actions/runs/50051447848) | Python 3.14 guide build                                                    | 1/1 passed |
 
 Guide artifact upload and publication were skipped as configured for the
-feature branch. All 25 local CTest entries passed using MSYS2 GCC 16.2,
-Debug, C++23, `TJG_TEST=ON`, and `TJG_WERROR=ON` with `./build.bash` on the
-final source tree before committing. The guide also built successfully.
-No Google Test skips were reported. The committed tree is
-`bd2535157c3d5e76cdcd5787ea406e0cf8daa539`.
+feature branch. Local validation of the preceding commit also passed all
+25 CTest entries and built the guide using `./build.bash`.
 
 The styled-text regressions exercise span and unit callbacks across all five
 character types, inherited and absolute styles, the selection of the
@@ -192,8 +212,9 @@ ctest --test-dir build -R '^bs-(decode|encode)-test$' --output-on-failure
 The codec tests cover escape grammar, policies, character-type conversion,
 offsets and resumption, constant evaluation, and iterator exceptions. The
 full suite also checks allocation policies, disabled exceptions, and the
-installed package. The candidate is included in `beta/TaskWarrior`. Its
-integration into `dev` and final guide check remain pending.
+installed package. The candidate is included in `beta/TaskWarrior`, where
+the combined tree passed the guide build and platform tests. A separate
+guide check at `e0d8aec` and integration into `dev` remain pending.
 
 ## Current `dev` validation
 

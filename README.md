@@ -33,19 +33,19 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The active library branch is `beta/TaskWarrior`, pushed at
-`59ed0307113cce3a0faf327912009b8165a560ea`. Terry created it for evaluation by
-the Taskwarrior refactor team. The merge commit has these two parents:
+`c36d8cbc8f4fb108be3f17adf1ac24d4e69110a6`. Terry created it for evaluation by
+the Taskwarrior refactor team. It merges the updated TransformSpans branch
+into the previous beta at `59ed030`, combining these feature tips:
 
-- `feat/TransformSpans` at `c728d405d6518b51d8bcce7020e81e599c22a6e9`,
+- `feat/TransformSpans` at `951232fd8877120b2c0578e34e54ec85e0887493`,
   adding span-level callbacks and optional effective styles to all four
-  traversal methods.
+  traversal methods, as well as styled-text UTF transcoding.
 - `feat/NewBs` at `e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`, replacing the
   former backslash utilities with a policy-based codec in
   `<tjg/bs_codec.hpp>`.
 
-Both components passed the nine platform CI jobs. The TransformSpans guide
-build passed, and the NewBs guide check for its final commit remains pending.
-The combined beta commit has no recorded local or GitHub CI validation yet.
+All nine platform CI jobs and the guide build passed for the combined beta
+commit. The separately recorded component results apply to their exact SHAs.
 See [BuildAndTest.md](BuildAndTest.md#taskwarrior-beta-validation).
 Feedback and integration of the features into `dev` are pending.
 
@@ -76,6 +76,18 @@ units or spans for empty results. Identical replacement text retains its
 shared storage, and a wholly unchanged transformation preserves cached
 `text_view()` results. Callback or allocation failure preserves the original
 value. Both visitor methods require a void callback.
+
+The second TransformSpans commit adds `tjg::color::utf_transcode<To>()`
+in `<tjg/color/styled_text.hpp>`. It converts each text span independently
+using the existing `tjg::utf_transcode()` string functions and returns an
+owning `basic_styled_text<To>`. It supports every combination of the five
+character types, preserves the complete style structure and embedded nulls,
+and leaves the source unchanged. Identical character types use the normal
+styled-text copy, sharing immutable strings. As with plain transcoding,
+`char` and `char8_t` carry UTF-8 and conversions between them preserve bytes.
+Other cross-encoding conversions replace malformed units with U+FFFD.
+This allows Taskwarrior to migrate styled command output incrementally to
+`u8styled_text` while preserving its styles.
 
 `9cd26c7` integrates `fix/TextStyle`. `overlay()` applies enclosing
 overrides and `underlay()` applies enclosing defaults. Both leave an absolute receiving style unchanged.

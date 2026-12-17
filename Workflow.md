@@ -100,6 +100,11 @@ with `underlay()` and reuse that style for the units of the same span.
 Preserve shared text storage for identical replacements and apply replacements
 only after all callbacks and allocations have succeeded.
 
+Styled-text utility overloads belong in `tjg::color`, including styled
+`utf_transcode()` in `<tjg/color/styled_text.hpp>`. Keep the plain UTF
+transcoding header independent of styled text. Transcode spans individually
+and retain their stored styles and enclosing groups.
+
 Do not reintroduce `detail::output` or an equivalent erased callback per
 output code unit. That bridge was removed because it added indirect calls
 to iterator-dependent rendering. Keep those paths templated in headers;

@@ -147,14 +147,17 @@ for `dev` commit `3fa0c46`. The publication includes the
 and the
 [`for_each()` reference](https://tjgolubi.github.io/color/ref/color/styled_text/basic_styled_text/for-each.html).
 
-The span traversal and effective-style callback guide and reference updates
-on `feat/TransformSpans` passed their
-[guide build](https://github.com/tjgolubi/color/actions/runs/50051447848) at
-`c728d40`. The backslash codec guide and reference updates on `feat/NewBs`
-passed the guide build at `be65a96`, and the final candidate `e0d8aec` awaits
-its guide build. Both sets of updates are included in `beta/TaskWarrior`
-at `59ed030`. No guide run has been recorded for the combined commit.
-The live guide continues to reflect the `dev` publication above.
+The [beta guide build](https://github.com/tjgolubi/color/actions/runs/50060183935)
+passed at `beta/TaskWarrior` commit `c36d8cb`. It includes span traversal,
+effective-style callbacks, `tjg::color::utf_transcode()`, and the backslash
+codec guide and API reference. Artifact upload and publication were skipped
+as configured for the beta branch. The live guide continues to reflect the
+`dev` publication above.
+
+The guide build on `feat/TransformSpans` at `c728d40` passed, and the guide
+built locally on the final source tree for `951232f`. `feat/NewBs` passed
+the guide build at `be65a96`. No separate guide workflow has run for
+`e0d8aec`.
 
 For the earlier absolute-style update at `9cd26c7`, the live [Text Styles guide](https://tjgolubi.github.io/color/text-style.html#absolute-styles),
 [Styled Text guide](https://tjgolubi.github.io/color/styled.html#absolute-spans-ignore-the-surrounding-style),
