@@ -429,10 +429,41 @@ status.transform([](char c) { return tjg::to_upper(c); });
 ```
 
 These callbacks receive one code unit for `char` or `wchar_t`, or a read-only
-grapheme view for the explicit UTF types. Each grapheme cluster must fit
-within one styled text span. For searching, lookahead, or custom traversal,
+grapheme view for the explicit UTF types. Both also accept a second,
+read-only `const text_style&` argument describing the effective style of the
+source span. Each grapheme cluster must fit within one styled text span.
+For searching, lookahead, or custom traversal,
 take a [`text_view()`](ref/color/styled_text/basic_styled_text/text_view.md).
 It lets you search the contiguous text across style changes.
+
+### Visiting and replacing text spans
+
+Use [`for_each_span()`](ref/color/styled_text/basic_styled_text/for-each-span.md)
+to inspect each complete text span in order, or
+[`transform_spans()`](ref/color/styled_text/basic_styled_text/transform-spans.md)
+to replace its text. Both callbacks receive a read-only string view of the
+span, for all five character types. Replacements retain their source styles.
+Returning empty text removes the span.
+
+```cpp
+using namespace tjg::color;
+auto status = bold(" Ready ") + underline(" set ");
+status.transform_spans([](std::string_view span) {
+  return tjg::trim(span);
+});
+// The text is "Readyset", with "Ready" bold and "set" underlined.
+```
+
+Both functions also accept a callback with a second, read-only
+`const text_style&` argument. It describes the span's effective style within
+the styled text, including enclosing styles and absolute boundaries.
+
+```cpp
+status.transform_spans([](std::string_view span, const text_style& style) {
+  return style.is_bold() ? tjg::to_upper(span) : std::string{span};
+});
+// The text is "READYset", with the same styles.
+```
 
 ### Wrapping text into lines
 
