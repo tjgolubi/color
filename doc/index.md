@@ -61,7 +61,7 @@ for StyledTextDemo, Tagged, TableDemo, and WrapTable.
 | `<tjg/color/colors.hpp>`      | Color values, named colors, and `color_t`            |
 | `<tjg/color/text_style.hpp>`  | Color values, emphasis, and `text_style`             |
 | `<tjg/color/styled_text.hpp>` | Nested styled text, markup parsing, and wrapping    |
-| `<tjg/backslash.hpp>`         | Backslash escaping and unescaping for strings       |
+| `<tjg/bs_codec.hpp>`          | Policy-based backslash encoding and decoding        |
 | `<tjg/strip_ansi.hpp>`        | ANSI escape removal from strings                    |
 | `<tjg/utility.hpp>`           | Character-type concept and cast helpers             |
 

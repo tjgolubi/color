@@ -75,7 +75,8 @@ foreach (
   word-wrap
   parse-styled-text
   tagged
-  backslash
+  bs-decode
+  bs-encode
   inline-buffer)
   add_executable(${name}-test ${name}-test.cc)
   target_link_libraries(${name}-test PRIVATE tjg-test-main)

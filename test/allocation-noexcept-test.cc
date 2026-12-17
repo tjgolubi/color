@@ -1,6 +1,8 @@
 #include "tjg/color.hpp"
 #include "test-support.h"
 
+#include <stdexcept>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -17,7 +19,9 @@ template <typename Char> constexpr bool check_policy() {
   static_assert(noexcept(tjg::color::to_sgr(tjg::color::text_style{},
                                          tjg::color::text_style{})) ==
                 allocation_noexcept);
-  static_assert(!noexcept(tjg::backslash_unescape(
+  static_assert(!noexcept(tjg::bs_decode(
+      std::basic_string_view<Char>{})));
+  static_assert(!noexcept(tjg::bs_encode(
       std::basic_string_view<Char>{})));
   static_assert(!noexcept(tjg::color::wrap_sgr<Char>(tjg::color::text_style{},
                                            std::basic_string_view<Char>{})));
@@ -34,7 +38,13 @@ TEST(allocation_noexcept_test, bounded_sgr) {
 }
 
 TEST(allocation_noexcept_test, decoding_errors_still_throw) {
-  EXPECT_THROW((void)tjg::backslash_unescape("\\xzz"), std::invalid_argument);
+  using strict = tjg::bs_policy<tjg::DefaultBsPolicy<char>::kinds,
+                                tjg::bs_encoding::native,
+                                tjg::bs_error::strict>;
+  char output[8]{};
+  EXPECT_THROW((tjg::bs_decode_to<char, strict>(output,
+                                               std::string_view{"\\xzz"})),
+               std::invalid_argument);
 }
 
 template <typename Char> constexpr bool check_tree_policy() {

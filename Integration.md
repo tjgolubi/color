@@ -19,7 +19,7 @@ standard library with working `<format>` and `<print>`.
 | `<tjg/word_wrap.hpp>` | Measure and wrap plain text. |
 | `<tjg/utf_transcode.hpp>` | Convert between UTF encodings. |
 | `<tjg/strip_ansi.hpp>` | Strip ANSI escape sequences from strings. |
-| `<tjg/backslash.hpp>` | Escape control characters or decode backslash escapes. |
+| `<tjg/bs_codec.hpp>` | Encode and decode backslash escapes with optional encoding and error policies. |
 | `<tjg/inline_buffer.hpp>` | Fixed-capacity character buffers with inline storage. |
 
 See the [utility reference](doc/ref/util/index.md) for the plain-text APIs
@@ -56,8 +56,9 @@ Keep the referenced arguments alive while using the pack. Use positional
 arguments for dynamic width and precision, as in `"{0:>{1}.{2}}"`.
 
 Invalid runtime format strings throw `std::format_error`. Backslash decoding
-throws `std::invalid_argument` for malformed escapes and `std::out_of_range`
-for octal escapes above 255.
+with `tjg::bs_decode()` preserves undecodable escapes. Use `tjg::bs_decode_to()`
+with a strict policy to throw on malformed or out-of-range escapes. See the
+[codec reference](doc/ref/util/index.md#tjgbs_codechpp) for details.
 
 ## SGR output
 
