@@ -270,10 +270,11 @@ when the groups and their stored styles must match at every level.
 ### Measuring text width
 
 See the [Unicode guide](unicode.md) for character types, grapheme iteration,
-and conversions between UTF encodings.
+and conversions between Latin-1 and UTF encodings.
 
-`styled_text` and `wstyled_text` count one column per code unit and pass
-their text units through unchanged. Use `u8styled_text`, `u16styled_text`,
+Use `styled_text` for Latin-1 text. Both `styled_text` and `wstyled_text`
+count one column per code unit and pass their text units through unchanged.
+Use `u8styled_text`, `u16styled_text`,
 or `u32styled_text` to measure UTF-8, UTF-16, or UTF-32 by grapheme.
 `u8styled_text` writes UTF-8 to narrow output. The UTF-16 and UTF-32 types
 write to wide output, emitting UTF-16 for 16-bit `wchar_t` and UTF-32 for
@@ -778,7 +779,7 @@ the corresponding controls. `\e` represents ESC (`0x1b`); it is an extension to
 the standard C++ escape spellings. It uses `\xhh` with two lowercase hexadecimal
 digits for other ASCII C0 controls and DEL (`0x7f`), including `\x00` for NUL.
 Literal backslashes become `\\` and double quotes become `\"`. Other code units,
-including non-ASCII text and UTF-8 bytes, are preserved. No surrounding quotes
+including non-ASCII Latin-1 bytes, are preserved. No surrounding quotes
 are added.
 
 `backslash_unescape` recognizes those forms, plus `\'` for an apostrophe and
@@ -789,8 +790,10 @@ exactly two hex digits, and an octal escape consumes at most three digits.
 Subsequent digits remain ordinary text.
 
 Unicode escapes take exactly four hex digits after `\u` and eight after `\U`.
-For example, `backslash_unescape("\\u754C\\U0001F600")` produces the UTF-8 string
-`界😀`. Wide output uses UTF-16 with 16-bit `wchar_t` and UTF-32 with 32-bit
+For example, `backslash_unescape("\\u754C\\U0001F600")` writes the UTF-8 bytes
+for `界😀`. This narrow decoder produces encoded bytes for Unicode escapes.
+Use Latin-1 input with [`utf_transcode()`](ref/color/utf_transcode.md).
+Wide output uses UTF-16 with 16-bit `wchar_t` and UTF-32 with 32-bit
 `wchar_t`. Use `\U` for a code point above `U+FFFF`.
 
 Unknown or malformed escapes throw `std::invalid_argument`. Examples include

@@ -1,4 +1,4 @@
-# [TableDemo](https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemo.cpp)
+# [TableDemo](https://github.com/tjgolubi/color/blob/dev/demo/TableDemo.cpp)
 
 This demo builds a dashboard with colored columns, emphasis across a row,
 and a warning that uses its own style. Each row fits on one terminal line.
@@ -27,17 +27,24 @@ with foreground and background colors. The Notes column uses
 text so column padding follows display width.
 
 ```cpp
-using namespace tjg::color;
+namespace clr = tjg::color;
+using clr::u8styled_text;
+using clr::text_style;
+using clr::fg;
+using clr::bg;
+using tc = clr::term_color;
+using clr::rgb;
+using clr::styled;
 
-constexpr auto notes_color = fg(term_color::white).bg(rgb::indigo);
+constexpr auto notes_color = fg(tc::white).bg(rgb::indigo);
 
 auto cell(u8styled_text text, text_style column) -> u8styled_text {
   return underlay(column, text);
 }
 
-auto nas_note = u8styled_text{u8"All", fg(term_color::red).bg(term_color::cyan)}
+const auto nas_note = u8styled_text{u8"All", fg(tc::red).bg(tc::cyan)}
               + u8" volumes "
-              + u8styled_text{u8"healthy", fg(term_color::green)};
+              + u8styled_text{u8"healthy", fg(tc::green)};
 ```
 
 With `cell(nas_note, notes_color)`, `All` keeps its red foreground and cyan
@@ -50,14 +57,15 @@ colors throughout the relative cell contents.
 ## Combine row emphasis with fixed-width fields
 
 The demo's `print_row` function passes the row style to
-[`tjg::color::println()`](ref/color/println.md) and formats four cells.
+[`clr::println()`](ref/color/println.md) and formats four cells.
+The `u8` format string selects UTF-8 output.
 
 ```cpp
-tjg::color::println(row, "{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
-                         cell(std::move(service), service_color),
-                         cell(std::move(status),  status_color),
-                         cell(std::move(latency), latency_color),
-                         cell(std::move(notes),   notes_color));
+clr::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
+             cell(std::move(service), service_color),
+             cell(std::move(status),  status_color),
+             cell(std::move(latency), latency_color),
+             cell(std::move(notes),   notes_color));
 ```
 
 Service and Notes are left-aligned, Status is centered, and Latency is
@@ -78,10 +86,9 @@ for a red-on-white warning. Its emphasis includes
 [`blink()`](ref/color/text_style/text_style/blink.md).
 
 ```cpp
-using namespace tjg::color;
 constexpr auto critical_style =
-                          fg(rgb::red).bg(rgb::white).bold().blink().absolute();
-auto db_note = u8"Connection refused: "
+    fg(rgb::red).bg(rgb::white).bold().blink().absolute();
+const auto db_note = u8"Connection refused: "
              + u8styled_text{u8"CRITICAL!", critical_style}
              + u8" Database service is unavailable";
 ```
@@ -96,6 +103,15 @@ explanation.
 display width of four columns. An ANSI-capable terminal shows the native
 styling, including blink where supported.
 
+The title and final request ID use `tjg::println()` from
+`<tjg/print.hpp>`. The request ID's own style is supplied through
+`styled()`, and its UTF-8 format string preserves the em dash.
+
+```cpp
+tjg::println(u8"\nRequest ID: {:04x} — completed",
+             styled(42, fg(tc::bright_cyan)));
+```
+
 ## Center a cell with stream insertion
 
 [TableDemoOstream](https://github.com/tjgolubi/color/blob/dev/demo/TableDemoOstream.cpp)
@@ -108,7 +124,7 @@ right. The status keeps its original styles.
 ```cpp
 out        << std::left << std::setw(16)
            << cell(std::move(service), service_color, row)
-    << ' ' << cell(tjg::color::center(status, 12), status_color, row)
+    << ' ' << cell(clr::center(status, 12), status_color, row)
     << ' ' << std::right << std::setw(12)
            << cell(std::move(latency), latency_color, row)
     << ' ' << std::left << std::setw(30)

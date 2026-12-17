@@ -16,8 +16,8 @@ auto standard_file(std::ostream& os) noexcept -> FILE* {
 
 } // local
 
-detail::print_writer_scope::print_writer_scope(std::ostream& os)
-  : print_writer_scope{standard_file(os)}
+detail::print_writer_scope::print_writer_scope(std::ostream& os, bool wide)
+  : print_writer_scope{standard_file(os), wide}
 {}
 
 void vprint_nonunicode(std::ostream& os,

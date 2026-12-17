@@ -1,17 +1,18 @@
 #include <tjg/color.hpp>
-
-#include <print>
+#include <tjg/print.hpp>
 #include <utility>
 
-using tjg::color::u8styled_text;
-using tjg::color::text_style;
-using tjg::color::fg;
-using tjg::color::bg;
-using tc = tjg::color::term_color;
-using tjg::color::rgb;
-using tjg::color::styled;
-using tjg::color::bold;
-using tjg::color::faint;
+namespace clr = tjg::color;
+
+using clr::u8styled_text;
+using clr::text_style;
+using clr::fg;
+using clr::bg;
+using tc = clr::term_color;
+using clr::rgb;
+using clr::styled;
+using clr::bold;
+using clr::faint;
 
 namespace {
 
@@ -38,7 +39,7 @@ void print_row(u8styled_text service,
                u8styled_text notes,
                text_style row = {})
 {
-  tjg::color::println(row, "{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
+  clr::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
                cell(std::move(service), service_color),
                cell(std::move(status),  status_color),
                cell(std::move(latency), latency_color),
@@ -48,10 +49,10 @@ void print_row(u8styled_text service,
 } // local
 
 int main() {
-  tjg::color::println("SYSTEM HEALTH DASHBOARD\n");
+  tjg::println(u8"SYSTEM HEALTH DASHBOARD\n");
 
   // Column headings inherit bold and underline from the row.
-  print_row(u8"Service", u8"Status", u8"Latency", u8"Notes", tjg::color::bold().underline());
+  print_row(u8"Service", u8"Status", u8"Latency", u8"Notes", clr::bold().underline());
 
   // Normal row.
   const auto ok = u8styled_text{u8"OK", fg(tc::bright_green)};
@@ -85,6 +86,6 @@ int main() {
   print_row(u8"Old server", u8"OFFLINE", u8"--", u8"Maintenance mode", faint());
 
   // Style only the hexadecimal ID; the suffix uses the surrounding style.
-  tjg::color::println("\nRequest ID: {:04x} — completed",
+  tjg::println(u8"\nRequest ID: {:04x} — completed",
                styled(42, fg(tc::bright_cyan)));
 } // main

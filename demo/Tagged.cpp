@@ -1,7 +1,7 @@
 /// Prints a styled release note at different widths and alignments.
 #include <tjg/color.hpp>
+#include <tjg/print.hpp>
 
-#include <print>
 #include <string_view>
 
 int main() {
@@ -20,15 +20,15 @@ int main() {
 
   auto heading_emphasis = em::reverse | em::bold;
 
-  clr::println("{:^80}\n\n{:<40}\n",
+  tjg::println(u8"{:^80}\n\n{:<40}\n",
                styled(">>> 40 columns, left aligned <<<", heading_emphasis),
                wrapped(note));
 
-  clr::println("{:^80}\n\n{:>40}\n",
+  tjg::println(u8"{:^80}\n\n{:>40}\n",
                styled(">>> 40 columns, right aligned <<<", heading_emphasis),
                wrapped(note));
 
-  clr::println("{:^80}\n\n{:<64}\n",
+  tjg::println(u8"{:^80}\n\n{:<64}\n",
                styled(">>> 64 columns, left aligned <<<", heading_emphasis),
                wrapped(note));
 } // main

@@ -129,9 +129,10 @@ void vprint_unicode(std::ostream& os, const text_style& style,
  *
  *     tjg::color::print(os, tjg::color::text_style{tjg::color::emphasis::bold}, "Result: {}", 42);
  */
-template<typename... T>
+template<typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::format_string<T...>>
 void print(std::ostream& os, const text_style& style,
-           std::format_string<T...> fmt, T&&... args)
+           F&& fmt, T&&... args)
 {
   const auto writer_scope = detail::print_writer_scope{os};
   auto writer = [&](const char* data, std::size_t size)
@@ -142,8 +143,9 @@ void print(std::ostream& os, const text_style& style,
   scope.finish();
 }
 
-template<typename... T>
-void print(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
+template<typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::format_string<T...>>
+void print(std::ostream& os, F&& fmt, T&&... args) {
   const auto writer_scope = detail::print_writer_scope{os};
   const auto scope = detail::reset_style_scope<char>{};
   std::print(os, fmt, std::forward<T>(args)...);
@@ -153,9 +155,10 @@ void print(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
  * Prints formatted text to `os` using `style`, then restores the enclosing
  * style.
  */
-template<typename... T>
+template<typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::format_string<T...>>
 void println(std::ostream& os, const text_style& style,
-             std::format_string<T...> fmt, T&&... args)
+             F&& fmt, T&&... args)
 {
   const auto writer_scope = detail::print_writer_scope{os};
   auto writer = [&](const char* data, std::size_t size)
@@ -166,8 +169,9 @@ void println(std::ostream& os, const text_style& style,
   scope.finish();
 }
 
-template<typename... T>
-void println(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
+template<typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::format_string<T...>>
+void println(std::ostream& os, F&& fmt, T&&... args) {
   const auto writer_scope = detail::print_writer_scope{os};
   const auto scope = detail::reset_style_scope<char>{};
   std::println(os, fmt, std::forward<T>(args)...);
@@ -193,3 +197,5 @@ auto operator<<(std::basic_ostream<Char>& os,
 { return operator<<(os, value); }
 
 } // tjg::color
+
+#include "format-print.hpp"

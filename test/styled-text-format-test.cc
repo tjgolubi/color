@@ -27,13 +27,46 @@ TEST(styled_text_format_test, utf_transcode_between_code_unit_types) {
   EXPECT_EQ(utf_transcode<char32_t>(wide), utf32);
   EXPECT_EQ(utf_transcode<char32_t>(u"\U0001f600"), U"\U0001f600");
   const auto bytes = utf_transcode<char>(utf8);
-  EXPECT_EQ(utf_transcode<char32_t>(bytes), utf32);
+  EXPECT_EQ(bytes, (std::string_view{"A\0\xe9??", 5}));
+  EXPECT_EQ(utf_transcode<char32_t>(bytes),
+            (std::u32string_view{U"A\0\u00e9??", 5}));
   EXPECT_EQ(utf_transcode<char>(utf32), bytes);
-  EXPECT_EQ(utf_transcode<char8_t>(bytes), utf8);
-  EXPECT_EQ(utf_transcode<char8_t>("\xff"), std::u8string{char8_t{0xff}});
-  EXPECT_EQ(utf_transcode<char32_t>("\xff"), U"\ufffd");
+  EXPECT_EQ(utf_transcode<char>(utf16), bytes);
+  EXPECT_EQ(utf_transcode<char>(wide), bytes);
+  EXPECT_EQ(utf_transcode<char8_t>(bytes),
+            (std::u8string_view{u8"A\0\u00e9??", 6}));
+  EXPECT_EQ(utf_transcode<char8_t>("\xff"), u8"\u00ff");
+  EXPECT_EQ(utf_transcode<char32_t>("\xff"), U"\u00ff");
+  EXPECT_EQ(utf_transcode<char8_t>("\xc3\xa9"), u8"\u00c3\u00a9");
   EXPECT_EQ(utf_transcode<char8_t>(u"\xd800" u"x"), u8"\ufffdx");
+  EXPECT_EQ(utf_transcode<char>(u"\xd800" u"x"), "?x");
+  const auto malformed = std::u8string{char8_t{0xff}};
+  EXPECT_EQ(utf_transcode<char>(malformed), "?");
+  EXPECT_EQ(utf_transcode<char32_t>(malformed), U"\ufffd");
+  EXPECT_EQ(utf_transcode<char8_t>(malformed), malformed);
 } // utf_transcode_between_code_unit_types
+
+TEST(styled_text_format_test, utf_transcode_all_latin1_code_units) {
+  using tjg::utf_transcode;
+  auto bytes = std::string{};
+  auto scalars = std::u32string{};
+  for (int cp = 0; cp <= 0xff; ++cp) {
+    bytes.push_back(static_cast<char>(cp));
+    scalars.push_back(static_cast<char32_t>(cp));
+  }
+  EXPECT_EQ(utf_transcode<char>(bytes), bytes);
+  EXPECT_EQ(utf_transcode<char32_t>(bytes), scalars);
+  EXPECT_EQ(utf_transcode<char>(scalars), bytes);
+  const auto utf8 = utf_transcode<char8_t>(bytes);
+  const auto utf16 = utf_transcode<char16_t>(bytes);
+  const auto wide = utf_transcode<wchar_t>(bytes);
+  EXPECT_EQ(utf8, utf_transcode<char8_t>(scalars));
+  EXPECT_EQ(utf16, utf_transcode<char16_t>(scalars));
+  EXPECT_EQ(wide, utf_transcode<wchar_t>(scalars));
+  EXPECT_EQ(utf_transcode<char>(utf8), bytes);
+  EXPECT_EQ(utf_transcode<char>(utf16), bytes);
+  EXPECT_EQ(utf_transcode<char>(wide), bytes);
+}
 
 TEST(styled_text_format_test, display_width_of_strings_and_styled_text) {
   using namespace tjg::color;

@@ -6,14 +6,16 @@
 #include <utility>
 #include <cstddef>
 
-using tjg::color::u8styled_text;
-using tjg::color::text_style;
-using tjg::color::fg;
-using tjg::color::bg;
-using tc = tjg::color::term_color;
-using tjg::color::rgb;
-using tjg::color::bold;
-using tjg::color::faint;
+namespace clr = tjg::color;
+
+using clr::u8styled_text;
+using clr::text_style;
+using clr::fg;
+using clr::bg;
+using tc = clr::term_color;
+using clr::rgb;
+using clr::bold;
+using clr::faint;
 
 namespace {
 
@@ -47,7 +49,7 @@ void print_row(std::ostream& out,
   // setw() applies to one cell. Width is a minimum, so use notes that fit.
   out        << std::left << std::setw(16)
              << cell(std::move(service), service_color, row)
-      << ' ' << cell(tjg::color::center(status, 12), status_color, row)
+      << ' ' << cell(clr::center(status, 12), status_color, row)
       << ' ' << std::right << std::setw(12)
              << cell(std::move(latency), latency_color, row)
       << ' ' << std::left << std::setw(30)

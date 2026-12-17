@@ -4,10 +4,10 @@ Include `<tjg/strutil.hpp>`. The functions are in namespace `tjg`.
 See [styled string utilities](../color/styled_text/string-utilities.md) for
 the overloads that operate on styled text.
 
-`char` and `wchar_t` use code units and ASCII classification. Code units
-above ASCII are printable and graphical. The UTF-8, UTF-16, and UTF-32
-overloads work with extended grapheme clusters. A malformed UTF code unit
-forms its own unit and fails the classification predicates.
+Latin-1 `char` text and `wchar_t` text use code units and ASCII classification.
+Code units above ASCII are printable and graphical. The UTF-8, UTF-16, and
+UTF-32 overloads work with extended grapheme clusters. A malformed UTF code
+unit forms its own unit and fails the classification predicates.
 
 ## Synopsis
 

@@ -79,12 +79,12 @@ zero.
 
 ### Encodings and widths
 
-For plain and styled input alike, `char` and `wchar_t` use ASCII break rules
-and count one display column per retained code unit. The `char8_t`,
-`char16_t`, and `char32_t` overloads keep each extended grapheme cluster
-together and estimate its display width using Unicode 18.0.0 data. For styled
-input, each grapheme must be wholly contained in one text span. Malformed
-Unicode code units each occupy one column and are preserved.
+For plain and styled input alike, Latin-1 `char` text and `wchar_t` text use
+ASCII break rules and count one display column per retained code unit.
+The `char8_t`, `char16_t`, and `char32_t` overloads keep each extended grapheme
+cluster together and estimate its display width using Unicode 18.0.0 data.
+For styled input, each grapheme must be wholly contained in one text span.
+Malformed Unicode code units each occupy one column and are preserved.
 
 These widths use the same display-symbol rules as
 [`display_width()`](../display_width.md), with wrapping normalization applied

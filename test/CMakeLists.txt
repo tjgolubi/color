@@ -61,10 +61,12 @@ foreach (
   name
   allocation-noexcept
   error-support
+  format
   hash-support
   color
   color-debug
   color-std-format
+  color-tjg-format
   color-ostream
   color-assert
   color-wide

@@ -41,7 +41,9 @@ public:
 
 A character buffer with fixed inline capacity. It maintains an explicit size. Its contents need not be null-terminated. `data()` points to its storage and `view()` covers the initialized prefix of length `size()`.
 
-A wide buffer accepts narrow characters by widening their unsigned byte values. This operation does not decode UTF-8. See [`inline_buffer`](../inline_buffer.md) for the narrow alias.
+A wide buffer accepts narrow characters by widening their unsigned byte
+values. For Latin-1 input, these are the corresponding code-point values.
+See [`inline_buffer`](../inline_buffer.md) for the narrow alias.
 
 ## Type definitions
 

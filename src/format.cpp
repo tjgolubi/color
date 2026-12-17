@@ -61,10 +61,15 @@ template auto exchange_style_writer<char>(style_writer<char>&) noexcept
 template auto exchange_style_writer<wchar_t>(style_writer<wchar_t>&) noexcept
   -> style_writer<wchar_t>*;
 
-print_writer_scope::print_writer_scope(FILE* fp) {
+print_writer_scope::print_writer_scope(FILE* fp, bool wide) {
   if (&get_style_writer<char>() == &default_sgr_writer<char>() && !is_tty(fp)) {
     static style_writer<char> plain;
     _selection.emplace(plain);
+  }
+  if (wide && &get_style_writer<wchar_t>() == &default_sgr_writer<wchar_t>()
+      && &get_style_writer<char>() != &default_sgr_writer<char>()) {
+    _wide_bridge.emplace(get_style_writer<char>());
+    _wide_selection.emplace(*_wide_bridge);
   }
 }
 

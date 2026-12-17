@@ -17,7 +17,7 @@ standard library with working `<format>` and `<print>`.
 | `<tjg/strutil.hpp>` | Classify, split, trim, match, case-convert, or align plain text. |
 | `<tjg/display_width.hpp>` | Measure plain-text display columns and iterate over display symbols. |
 | `<tjg/word_wrap.hpp>` | Measure and wrap plain text. |
-| `<tjg/utf_transcode.hpp>` | Convert between UTF encodings. |
+| `<tjg/utf_transcode.hpp>` | Convert between Latin-1 and UTF encodings. |
 | `<tjg/strip_ansi.hpp>` | Strip ANSI escape sequences from strings. |
 | `<tjg/backslash.hpp>` | Escape control characters or decode backslash escapes. |
 | `<tjg/inline_buffer.hpp>` | Fixed-capacity character buffers with inline storage. |

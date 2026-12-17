@@ -60,10 +60,10 @@ Measurements exclude hanging indent. The input remains unchanged.
 | `line_count` | Number of explicit lines, including leading and interior blank lines. Trailing blank lines are ignored. |
 
 No-break spaces and forced splits do not create measurement boundaries.
-For plain and styled input alike, `char` and `wchar_t` count one column per
-retained code unit. The `char8_t`, `char16_t`, and `char32_t` overloads
-count grapheme display widths. Both functions use the display-symbol widths
-of [`display_width()`](../display_width.md) after wrapping normalization.
+For plain and styled input alike, Latin-1 `char` text and `wchar_t` text count
+one column per retained code unit. The `char8_t`, `char16_t`, and `char32_t`
+overloads count grapheme display widths. Both functions use the display-symbol
+widths of [`display_width()`](../display_width.md) after wrapping normalization.
 Explicit line breaks contribute zero columns, normalized spaces contribute
 one, and discarded controls contribute none.
 

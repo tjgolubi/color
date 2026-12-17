@@ -7,6 +7,11 @@ Styled values use the installed writer, initially SGR. When the default
 SGR writer is active, {color}'s print functions use plain text for
 non-terminal destinations. An explicitly installed writer stays selected.
 
+Use a `char` format string for Latin-1 output or any Unicode format-string
+type for UTF-8 output to a narrow destination. Both `tjg::print()` and
+`tjg::color::print()` support styled text, `styled()`, and `wrapped()`
+arguments when the color header is included.
+
 [`format()`](format.md#format) also uses the installed writer. Escape sequences
 already present in a string pass through as text.
 
@@ -62,25 +67,25 @@ using namespace tjg::color;
 tjg::color::print(sgr_writer_adapter(stderr), "Status: {}", bold("failed"));
 ```
 
-::: print(FILE*, const text_style&, std::format_string<T...>, T&&...)
+::: print(FILE*, const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## print to stdout
 
-::: print(const text_style&, std::format_string<T...>, T&&...)
+::: print(const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## println to a stream
 
-::: println(FILE*, const text_style&, std::format_string<T...>, T&&...)
+::: println(FILE*, const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## println to stdout
 
-::: println(const text_style&, std::format_string<T...>, T&&...)
+::: println(const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
@@ -141,11 +146,11 @@ specifications and preserve settings such as field width and numeric base.
 If you write raw SGR directly, use `tjg::color::sgr_reset()` to explicitly
 restore terminal defaults.
 
-::: print(std::ostream&, const text_style&, std::format_string<T...>, T&&...)
+::: print(std::ostream&, const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
-::: println(std::ostream&, const text_style&, std::format_string<T...>, T&&...)
+::: println(std::ostream&, const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 

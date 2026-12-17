@@ -4,6 +4,7 @@
 #pragma once
 
 #include <tjg/display_width.hpp>
+#include <tjg/format.hpp>
 #include <tjg/color/styled_text.hpp>
 #include "format-support.hpp"
 #include "style_writer.hpp"
@@ -25,6 +26,10 @@ template<StyledChar Char>
 using styled_output_char = std::conditional_t<
     std::same_as<Char, char> || std::same_as<Char, char8_t>, char, wchar_t>;
 
+template<StyledChar Char, typename To>
+using render_output_char = styled_output_char<
+  std::conditional_t<std::same_as<To, void>, Char, To>>;
+
 /**
  * Formats an owning styled-text tree through the active style writer.
  * Relative nodes inherit their enclosing style; absolute nodes start from
@@ -32,9 +37,9 @@ using styled_output_char = std::conditional_t<
  * quoted leaf strings, indenting children by two spaces per level.
  */
 
-template<StyledChar Char>
+template<StyledChar Char, typename To>
 class styled_text_renderer {
-  using OutChar = styled_output_char<Char>;
+  using OutChar = render_output_char<Char, To>;
 
  private:
   const string_format_specs<OutChar> _specs;
@@ -63,7 +68,14 @@ class styled_text_renderer {
       const auto text = node._text
                             ? std::basic_string_view<Char>{*node._text}
                             : std::basic_string_view<Char>{};
-      out = tjg::detail::unicode::quote_text(text, out);
+      if constexpr (std::same_as<To, void>) {
+        out = tjg::detail::unicode::quote_text(text, out);
+      } else {
+        const auto quoted = tjg::detail::format_quote<To>(text);
+        const auto native = tjg::detail::native_format_text<OutChar>(
+          std::basic_string_view<Char>{quoted});
+        for (auto c : native) *out++ = c;
+      }
       if (indent != 0) *out++ = OutChar{'\n'};
       return out;
     }
@@ -133,7 +145,11 @@ class styled_text_renderer {
       const auto& text  = *node._text;
       const auto prefix = take(text);
       if (prefix.size != 0) {
-        if constexpr (std::same_as<Char, char8_t>) {
+        if constexpr (!std::same_as<To, void>) {
+          const auto native = tjg::detail::native_format_text<OutChar>(
+            std::basic_string_view<Char>{text.data(), prefix.size});
+          writer.write(out, effective, native);
+        } else if constexpr (std::same_as<Char, char8_t>) {
           writer.write(out, effective,
                        {reinterpret_cast<const char*>(text.data()), prefix.size});
         } else if constexpr (CharType<Char>) {
@@ -200,15 +216,16 @@ class styled_text_renderer {
 
 };  // styled_text_renderer
 
-template<StyledChar Char>
+template<StyledChar Char, typename To = void>
 struct standard_styled_text_formatter {
-  using OutChar = styled_output_char<Char>;
+  using OutChar = render_output_char<Char, To>;
   string_format_specs<OutChar> specs{};
 
   constexpr auto parse(std::basic_format_parse_context<OutChar>& ctx)
     -> decltype(ctx.begin())
   {
-    const auto end = specs.template parse<std::same_as<Char, char8_t>>(ctx);
+    const auto end = specs.template parse<!std::same_as<To, void>
+                                          || std::same_as<Char, char8_t>>(ctx);
     constexpr auto max_prec = std::numeric_limits<std::size_t>::max();
     if (specs.debug
       && (   specs.width     != 0 || specs.precision     != max_prec
@@ -224,7 +241,7 @@ struct standard_styled_text_formatter {
   auto format(const basic_styled_text<Char>& value, Context& ctx) const
     -> decltype(ctx.out())
   {
-    auto renderer = styled_text_renderer<Char>{specs.resolve(ctx)};
+    auto renderer = styled_text_renderer<Char, To>{specs.resolve(ctx)};
     return renderer.format(value, ctx.out());
   } // format
 
@@ -235,6 +252,16 @@ inline constexpr std::size_t default_wrap_width = 80;
 template<StyledChar Char>
 struct wrapped_arg {
   basic_styled_text<Char> text;
+};
+
+template<StyledChar From, StyledChar To>
+struct encoded_styled_text_arg {
+  const basic_styled_text<From>& text;
+};
+
+template<StyledChar From, StyledChar To>
+struct encoded_wrapped_arg {
+  const wrapped_arg<From>& value;
 };
 
 auto wrap_for_formatting(const styled_text& text, std::size_t width,
@@ -252,19 +279,19 @@ auto wrap_for_formatting(const u16styled_text& text, std::size_t width,
 auto wrap_for_formatting(const u32styled_text& text, std::size_t width,
                          std::size_t indent) -> std::vector<u32styled_text>;
 
-template<StyledChar Char>
+template<StyledChar Char, typename To = void>
 void render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
-                    const string_format_specs<styled_output_char<Char>>& specs,
-                    style_writer<styled_output_char<Char>>& writer,
-                    render_context<styled_output_char<Char>>& output,
+                    const string_format_specs<render_output_char<Char, To>>& specs,
+                    style_writer<render_output_char<Char, To>>& writer,
+                    render_context<render_output_char<Char, To>>& output,
                     std::size_t indent = 0)
 {
-  using OutChar = styled_output_char<Char>;
+  using OutChar = render_output_char<Char, To>;
   const auto lines = wrap_for_formatting(text, width, indent);
-  auto renderer = styled_text_renderer<Char>{specs};
+  auto renderer = styled_text_renderer<Char, To>{specs};
   auto continuation_specs = specs;
   if (continuation_specs.width != 0) continuation_specs.width -= indent;
-  auto continuation = styled_text_renderer<Char>{continuation_specs};
+  auto continuation = styled_text_renderer<Char, To>{continuation_specs};
   for (auto line = lines.begin(); line != lines.end(); ++line) {
     const auto first = line == lines.begin();
     if (!first) writer.write(output, writer.style(), 1, OutChar{'\n'});
@@ -276,22 +303,24 @@ void render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
   }
 }
 
-template<StyledChar Char, std::output_iterator<styled_output_char<Char>> OutputIt>
+template<StyledChar Char, typename To = void,
+         std::output_iterator<render_output_char<Char, To>> OutputIt>
 auto render_wrapped(const basic_styled_text<Char>& text, std::size_t width,
-                    const string_format_specs<styled_output_char<Char>>& specs,
+                    const string_format_specs<render_output_char<Char, To>>& specs,
                     OutputIt out,
                     std::size_t indent = 0) -> OutputIt
 {
-  using OutChar = styled_output_char<Char>;
+  using OutChar = render_output_char<Char, To>;
   const auto lock = std::lock_guard{style_writer_mutex()};
   auto output = iterator_output<OutChar, OutputIt>{std::move(out)};
-  render_wrapped(text, width, specs, get_style_writer<OutChar>(), output, indent);
+  render_wrapped<Char, To>(text, width, specs, get_style_writer<OutChar>(), output,
+                          indent);
   return std::move(output).take_iterator();
 }
 
-template<StyledChar Char>
+template<StyledChar Char, typename To = void>
 struct wrapped_arg_formatter {
-  using OutChar = styled_output_char<Char>;
+  using OutChar = render_output_char<Char, To>;
   string_format_specs<OutChar> specs{};
 
   constexpr wrapped_arg_formatter() noexcept { specs.alignment = '\0'; }
@@ -299,7 +328,8 @@ struct wrapped_arg_formatter {
   constexpr auto parse(std::basic_format_parse_context<OutChar>& ctx)
     -> decltype(ctx.begin())
   {
-    const auto end = specs.template parse<std::same_as<Char, char8_t>>(ctx);
+    const auto end = specs.template parse<!std::same_as<To, void>
+                                          || std::same_as<Char, char8_t>>(ctx);
     if (specs.debug)
       standard_format_error("wrapped does not accept debug presentation");
     return end;
@@ -320,7 +350,7 @@ struct wrapped_arg_formatter {
       standard_format_error("wrapped: width minus indent must be at least 4");
     resolved.precision = no_precision;
     resolved.width = resolved.alignment == '\0' ? 0 : width;
-    return render_wrapped(arg.text, width, resolved, ctx.out(), indent);
+    return render_wrapped<Char, To>(arg.text, width, resolved, ctx.out(), indent);
   }
 }; // wrapped_arg_formatter
 
@@ -348,16 +378,71 @@ auto wrapped(wstyled_text text) noexcept -> detail::wrapped_arg<wchar_t>
 auto wrapped(u8styled_text text) noexcept -> detail::wrapped_arg<char8_t>
 { return {std::move(text)}; }
 
-/// Wraps UTF-16 or UTF-32 styled text for a wide format context.
-template<StyledChar Char>
-  requires std::same_as<Char, char16_t> || std::same_as<Char, char32_t>
+/// Wraps UTF-16 styled text.
 [[nodiscard]] inline
-auto wrapped(basic_styled_text<Char> text) noexcept -> detail::wrapped_arg<Char>
+auto wrapped(u16styled_text text) noexcept -> detail::wrapped_arg<char16_t>
+{ return {std::move(text)}; }
+
+/// Wraps UTF-32 styled text.
+[[nodiscard]] inline
+auto wrapped(u32styled_text text) noexcept -> detail::wrapped_arg<char32_t>
 { return {std::move(text)}; }
 
 } // tjg::color
 
+namespace tjg::detail {
+
+template<StyledChar To, StyledChar From>
+struct format_arg_adapter<To, color::basic_styled_text<From>> {
+  static auto adapt(const color::basic_styled_text<From>& text) {
+    return color::detail::encoded_styled_text_arg<From, To>{text};
+  }
+};
+
+template<StyledChar To, StyledChar From>
+struct print_scope_for<To, color::basic_styled_text<From>> {
+  using type = color::detail::encoded_print_scope<To>;
+};
+
+template<StyledChar To, StyledChar From>
+struct format_arg_adapter<To, color::detail::wrapped_arg<From>> {
+  static auto adapt(const color::detail::wrapped_arg<From>& value) {
+    return color::detail::encoded_wrapped_arg<From, To>{value};
+  }
+};
+
+template<StyledChar To, StyledChar From>
+struct print_scope_for<To, color::detail::wrapped_arg<From>> {
+  using type = color::detail::encoded_print_scope<To>;
+};
+
+} // namespace tjg::detail
+
 namespace std {
+
+template<tjg::StyledChar From, tjg::StyledChar To>
+struct formatter<tjg::color::detail::encoded_styled_text_arg<From, To>,
+                 tjg::detail::native_format_char<To>>
+  : tjg::color::detail::standard_styled_text_formatter<From, To> {
+  template<typename Context>
+  auto format(const tjg::color::detail::encoded_styled_text_arg<From, To>& arg,
+              Context& ctx) const {
+    return tjg::color::detail::standard_styled_text_formatter<From, To>::format(
+      arg.text, ctx);
+  }
+};
+
+template<tjg::StyledChar From, tjg::StyledChar To>
+struct formatter<tjg::color::detail::encoded_wrapped_arg<From, To>,
+                 tjg::detail::native_format_char<To>>
+  : tjg::color::detail::wrapped_arg_formatter<From, To> {
+  template<typename Context>
+  auto format(const tjg::color::detail::encoded_wrapped_arg<From, To>& arg,
+              Context& ctx) const {
+    return tjg::color::detail::wrapped_arg_formatter<From, To>::format(
+      arg.value, ctx);
+  }
+};
 
 template<tjg::CharType Char>
 struct formatter<tjg::color::basic_styled_text<Char>, Char>

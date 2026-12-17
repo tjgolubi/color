@@ -10,7 +10,7 @@
 
 #include "EastAsianWidth.hpp"
 
-#include <tjg/color/bits/error-support.hpp>
+#include <tjg/bits/error-support.hpp>
 #include <tjg/utility.hpp>
 
 #include <string_view>
@@ -100,7 +100,12 @@ template<typename Char>
 constexpr auto decode(std::basic_string_view<Char> text) noexcept
   -> utf8_character
 {
-  return decode_utf8(text);
+  if constexpr (std::same_as<Char, char>) {
+    TJG_EXPECTS(!text.empty(), "unicode::decode: empty input");
+    return {static_cast<unsigned char>(text.front()), 1};
+  } else {
+    return decode_utf8(text);
+  }
 }
 
 template<TextCodeUnit Char>
@@ -164,7 +169,9 @@ constexpr auto transcode(std::basic_string_view<From> text, OutputIt out)
   while (!text.empty()) {
     const auto cp = decode(text);
     const auto scalar = cp.value == 0xffffffffu ? 0xfffdu : cp.value;
-    if constexpr (std::same_as<To, char> || std::same_as<To, char8_t>)
+    if constexpr (std::same_as<To, char>)
+      *out++ = scalar <= 0xffu ? static_cast<char>(scalar) : '?';
+    else if constexpr (std::same_as<To, char8_t>)
       out = write_utf8_scalar<To>(scalar, std::move(out));
     else
       out = write_wide_scalar<To>(scalar, std::move(out));

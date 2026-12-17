@@ -6,14 +6,21 @@ See [Text style rendering](index.md#TextStyleRendering) for the shared rules.
 
 ## `format`
 
+The `tjg::color::format(style, fmt, args...)` overloads accept all five
+format-string character types and return a string in that encoding.
+They apply the enclosing style, format the arguments using `tjg::format()`,
+and restore the enclosing style afterward.
 
-::: format(const text_style&, std::format_string<T...>, T&&...)
+::: format(const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## `format_to`
 
-::: format_to(OutputIt, const text_style&, std::format_string<T...>, T&&...)
+The corresponding `format_to()` overloads copy the formatted result to an
+output iterator.
+
+::: format_to(OutputIt, const text_style&, tjg::format_string<Args...>, Args&&...)
     options:
       color_reference: true
 

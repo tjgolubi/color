@@ -1,5 +1,5 @@
 /// @file
-/// Convert text between UTF encodings.
+/// Convert text between Latin-1 and UTF encodings.
 
 #pragma once
 
@@ -12,15 +12,16 @@
 namespace tjg {
 
 /**
- * Converts UTF text to a string with the requested code-unit type.
+ * Converts text to a string with the requested code-unit type.
  *
- * Within this function, char and char8_t carry UTF-8, char16_t carries
- * UTF-16, and char32_t carries UTF-32. wchar_t carries UTF-16 when 16 bits
- * wide and UTF-32 when 32 bits wide.
+ * Within this function, char carries Latin-1, char8_t carries UTF-8,
+ * char16_t carries UTF-16, and char32_t carries UTF-32. wchar_t carries
+ * UTF-16 when 16 bits wide and UTF-32 when 32 bits wide.
  *
- * Copies between identical types and between char and char8_t preserve
- * all code units. Other conversions replace each malformed input code
- * unit with U+FFFD. String and string-view inputs preserve embedded NULs.
+ * Copies between identical types preserve all code units. Conversions
+ * replace each malformed UTF input code unit with U+FFFD for UTF output.
+ * Latin-1 output replaces malformed units and scalars above U+00FF with '?'.
+ * String and string-view inputs preserve embedded NULs.
  *
  * @tparam To The result string's code-unit type.
  * @tparam From The input code-unit type.
@@ -33,11 +34,6 @@ constexpr auto utf_transcode(std::basic_string_view<From> text)
 {
   if constexpr (std::same_as<To, From>) {
     return std::basic_string<To>{text};
-  }
-  else if constexpr ((std::same_as<To, char> && std::same_as<From, char8_t>)
-                    || (std::same_as<To, char8_t> && std::same_as<From, char>))
-  {
-    return std::basic_string<To>(text.begin(), text.end());
   }
   else {
     std::basic_string<To> result;

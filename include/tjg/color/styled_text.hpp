@@ -30,7 +30,7 @@ namespace detail {
 struct styled_text_ansi_stripper;
 struct styled_text_word_wrapper;
 inline constexpr std::size_t min_wrap_width = 4;
-template<StyledChar Char> class styled_text_renderer;
+template<StyledChar Char, typename To = void> class styled_text_renderer;
 template<StyledChar Char> class tagged_parser;
 template<StyledChar Char> struct styled_text_utilities;
 
@@ -60,7 +60,7 @@ public:
 private:
   using leaf   = std::shared_ptr<const string_type>;
   using branch = std::vector<basic_styled_text>;
-  friend class detail::styled_text_renderer<Char>;
+  template<StyledChar, typename> friend class detail::styled_text_renderer;
   friend struct detail::styled_text_utilities<Char>;
   friend struct detail::styled_text_ansi_stripper;
   friend struct detail::styled_text_word_wrapper;

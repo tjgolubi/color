@@ -30,8 +30,17 @@ color. The demo uses content widths of 40, 18, and 12 display columns. Two
 one-space gutters per cell and four vertical borders bring the full table
 to 80 columns. The program centers the title in a field of the same width.
 
-A row holds one [`styled_text`](ref/color/styled_text/styled_text.md) value
-per column. Build each value from plain strings and styled pieces, using
+```cpp
+namespace clr = tjg::color;
+using namespace clr;
+using enum term_color;
+using em = clr::emphasis;
+clr::println(em::bold | em::reverse, u8"{:^80}\n",
+             u8"PLATFORM MAINTENANCE — weekly work queue");
+```
+
+A row holds one `u8styled_text` value per column. Build each value from
+UTF-8 strings and styled pieces, using
 `\n` wherever the cell should start a new line. In the restore row,
 [`bold()`](ref/color/styled_text/bold.md) and
 [`underline()`](ref/color/styled_text/underline.md) style the title.
@@ -42,12 +51,12 @@ plain lines.
 
 ```cpp
 work.print_row({
-  underline(bold("Restore rehearsal — 東京"))
-    + "\nRecover last night's backup into an isolated instance. "
-      "Compare row counts before deleting the rehearsal environment.",
-  styled_text{"Blocked", fg(yellow).reverse()}
-    + "\nWaiting for temporary storage allocation",
-  "6.0 h\n1 engineer",
+  underline(bold(u8"Restore rehearsal — 東京"))
+    + u8"\nRecover last night's backup into an isolated instance. "
+      u8"Compare row counts before deleting the rehearsal environment.",
+  u8styled_text{u8"Blocked", fg(yellow).reverse()}
+    + u8"\nWaiting for temporary storage allocation",
+  u8"6.0 h\n1 engineer",
 });
 ```
 
@@ -61,11 +70,11 @@ For example, each character in `東京` occupies two display columns even
 though its UTF-8 encoding uses three bytes.
 
 ```cpp
-auto wrapped = std::array<std::vector<styled_text>, N>{};
+auto wrapped = std::array<std::vector<u8styled_text>, N>{};
 auto height = std::size_t{1};
 for (std::size_t i = 0; i < N; ++i) {
   auto indent = (i == 0) ? 4 : 0;
-  wrapped[i] = tjg::color::word_wrap(cells[i], _columns[i].width, indent);
+  wrapped[i] = clr::word_wrap(cells[i], _columns[i].width, indent);
   height = std::max(height, wrapped[i].size());
 }
 ```
@@ -78,18 +87,18 @@ their full widths on every line.
 The tallest cell sets the row height. In the screenshot, the restore row's
 notes take five lines, the status takes four, and the effort estimate takes
 two. The demo prints all three columns on each of the five lines. When a cell
-runs out of lines, the demo supplies an empty `styled_text` for that column.
+runs out of lines, the demo supplies an empty `u8styled_text` for that column.
 Starting `height` at one also gives a wholly empty row one visible line.
 
 ## Align the lines and draw the borders
 
-Format each wrapped line as `styled_text`. For the status column, the demo
-calls [`tjg::color::print()`](ref/color/print.md). Here, `value` is the cell's
+Format each wrapped line as `u8styled_text`. For the status column, the demo
+calls [`clr::print()`](ref/color/print.md). Here, `value` is the cell's
 line and `style` is the [`text_style`](ref/color/text_style/text_style/index.md)
 that supplies the default foreground and background colors.
 
 ```cpp
-tjg::color::print(style, " {:^{}} ", value, col.width);
+clr::print(style, u8" {:^{}} ", value, col.width);
 ```
 
 The `^` centers the line, and the inner `{}` takes the field width from
@@ -99,10 +108,29 @@ to the field width. The literal spaces outside the field form the gutters.
 The enclosing style colors the cell and its padding, while explicit span
 styles give labels such as “Blocked” their own appearance.
 
-The demo prints `│` around each cell and ends each physical line with a
-newline. Its `print_rule()` draws horizontal lines across the content widths
-and gutters. Interior rules use the column backgrounds. The headings reuse
-the same row renderer with bold text and brighter backgrounds.
+The demo prints `│` around each cell with `tjg::print(u8"│")` and ends each
+physical line with `tjg::println()`. Its `print_rule()` accepts UTF-8
+string views for the edge and joint glyphs. The format field `{:─<{}}`
+draws the horizontal rule across each content width and its two gutters,
+using a column background for interior rules.
+
+```cpp
+void print_rule(std::u8string_view left, std::u8string_view joint,
+                std::u8string_view right, bool inner=true) const
+{
+  for (std::size_t i = 0; i < N; ++i) {
+    const auto width = _columns[i].width + 2;
+    auto style = inner ? bg(_columns[i].background) : text_style{};
+    tjg::print(u8"{}{:─<{}}",
+               (i == 0) ? left : joint, styled(u8"", style), width);
+  }
+  tjg::println(u8"{}", right);
+}
+```
+
+The `u8` format strings select UTF-8 output, preserving the Unicode
+border and fill characters. The headings reuse the same row renderer with
+bold text and brighter backgrounds.
 
 ## Wrap the footer
 
@@ -111,7 +139,7 @@ underlines `person` in “person-hours”. [`wrapped()`](ref/color/wrapped.md)
 prints the result at its default width of 80 columns, matching the table.
 
 ```cpp
-tjg::color::println(stdout, "{}\n", wrapped(tagged(
+tjg::println(u8"{}\n", wrapped(tagged(
     "Effort estimates are _person_-hours; descriptions and status notes wrap "
     "independently.")));
 ```
