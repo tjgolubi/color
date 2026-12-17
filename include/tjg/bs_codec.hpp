@@ -8,6 +8,7 @@
 #include <tjg/utility.hpp>
 
 #include <stdexcept>
+#include <algorithm>
 #include <array>
 #include <iterator>
 #include <limits>
@@ -425,8 +426,8 @@ template<TextCodeUnit OChar, std::output_iterator<OChar> OutIt>
 constexpr void bs_write(OutIt& out, const bs_escape<OChar>& value)
   noexcept(bs_nothrow_output<OutIt, OChar>)
 {
-  for (std::size_t i = 0; i < value.count; ++i)
-    *out++ = OChar{value.units[i]};
+  std::for_each_n(value.units.begin(), value.count,
+                  [&out](OChar unit) { *out++ = OChar{unit}; });
 }
 
 template<TextCodeUnit OChar, BsPolicy Policy, TextCodeUnit IChar,
@@ -444,7 +445,8 @@ constexpr auto bs_write_literal(OutIt& out, std::basic_string_view<IChar> text,
     if (value == 0xffffffffu) {
       if constexpr (Policy::on_error != bs_error::preserve)
         return bs_failure::invalid;
-      value = 0xfffdu;
+      else
+        value = 0xfffdu;
     }
     const auto encoded = bs_scalar<OChar, encoding>(value);
     if constexpr (Policy::on_error != bs_error::preserve)
@@ -525,15 +527,17 @@ constexpr auto bs_write_escape(OutIt& out, std::uint32_t cp,
     bs_write_hex<OChar>(out, 'u', cp);
     return bs_failure::none;
   }
-  if constexpr (bs_enabled<Policy, bs_kind::numeric>) {
-    if (encoded.error == bs_failure::none) {
-      for (std::size_t i = 0; i < encoded.count; ++i)
-        bs_write_numeric(out, encoded.units[i]);
-      return bs_failure::none;
+  else {
+    if constexpr (bs_enabled<Policy, bs_kind::numeric>) {
+      if (encoded.error == bs_failure::none) {
+        for (std::size_t i = 0; i < encoded.count; ++i)
+          bs_write_numeric(out, encoded.units[i]);
+        return bs_failure::none;
+      }
     }
+    return encoded.error == bs_failure::none ? bs_failure::unavailable_escape
+                                             : encoded.error;
   }
-  return encoded.error == bs_failure::none ? bs_failure::unavailable_escape
-                                           : encoded.error;
 }
 
 template<typename Text>
@@ -633,8 +637,9 @@ constexpr auto bs_decode_to(OutIt out, std::basic_string_view<IChar> input,
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     if constexpr (Policy::on_error == bs_error::strict)
       detail::bs_throw(error);
+    else
 #endif
-    return {std::move(out), pos};
+      return {std::move(out), pos};
   }
   return {std::move(out), input.npos};
 } // bs_decode_to
@@ -765,8 +770,9 @@ constexpr auto bs_encode_to(OutIt out, std::basic_string_view<IChar> input,
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
       if constexpr (Policy::on_error == bs_error::strict)
         detail::bs_throw(error);
+      else
 #endif
-      return {std::move(out), pos};
+        return {std::move(out), pos};
     }
     pos += scalar.size;
   }
