@@ -700,7 +700,12 @@ TEST(styled_text_test, aliases_and_literals) {
 TEST(styled_text_test, alias_template_deduction) {
   using tjg::color::styled_text;
   using tjg::color::bold;
+#if defined(_MSC_VER) && !defined(__clang__)
+  // MSVC cannot deduce the default alias type without an initializer.
+  styled_text<> empty;
+#else
   styled_text empty;
+#endif
   styled_text narrow = "text";
   styled_text wide{L"text"};
   styled_text utf8{u8"text", bold()};

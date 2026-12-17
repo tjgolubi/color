@@ -73,7 +73,12 @@ TEST(allocation_noexcept_test, copy_and_strip_tree) {
   auto original = tjg::color::styled_text{std::string{"left\x1b[31m"}, tjg::color::bold()};
   original += tjg::color::styled_text{std::string{"right"}, tjg::color::underline()};
   auto copy = tjg::color::styled_text{original};
+#if defined(_MSC_VER) && !defined(__clang__)
+  // MSVC cannot deduce the default alias type without an initializer.
+  tjg::color::styled_text<> assigned;
+#else
   tjg::color::styled_text assigned;
+#endif
   assigned = copy;
   EXPECT_EQ(assigned, original);
   const auto stripped = tjg::color::strip_ansi(std::move(assigned));

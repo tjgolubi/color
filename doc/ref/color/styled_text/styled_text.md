@@ -26,6 +26,11 @@ styled_text utf32{U"東京"};  // styled_text<char32_t>
 styled_text wide{L"東京"};   // styled_text<wchar_t>
 ```
 
+MSVC (including version 19.44) reports C2641 when deducing the alias type
+in a declaration without an initializer, such as `styled_text empty;`.
+Use `styled_text<> empty;` to work around this compiler limitation.
+Deduction from text initializers is supported.
+
 Use `styled_text<>` where an explicit Latin-1 type is required, such as a
 function signature or template argument. Use `styled_text<char8_t>` for
 an explicit UTF-8 type.

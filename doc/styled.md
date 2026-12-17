@@ -30,6 +30,10 @@ styled_text utf16{u"東京"};              // UTF-16
 styled_text<char32_t> utf32 = utf8;     // UTF-32
 ```
 
+MSVC requires `styled_text<> empty;` for the declaration without an initializer
+in this example. See the [alias template reference](ref/color/styled_text/styled_text.md)
+for details of this compiler limitation.
+
 You can also construct `styled_text` from a string view. The
 [constructor](ref/color/styled_text/basic_styled_text/constructor.md) copies
 the characters in the view, including any embedded nulls.
