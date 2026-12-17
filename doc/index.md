@@ -238,7 +238,7 @@ specifications. Nested styled fields inherit and restore the shared terminal
 state; absolute fields temporarily replace it. The wrapper refers to the
 original value, so that value must remain alive while a stored wrapper is used.
 
-The same header enables standard formatting of `styled_text` and `wstyled_text`
+The same header enables standard formatting of `styled_text<>` and `wstyled_text`
 values that keep their own text, including nested styles, padding, truncation,
 dynamic specifications, and `?` inspection of text and groups. The `?`
 presentation rejects width and precision. Formatting reports invalid runtime

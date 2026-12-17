@@ -15,7 +15,7 @@ and [code point](https://www.unicode.org/glossary/#code_point), and the
 
 | Literal    | Code-unit type | Styled type      | Encoding         | Layout                   |
 | ---------- | -------------- | ---------------- | ---------------- | ------------------------ |
-| `"text"`   | `char`         | `styled_text`    | Latin-1          | One column per code unit |
+| `"text"`   | `char`         | `styled_text<>`  | Latin-1          | One column per code unit |
 | `L"text"`  | `wchar_t`      | `wstyled_text`   | UTF-16 or UTF-32 | One column per code unit |
 | `u8"text"` | `char8_t`      | `u8styled_text`  | UTF-8            | Grapheme widths          |
 | `u"text"`  | `char16_t`     | `u16styled_text` | UTF-16           | Grapheme widths          |
@@ -28,7 +28,10 @@ during layout.
 Ordinary C++ string literals depend on the compiler's execution encoding.
 Use explicit byte escapes, such as `"Caf\xe9"`, for non-ASCII Latin-1 text.
 
-Use narrow format strings and streams with `styled_text` and
+The `styled_text<Char>` alias template can also deduce `Char` from any of
+the literals in the table, including `styled_text{u8"text"}`.
+
+Use narrow standard format strings and streams with `styled_text<>` and
 `u8styled_text`. Use wide format strings and streams with `wstyled_text`,
 `u16styled_text`, and `u32styled_text`. UTF-8 styled text writes UTF-8 bytes
 to narrow output. UTF-16 and UTF-32 styled text write UTF-16 to 16-bit wide

@@ -686,11 +686,13 @@ template<StyledChar Char>
                          text, width, pad, tjg::detail::justification::center);
 }
 
-using styled_text  = basic_styled_text<char>;
-using wstyled_text = basic_styled_text<wchar_t>;
-using u8styled_text = basic_styled_text<char8_t>;
-using u16styled_text = basic_styled_text<char16_t>;
-using u32styled_text = basic_styled_text<char32_t>;
+template<StyledChar Char = char>
+using styled_text = basic_styled_text<Char>;
+
+using wstyled_text   = styled_text<wchar_t>;
+using u8styled_text  = styled_text<char8_t>;
+using u16styled_text = styled_text<char16_t>;
+using u32styled_text = styled_text<char32_t>;
 
 /**
  * Compares the outermost styles as well as the text and its effective styles.
@@ -732,7 +734,7 @@ template<StyledChar Char>
  */
 [[nodiscard]]
 auto tagged(std::string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
-  -> styled_text;
+  -> styled_text<>;
 
 /// Parses wide inline markup using the same grammar as the narrow overload.
 [[nodiscard]]
@@ -770,7 +772,7 @@ template<StyledChar Char>
  * line count use explicit line breaks. Interior blank lines count, and trailing
  * spaces and blank lines are ignored. These measurements do not include indent.
  */
-[[nodiscard]] auto measure_wrap(const styled_text& text) -> wrap_measurement;
+[[nodiscard]] auto measure_wrap(const styled_text<>& text) -> wrap_measurement;
 
 /// Measures wide styled text using code-unit widths.
 [[nodiscard]] auto measure_wrap(const wstyled_text& text) -> wrap_measurement;
@@ -804,8 +806,8 @@ template<StyledChar Char>
  * in one piece. Malformed Unicode code units each occupy one column.
  */
 [[nodiscard]]
-auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
-  -> std::vector<styled_text>;
+auto word_wrap(const styled_text<>& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<styled_text<>>;
 
 /// Wide-character overload with one column per code unit.
 [[nodiscard]]

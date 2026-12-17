@@ -20,7 +20,7 @@ detail::print_writer_scope::print_writer_scope(std::ostream& os, bool wide)
   : print_writer_scope{standard_file(os), wide}
 {}
 
-auto operator<<(std::ostream&  os, const styled_text&  value) -> std::ostream&
+auto operator<<(std::ostream&  os, const styled_text<>& value) -> std::ostream&
 { return insert_styled_text(os, value); }
 
 auto detail::operator<<(std::ostream& os, const wrapped_arg<char>& arg)

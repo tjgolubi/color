@@ -62,7 +62,7 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 
 | Name                                 | Description                   |
 | ---                                  | ---                           |
-| [`styled_text`](../styled_text.md)   | `basic_styled_text<char>` for Latin-1. |
+| [`styled_text`](../styled_text.md)   | Alias template for `basic_styled_text<Char>`, defaulting to `char` for Latin-1. |
 | [`wstyled_text`](../wstyled_text.md) | `basic_styled_text<wchar_t>`. |
 | `u8styled_text` | `basic_styled_text<char8_t>` for UTF-8. |
 | `u16styled_text` | `basic_styled_text<char16_t>` for UTF-16. |

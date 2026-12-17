@@ -32,7 +32,7 @@ template<TextCodeUnit Char>
 
 namespace tjg::color {
 
-auto measure_wrap(const styled_text& text) -> tjg::wrap_measurement;
+auto measure_wrap(const styled_text<>& text) -> tjg::wrap_measurement;
 auto measure_wrap(const wstyled_text& text) -> tjg::wrap_measurement;
 auto measure_wrap(const u8styled_text& text) -> tjg::wrap_measurement;
 auto measure_wrap(const u16styled_text& text) -> tjg::wrap_measurement;

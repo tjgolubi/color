@@ -8,7 +8,7 @@ Header: [`<tjg/color/styled_text.hpp>`](index.md), also available through
 ```cpp
 [[nodiscard]]
 auto tagged(std::string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
-  -> styled_text;
+  -> styled_text<>;
 
 [[nodiscard]]
 auto tagged(std::wstring_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC

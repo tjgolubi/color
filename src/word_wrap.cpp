@@ -4,8 +4,8 @@
 namespace tjg::color::detail {
 
 // The formatter adds the indent before its alignment padding.
-auto wrap_for_formatting(const styled_text& text, std::size_t width,
-                         std::size_t indent) -> std::vector<styled_text>
+auto wrap_for_formatting(const styled_text<>& text, std::size_t width,
+                         std::size_t indent) -> std::vector<styled_text<>>
 {
   return styled_text_word_wrapper::wrap(text, width, indent, false);
 }
@@ -38,14 +38,14 @@ auto word_wrap(std::wstring_view text, std::size_t width, std::size_t indent)
 
 namespace tjg::color {
 
-auto measure_wrap(const styled_text& text) -> wrap_measurement
+auto measure_wrap(const styled_text<>& text) -> wrap_measurement
 { return detail::styled_text_word_wrapper::measure(text); }
 
 auto measure_wrap(const wstyled_text& text) -> wrap_measurement
 { return detail::styled_text_word_wrapper::measure(text); }
 
-auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent)
-  -> std::vector<styled_text>
+auto word_wrap(const styled_text<>& text, std::size_t width, std::size_t indent)
+  -> std::vector<styled_text<>>
 { return detail::styled_text_word_wrapper::wrap(text, width, indent, true); }
 
 auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent)

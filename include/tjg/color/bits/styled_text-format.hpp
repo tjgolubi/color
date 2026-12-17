@@ -264,8 +264,8 @@ struct encoded_wrapped_arg {
   const wrapped_arg<From>& value;
 };
 
-auto wrap_for_formatting(const styled_text& text, std::size_t width,
-                         std::size_t indent) -> std::vector<styled_text>;
+auto wrap_for_formatting(const styled_text<>& text, std::size_t width,
+                         std::size_t indent) -> std::vector<styled_text<>>;
 
 auto wrap_for_formatting(const wstyled_text& text, std::size_t width,
                          std::size_t indent) -> std::vector<wstyled_text>;
@@ -365,7 +365,7 @@ namespace tjg::color {
  * newline.
  */
 [[nodiscard]] inline
-auto wrapped(styled_text text) noexcept -> detail::wrapped_arg<char>
+auto wrapped(styled_text<> text) noexcept -> detail::wrapped_arg<char>
 { return {std::move(text)}; }
 
 /// Wraps wide styled text with the same formatting and stream rules.

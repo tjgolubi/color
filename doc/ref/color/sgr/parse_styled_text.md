@@ -8,7 +8,7 @@ Header: [`<tjg/color.hpp>`](../index.md).
 template<CharType Char>
 auto parse_styled_text(std::basic_string_view<Char> input)
   -> basic_styled_text<Char>;
-auto parse_styled_text(std::string_view input) -> styled_text;
+auto parse_styled_text(std::string_view input) -> styled_text<>;
 auto parse_styled_text(std::wstring_view input) -> wstyled_text;
 ```
 
@@ -24,7 +24,7 @@ Returns `basic_styled_text<Char>` for the matching input character type.
 
 ### Narrow and wide convenience overloads
 
-Accept `std::string_view` or `std::wstring_view`, returning `styled_text` or `wstyled_text`, respectively.
+Accept `std::string_view` or `std::wstring_view`, returning `styled_text<>` or `wstyled_text`, respectively.
 
 ## Parameters
 

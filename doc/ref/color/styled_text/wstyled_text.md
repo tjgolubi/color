@@ -5,7 +5,7 @@ Header: [`<tjg/color/styled_text.hpp>`](index.md).
 ## Synopsis
 
 ```cpp
-using wstyled_text = basic_styled_text<wchar_t>;
+using wstyled_text = styled_text<wchar_t>;
 ```
 
 ## Description

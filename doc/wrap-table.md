@@ -28,35 +28,44 @@ make -C demo WrapTable
 Each column has a heading, a content width, an alignment, and a background
 color. The demo uses content widths of 40, 18, and 12 display columns. Two
 one-space gutters per cell and four vertical borders bring the full table
-to 80 columns. The program centers the title in a field of the same width.
+to 80 columns. The table deduces its column count from the array. The
+program centers the title in a field of the same width.
 
 ```cpp
 namespace clr = tjg::color;
 using namespace clr;
 using enum term_color;
+
+const table work{std::array{
+  column{"Work item / handoff notes", 40, alignment::left,   rgb{30, 42, 54}},
+  column{"Status",                    18, alignment::center, rgb{31, 46, 39}},
+  column{"Est. effort",               12, alignment::right,  rgb{49, 40, 49}},
+}};
+
 using em = clr::emphasis;
 tjg::println(em::bold | em::reverse, u8"{:^80}\n",
              u8"PLATFORM MAINTENANCE — weekly work queue");
 ```
 
-A row holds one `u8styled_text` value per column. Build each value from
-UTF-8 strings and styled pieces, using
+A row holds one `styled_text<char8_t>` value per column. Build each value from
+Unicode strings, plain ASCII strings, and styled pieces, using
 `\n` wherever the cell should start a new line. In the restore row,
 [`bold()`](ref/color/styled_text/bold.md) and
 [`underline()`](ref/color/styled_text/underline.md) style the title.
 [`fg()`](ref/color/text_style/fg.md) sets yellow on the “Blocked” label,
 and [`reverse()`](ref/color/text_style/text_style/reverse.md) swaps the
-foreground and background for that span. The effort estimate has two
-plain lines.
+foreground and background for that span. The UTF-8 row type automatically
+converts Latin-1 text, including the ASCII literals. The effort estimate
+has two plain lines.
 
 ```cpp
 work.print_row({
   underline(bold(u8"Restore rehearsal — 東京"))
-    + u8"\nRecover last night's backup into an isolated instance. "
-      u8"Compare row counts before deleting the rehearsal environment.",
-  u8styled_text{u8"Blocked", fg(yellow).reverse()}
-    + u8"\nWaiting for temporary storage allocation",
-  u8"6.0 h\n1 engineer",
+    + "\nRecover last night's backup into an isolated instance. "
+      "Compare row counts before deleting the rehearsal environment.",
+  styled_text{"Blocked", fg(yellow).reverse()}
+    + "\nWaiting for temporary storage allocation",
+  "6.0 h\n1 engineer",
 });
 ```
 
@@ -70,7 +79,7 @@ For example, each character in `東京` occupies two display columns even
 though its UTF-8 encoding uses three bytes.
 
 ```cpp
-auto wrapped = std::array<std::vector<u8styled_text>, N>{};
+auto wrapped = std::array<std::vector<styled_text<char8_t>>, N>{};
 auto height = std::size_t{1};
 for (std::size_t i = 0; i < N; ++i) {
   auto indent = (i == 0) ? 4 : 0;
@@ -87,12 +96,12 @@ their full widths on every line.
 The tallest cell sets the row height. In the screenshot, the restore row's
 notes take five lines, the status takes four, and the effort estimate takes
 two. The demo prints all three columns on each of the five lines. When a cell
-runs out of lines, the demo supplies an empty `u8styled_text` for that column.
+runs out of lines, the demo supplies an empty `styled_text<char8_t>` for that column.
 Starting `height` at one also gives a wholly empty row one visible line.
 
 ## Align the lines and draw the borders
 
-Format each wrapped line as `u8styled_text`. For the status column, the demo
+Format each wrapped line as `styled_text<char8_t>`. For the status column, the demo
 calls [`tjg::print()`](ref/color/print.md). Here, `value` is the cell's
 line and `style` is the [`text_style`](ref/color/text_style/text_style/index.md)
 that supplies the default foreground and background colors.
@@ -122,7 +131,7 @@ void print_rule(std::u8string_view left, std::u8string_view joint,
     const auto width = _columns[i].width + 2;
     auto style = inner ? bg(_columns[i].background) : text_style{};
     tjg::print(u8"{}{:─<{}}",
-               (i == 0) ? left : joint, styled(u8"", style), width);
+               (i == 0) ? left : joint, styled("", style), width);
   }
   tjg::println(u8"{}", right);
 }

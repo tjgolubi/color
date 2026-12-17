@@ -116,7 +116,7 @@ auto operator<<(std::wostream& os, const wrapped_arg<char32_t>& arg)
  * alignment; only left places padding after text.
  * Field width is consumed; other stream settings are preserved.
  */
-auto operator<<(std::ostream&  os, const styled_text&  value) -> std::ostream&;
+auto operator<<(std::ostream&  os, const styled_text<>& value) -> std::ostream&;
 auto operator<<(std::ostream& os, const u8styled_text& value) -> std::ostream&;
 auto operator<<(std::wostream& os, const wstyled_text& value) -> std::wostream&;
 auto operator<<(std::wostream& os, const u16styled_text& value) -> std::wostream&;

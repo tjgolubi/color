@@ -9,14 +9,14 @@ int main() {
   using em = clr::emphasis;
   using namespace clr;
 
-  constexpr std::u8string_view prose =
-    u8"<bold white on dark_blue>Release highlights</>\n\n"
-    u8"<cyan>Task reports now wrap <yellow>**long descriptions and notes**</> "
-    u8"to fit the report. The full note _stays visible_ in a narrow column.</>\n"
-    u8"\n"
+  constexpr std::basic_string_view prose =
+    "<bold white on dark_blue>Release highlights</>\n\n"
+    "<cyan>Task reports now wrap <yellow>**long descriptions and notes**</> "
+    "to fit the report. The full note _stays visible_ in a narrow column.</>\n"
+    "\n"
     u8"**👉 Tip 👈** Open a task to read its full history. 🙂";
 
-  const auto note = tagged(prose);
+  const styled_text note = tagged(prose);
 
   auto heading_emphasis = em::reverse | em::bold;
 

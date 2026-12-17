@@ -14,7 +14,7 @@ namespace tjg::color {
 
 namespace detail {
 
-void strip_styled_ansi(styled_text& text);
+void strip_styled_ansi(styled_text<>& text);
 void strip_styled_ansi(wstyled_text& text);
 void strip_styled_ansi(u8styled_text& text);
 void strip_styled_ansi(u16styled_text& text);

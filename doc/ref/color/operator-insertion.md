@@ -9,7 +9,7 @@ Header: [`<tjg/color.hpp>`](index.md).
 template<CharType Char>
 auto operator<<(std::basic_ostream<Char>& os, const text_style& style)
   -> std::basic_ostream<Char>&;
-auto operator<<(std::ostream& os, const styled_text& value) -> std::ostream&;
+auto operator<<(std::ostream& os, const styled_text<>& value) -> std::ostream&;
 auto operator<<(std::ostream& os, const u8styled_text& value) -> std::ostream&;
 auto operator<<(std::wostream& os, const wstyled_text& value) -> std::wostream&;
 auto operator<<(std::wostream& os, const u16styled_text& value) -> std::wostream&;

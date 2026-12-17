@@ -1,6 +1,6 @@
 # [StyledTextDemo](https://github.com/tjgolubi/color/blob/dev/demo/StyledTextDemo.cpp)
 
-StyledTextDemo combines pieces into one [`styled_text`](ref/color/styled_text/styled_text.md)
+StyledTextDemo combines pieces into one [`styled_text<>`](ref/color/styled_text/styled_text.md)
 line, then prints it with [`underlay()`](ref/color/styled_text/underlay.md)
 and [`overlay()`](ref/color/styled_text/overlay.md). Comparing the two
 versions shows how local styles interact with the style of the whole line.
@@ -32,10 +32,10 @@ nested [`bold()`](ref/color/styled_text/bold.md) span inherits that red and
 adds bold. The plain ` | ` separators between groups have no local style.
 
 ```cpp
-auto red_text = underlay(fg(red), "red text with "
+styled_text red_text = underlay(fg(red), "red text with "
               + bold("nested bold") + " still red");
 
-auto line = red_text
+styled_text line = red_text
           + " | " + underlay(bg(blue), "blue background")
           + " | " + absolute(underline("reset+underline only"))
           + " | " + reverse(overlay(fg(red), "reverse red"));
@@ -62,7 +62,7 @@ for strikethrough. It prints the same text twice, applying that style in a
 different way each time.
 
 ```cpp
-auto line2 = "This is part1.  " + line + "  This is part2.";
+styled_text line2 = "This is part1.  " + line + "  This is part2.";
 constexpr auto surrounding = fg(white).bg(gray).strike();
 
 tjg::println("Underlay:");

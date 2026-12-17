@@ -4,7 +4,7 @@
 
 namespace clr = tjg::color;
 
-using clr::u8styled_text;
+using clr::styled_text;
 using clr::text_style;
 using clr::fg;
 using clr::bg;
@@ -27,16 +27,16 @@ constexpr auto critical_style =
     fg(rgb::red).bg(rgb::white).bold().blink().absolute();
 
 // Apply column defaults without overriding existing styles.
-auto cell(u8styled_text text, text_style column) -> u8styled_text {
+auto cell(styled_text<char8_t> text, text_style column) -> styled_text<char8_t> {
   return underlay(column, text);
 }
 
 // Each field has equal width and precision.
 // Long content is truncated; short content is padded.
-void print_row(u8styled_text service,
-               u8styled_text status,
-               u8styled_text latency,
-               u8styled_text notes,
+void print_row(styled_text<char8_t> service,
+               styled_text<char8_t> status,
+               styled_text<char8_t> latency,
+               styled_text<char8_t> notes,
                text_style row = {})
 {
   tjg::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
@@ -49,41 +49,41 @@ void print_row(u8styled_text service,
 } // local
 
 int main() {
-  tjg::println(u8"SYSTEM HEALTH DASHBOARD\n");
+  tjg::println("SYSTEM HEALTH DASHBOARD\n");
 
   // Column headings inherit bold and underline from the row.
-  print_row(u8"Service", u8"Status", u8"Latency", u8"Notes", clr::bold().underline());
+  print_row("Service", "Status", "Latency", "Notes", clr::bold().underline());
 
   // Normal row.
-  const auto ok = u8styled_text{u8"OK", fg(tc::bright_green)};
-  const auto nas_note = u8styled_text{u8"All", fg(tc::red).bg(tc::cyan)}
-                      + u8" volumes " + u8styled_text{u8"healthy", fg(tc::green)};
-  print_row(u8"NAS", ok, u8"12 ms", nas_note);
+  const styled_text ok{"OK", fg(tc::bright_green)};
+  const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
+                      + " volumes " + styled_text{"healthy", fg(tc::green)};
+  print_row("NAS", ok, "12 ms", nas_note);
 
   // UTF-8 display widths: "東京" is 6 bytes but 4 terminal columns.
   // "Café" is 5 bytes but 4 terminal columns.
-  print_row(u8"東京 NAS", ok, u8"9 ms", u8"Café 東京: all systems normal");
+  print_row(u8"東京 NAS", ok, "9 ms", u8"Café 東京: all systems normal");
 
   // Two fragments with different foreground colors.
-  const auto vpn_note = u8"Encrypted "
-                      + u8styled_text{u8"connection", fg(rgb::aquamarine)};
-  print_row(u8"VPN", ok, u8"38 ms", vpn_note);
+  const styled_text vpn_note = "Encrypted "
+                      + styled_text{"connection", fg(rgb::aquamarine)};
+  print_row("VPN", ok, "38 ms", vpn_note);
 
   // Bold row with an independently colored warning.
-  const auto warn = u8styled_text{u8"WARN", fg(tc::yellow)};
-  const auto backup_note = u8styled_text{u8"Slow", fg(rgb::yellow)}
-                         + u8" - retry scheduled";
-  print_row(u8"Backup", warn, u8"215 ms", backup_note, bold());
+  const styled_text warn{"WARN", fg(tc::yellow)};
+  const styled_text backup_note = styled_text{"Slow", fg(rgb::yellow)}
+                         + " - retry scheduled";
+  print_row("Backup", warn, "215 ms", backup_note, bold());
 
   // An absolute red-on-white fragment within the Notes column.
-  const auto fail = u8styled_text{u8"FAIL", fg(tc::bright_red)};
-  const auto db_note = u8"Connection refused: "
-                     + u8styled_text{u8"CRITICAL!", critical_style}
-                     + u8" Database service is unavailable";
-  print_row(u8"Database", fail, u8"--", db_note, bold());
+  const styled_text fail{"FAIL", fg(tc::bright_red)};
+  const styled_text db_note = "Connection refused: "
+                     + styled_text{"CRITICAL!", critical_style}
+                     + " Database service is unavailable";
+  print_row("Database", fail, "--", db_note, bold());
 
   // Faint row emphasis, retaining the column backgrounds.
-  print_row(u8"Old server", u8"OFFLINE", u8"--", u8"Maintenance mode", faint());
+  print_row("Old server", "OFFLINE", "--", "Maintenance mode", faint());
 
   // Style only the hexadecimal ID; the suffix uses the surrounding style.
   tjg::println(u8"\nRequest ID: {:04x} — completed",

@@ -6,7 +6,7 @@ Header: [`<tjg/color.hpp>`](index.md).
 
 ```cpp
 // Returns an object of unspecified type.
-auto wrapped(styled_text text) noexcept;
+auto wrapped(styled_text<> text) noexcept;
 auto wrapped(wstyled_text text) noexcept;
 auto wrapped(u8styled_text text) noexcept;
 auto wrapped(u16styled_text text) noexcept;
@@ -23,7 +23,7 @@ passed directly. The wrapper preserves their source character type.
 Formatting, printing, and stream insertion use the
 [selected writer](print.md#writer-selection).
 
-Use a narrow format string or stream for `styled_text` and `u8styled_text`.
+Use a narrow format string or stream for `styled_text<>` and `u8styled_text`.
 Use a wide format string or stream for `wstyled_text`, `u16styled_text`, and
 `u32styled_text`. In a format string, the field width sets the wrap width in
 display columns and defaults to 80. Precision sets the hanging

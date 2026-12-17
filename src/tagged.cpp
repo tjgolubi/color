@@ -54,12 +54,12 @@ void append_tagged_transition(basic_inline_buffer<char>& out,
 namespace tjg::color {
 
 template auto tagged<char>(std::string_view) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
-  -> styled_text;
+  -> styled_text<>;
 template auto tagged<wchar_t>(std::wstring_view) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   -> wstyled_text;
 
 auto tagged(std::string_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
-  -> styled_text
+  -> styled_text<>
 { return tagged<char>(text); }
 
 auto tagged(std::wstring_view text) TJG_NOEXCEPT_UNLESS_BAD_ALLOC

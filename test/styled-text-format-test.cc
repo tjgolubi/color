@@ -127,7 +127,7 @@ auto sgr(const Styles&... styles) -> std::basic_string<Char> {
   return {narrow.begin(), narrow.end()};
 }
 
-auto render(const tjg::color::styled_text& value) -> std::string {
+auto render(const tjg::color::styled_text<>& value) -> std::string {
   return std::format("{}", value);
 }
 auto render(const tjg::color::wstyled_text& value) -> std::wstring {

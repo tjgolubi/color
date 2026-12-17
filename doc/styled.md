@@ -15,8 +15,22 @@ Styled text keeps its own text, so the original strings need not remain alive.
 Copies can be styled and regrouped independently; their unchanged text is
 shared. Moves leave the source empty and unstyled.
 
-You can also construct `styled_text` from a `std::string_view` or
-`wstyled_text` from a `std::wstring_view`. The
+The alias template `styled_text<Char>` defaults to `char`, and construction
+deduces the character type from the supplied text. Use `styled_text<>`
+when an explicit Latin-1 type is needed, such as in a function signature.
+For example:
+
+```cpp
+using namespace tjg::color;
+
+styled_text empty;                     // Latin-1
+styled_text narrow{"Hello"};           // Latin-1
+styled_text utf8{u8"東京"};             // UTF-8
+styled_text utf16{u"東京"};              // UTF-16
+styled_text<char32_t> utf32 = utf8;     // UTF-32
+```
+
+You can also construct `styled_text` from a string view. The
 [constructor](ref/color/styled_text/basic_styled_text/constructor.md) copies
 the characters in the view, including any embedded nulls.
 
@@ -270,7 +284,7 @@ removed and can interfere
 with the expected appearance. Express styling through the API when composing
 styled text. Terminal support and themes can affect the displayed appearance.
 
-Use a narrow format string for `styled_text` and `u8styled_text`. Use a wide
+Use a narrow standard format string for `styled_text<>` and `u8styled_text`. Use a wide
 format string for `wstyled_text`, `u16styled_text`, and `u32styled_text`.
 The same composition and grouping rules apply to all five types.
 
@@ -304,7 +318,7 @@ when the groups and their stored styles must match at every level.
 See the [Unicode guide](unicode.md) for character types, grapheme iteration,
 and conversions between Latin-1 and UTF encodings.
 
-Use `styled_text` for Latin-1 text. Both `styled_text` and `wstyled_text`
+Use `styled_text<>` for Latin-1 text. Both `styled_text<>` and `wstyled_text`
 count one column per code unit and pass their text units through unchanged.
 Use `u8styled_text`, `u16styled_text`,
 or `u32styled_text` to measure UTF-8, UTF-16, or UTF-32 by grapheme.
@@ -552,7 +566,7 @@ dynamic arguments.
 
 ### Stream insertion
 
-Include `<tjg/color.hpp>` to insert `styled_text` or `u8styled_text` into a
+Include `<tjg/color.hpp>` to insert `styled_text<>` or `u8styled_text` into a
 narrow stream, or `wstyled_text`, `u16styled_text`, or `u32styled_text` into
 a wide stream. Direct insertion uses the [selected writer](print.md#select-an-output-writer)
 for the stream's character type. With the default SGR writer, a string stream
@@ -625,7 +639,7 @@ different widths and alignments.
 ## Parsing SGR text
 
 Include `<tjg/color.hpp>` and call `parse_styled_text` to turn text containing
-ordinary ANSI SGR into an owned `styled_text` (or `wstyled_text` for wide input).
+ordinary ANSI SGR into an owned `styled_text<>` (or `wstyled_text` for wide input).
 
 Start with `group` from [the `underlay` example](#use-underlay-to-supply-group-defaults).
 Print its debug representation, then use `std::format` to capture the SGR

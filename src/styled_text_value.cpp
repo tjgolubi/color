@@ -184,7 +184,7 @@ struct styled_text_ansi_stripper {
   }
 }; // styled_text_ansi_stripper
 
-void strip_styled_ansi(styled_text& text)
+void strip_styled_ansi(styled_text<>& text)
 { styled_text_ansi_stripper::strip(text); }
 
 void strip_styled_ansi(wstyled_text& text)

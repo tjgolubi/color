@@ -292,7 +292,7 @@ auto parse_styled_text_impl(std::basic_string_view<Char> input)
   return result;
 } // parse_styled_text
 
-auto parse_styled_text(std::string_view input) -> styled_text
+auto parse_styled_text(std::string_view input) -> styled_text<>
 { return parse_styled_text_impl<char>(input); }
 
 auto parse_styled_text(std::wstring_view input) -> wstyled_text

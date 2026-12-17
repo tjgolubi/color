@@ -43,8 +43,8 @@ auto word_wrap(const Char* text, std::size_t width, std::size_t indent = 0)
 
 namespace tjg::color {
 
-auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent = 0)
-  -> std::vector<styled_text>;
+auto word_wrap(const styled_text<>& text, std::size_t width, std::size_t indent = 0)
+  -> std::vector<styled_text<>>;
 auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
   -> std::vector<u8styled_text>;
 auto word_wrap(const u16styled_text& text, std::size_t width, std::size_t indent = 0)

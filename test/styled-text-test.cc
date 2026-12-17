@@ -421,17 +421,17 @@ concept CanConcat = requires(Lhs& lhs, const Rhs& rhs) {
   tjg::append(lhs, rhs);
 };
 
-static_assert(!CanConcat<tjg::color::styled_text, tjg::color::u8styled_text>);
-static_assert(!CanConcat<tjg::color::styled_text, std::u16string>);
+static_assert(!CanConcat<tjg::color::styled_text<>, tjg::color::u8styled_text>);
+static_assert(!CanConcat<tjg::color::styled_text<>, std::u16string>);
 
 template<typename Lhs, typename Rhs>
 concept CanAdd = requires(const Lhs& lhs, const Rhs& rhs) { lhs + rhs; };
 
-static_assert(!CanAdd<tjg::color::styled_text, tjg::color::u8styled_text>);
+static_assert(!CanAdd<tjg::color::styled_text<>, tjg::color::u8styled_text>);
 static_assert(!CanAdd<std::string, tjg::color::u8styled_text>);
-static_assert(!std::is_constructible_v<tjg::color::styled_text, std::u8string>);
-static_assert(!std::is_convertible_v<tjg::color::u8styled_text, tjg::color::styled_text>);
-static_assert(!std::is_assignable_v<tjg::color::styled_text&, tjg::color::u8styled_text>);
+static_assert(!std::is_constructible_v<tjg::color::styled_text<>, std::u8string>);
+static_assert(!std::is_convertible_v<tjg::color::u8styled_text, tjg::color::styled_text<>>);
+static_assert(!std::is_assignable_v<tjg::color::styled_text<>&, tjg::color::u8styled_text>);
 
 template<tjg::TextCodeUnit To, tjg::TextCodeUnit From>
 void check_mixed_concatenation() {
@@ -659,7 +659,7 @@ TEST(styled_text_test, modifier_literals_and_composition) {
                              tjg::color::text_style>::value,
                 "the style modifier overload is unchanged");
   static_assert(std::is_same<decltype(tjg::color::bold("text")),
-                             tjg::color::styled_text>::value,
+                             tjg::color::styled_text<>>::value,
                 "literals select the text modifier");
   static_assert(std::is_same<decltype(tjg::color::bold(L"text")),
                              tjg::color::wstyled_text>::value,
@@ -684,17 +684,55 @@ TEST(styled_text_test, modifier_literals_and_composition) {
 }
 
 TEST(styled_text_test, aliases_and_literals) {
-  static_assert(std::is_same<tjg::color::styled_text, tjg::color::basic_styled_text<char>>::value,
+  static_assert(std::is_same<tjg::color::styled_text<>, tjg::color::basic_styled_text<char>>::value,
                 "narrow alias");
   static_assert(std::is_same<tjg::color::wstyled_text, tjg::color::basic_styled_text<wchar_t>>::value,
                 "wide alias");
-  static_assert(!std::is_constructible<tjg::color::styled_text, tjg::color::wstyled_text>::value,
+  static_assert(!std::is_constructible<tjg::color::styled_text<>, tjg::color::wstyled_text>::value,
                 "no implicit character conversion");
   tjg::color::styled_text narrow = "hello";
   tjg::color::wstyled_text wide = L"\u03b1";
   EXPECT_EQ("a" + narrow, tjg::color::styled_text("a") + narrow);
   EXPECT_EQ(wide + L"\u03b2", wide + std::wstring(L"\u03b2"));
   EXPECT_EQ((wide + L"\u03b2").plain_text(), std::wstring{L"\u03b1\u03b2"});
+}
+
+TEST(styled_text_test, alias_template_deduction) {
+  using tjg::color::styled_text;
+  using tjg::color::bold;
+  styled_text empty;
+  styled_text narrow = "text";
+  styled_text wide{L"text"};
+  styled_text utf8{u8"text", bold()};
+  styled_text utf16 = u"text";
+  styled_text utf32{U"text"};
+  static_assert(std::same_as<decltype(empty), styled_text<>>);
+  static_assert(std::same_as<decltype(styled_text{}), styled_text<>>);
+  static_assert(std::same_as<decltype(narrow), styled_text<char>>);
+  static_assert(std::same_as<decltype(wide), styled_text<wchar_t>>);
+  static_assert(std::same_as<decltype(utf8), styled_text<char8_t>>);
+  static_assert(std::same_as<decltype(utf16), styled_text<char16_t>>);
+  static_assert(std::same_as<decltype(utf32), styled_text<char32_t>>);
+  EXPECT_TRUE(empty.empty());
+  EXPECT_EQ(utf8.style(), bold());
+
+  const auto check = []<tjg::TextCodeUnit Char>() {
+    const auto str = tjg::utf_transcode<Char>("text");
+    styled_text owned{str};
+    styled_text borrowed{std::basic_string_view<Char>{str}};
+    styled_text copy = owned;
+    static_assert(std::same_as<decltype(owned), styled_text<Char>>);
+    static_assert(std::same_as<decltype(borrowed), styled_text<Char>>);
+    static_assert(std::same_as<decltype(copy), styled_text<Char>>);
+    EXPECT_EQ(owned.plain_text(), str);
+    EXPECT_EQ(borrowed, owned);
+    EXPECT_EQ(copy, owned);
+  };
+  check.template operator()<char>();
+  check.template operator()<wchar_t>();
+  check.template operator()<char8_t>();
+  check.template operator()<char16_t>();
+  check.template operator()<char32_t>();
 }
 
 namespace {

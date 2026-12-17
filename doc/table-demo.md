@@ -23,12 +23,13 @@ with foreground and background colors. The Notes column uses
 [`bg()`](ref/color/text_style/text_style/bg.md) with
 [`rgb::indigo`](ref/color/colors/rgb/rgb-constants.md). The cell helper uses
 [`underlay()`](ref/color/styled_text/underlay.md) so explicit colors in a
-`u8styled_text` cell take precedence. Both dashboard demos use UTF-8 styled
-text so column padding follows display width.
+`styled_text<char8_t>` cell take precedence. Both dashboard demos use UTF-8 styled
+text so column padding follows display width. ASCII cell arguments convert
+to UTF-8 when passed to the row helper.
 
 ```cpp
 namespace clr = tjg::color;
-using clr::u8styled_text;
+using clr::styled_text;
 using clr::text_style;
 using clr::fg;
 using clr::bg;
@@ -38,13 +39,13 @@ using clr::styled;
 
 constexpr auto notes_color = fg(tc::white).bg(rgb::indigo);
 
-auto cell(u8styled_text text, text_style column) -> u8styled_text {
+auto cell(styled_text<char8_t> text, text_style column) -> styled_text<char8_t> {
   return underlay(column, text);
 }
 
-const auto nas_note = u8styled_text{u8"All", fg(tc::red).bg(tc::cyan)}
-              + u8" volumes "
-              + u8styled_text{u8"healthy", fg(tc::green)};
+const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
+              + " volumes "
+              + styled_text{"healthy", fg(tc::green)};
 ```
 
 With `cell(nas_note, notes_color)`, `All` keeps its red foreground and cyan
@@ -88,9 +89,9 @@ for a red-on-white warning. Its emphasis includes
 ```cpp
 constexpr auto critical_style =
     fg(rgb::red).bg(rgb::white).bold().blink().absolute();
-const auto db_note = u8"Connection refused: "
-             + u8styled_text{u8"CRITICAL!", critical_style}
-             + u8" Database service is unavailable";
+const styled_text db_note = "Connection refused: "
+             + styled_text{"CRITICAL!", critical_style}
+             + " Database service is unavailable";
 ```
 
 `CRITICAL!` uses its own foreground, background, and emphasis. The column style
