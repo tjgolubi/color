@@ -23,5 +23,6 @@ Styled text and operations that produce it.
 - [`tjg::color::tagged`](tagged.md)
 - [`tjg::color::underlay`](underlay.md)
 - [`tjg::color::underline`](underline.md)
+- [`tjg::color::utf_transcode`](utf_transcode.md)
 - [`tjg::color::word_wrap`](word_wrap.md)
 - [`tjg::color::wstyled_text`](wstyled_text.md)

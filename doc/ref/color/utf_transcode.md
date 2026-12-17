@@ -42,6 +42,8 @@ with U+FFFD. Latin-1 output replaces each malformed UTF input code unit and
 each scalar above U+00FF with `?`. Strings and string views preserve
 embedded NULs. The pointer overload takes a NUL-terminated string.
 
+For styled text, use [`tjg::color::utf_transcode()`](styled_text/utf_transcode.md).
+
 ## Example
 
 ```cpp

@@ -1,5 +1,6 @@
 #include "tjg/color/styled_text.hpp"
 #include "tjg/color/bits/strip_ansi-style_text.hpp"
+#include "tjg/utf_transcode.hpp"
 #include "test-support.h"
 
 #include <stdexcept>
@@ -1083,4 +1084,74 @@ TEST(styled_text_test, span_callbacks_prefer_effective_style_and_restore_groups)
   EXPECT_EQ(before.text_view(), "abcd");
   EXPECT_NE(value.text_view().data(), old_view.data());
   EXPECT_EQ(value.style(), root_style);
+}
+
+namespace {
+
+template<typename Char>
+auto transcoding_fixture() -> tjg::color::basic_styled_text<Char> {
+  using namespace tjg::color;
+  using node = basic_styled_text<Char>;
+  const auto first = node{tjg::utf_transcode<Char>(
+                        std::u32string_view{U"A\0\u754c\U0001f600", 4}), bold()};
+  const auto second = node{tjg::utf_transcode<Char>(U"e\u0301"), underline()};
+  const auto empty = node{tjg::utf_transcode<Char>(U"\x1b[0m"), italic()};
+  const auto group = underlay(bg(term_color::blue),
+                             first + absolute(second + empty));
+  return strip_ansi(group + node{tjg::utf_transcode<Char>(U"end")});
+}
+
+template<typename To, typename From>
+void check_styled_transcode() {
+  using namespace tjg::color;
+  const auto source = transcoding_fixture<From>();
+  const auto cached = source.text_view();
+  auto converted = tjg::color::utf_transcode<To>(source);
+  static_assert(std::same_as<decltype(converted), basic_styled_text<To>>);
+  EXPECT_TRUE(strictly_equal(converted, transcoding_fixture<To>()));
+  EXPECT_TRUE(strictly_equal(source, transcoding_fixture<From>()));
+  EXPECT_EQ(source.text_view().data(), cached.data());
+
+  const auto empty = basic_styled_text<From>{}.style(absolute(bold()));
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<To>(empty),
+                          basic_styled_text<To>{}.style(absolute(bold()))));
+
+  constexpr auto invalid = std::same_as<From, char> || std::same_as<From, char8_t>
+                         ? 0xff : 0xd800;
+  const auto malformed = std::basic_string<From>{static_cast<From>(invalid),
+                                                 From{0}, From{'x'}};
+  const auto input = basic_styled_text<From>{malformed, underline()};
+  const auto expected = basic_styled_text<To>{tjg::utf_transcode<To>(malformed),
+                                               underline()};
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<To>(input), expected));
+}
+
+template<typename From>
+void check_styled_transcode_from() {
+  check_styled_transcode<char, From>();
+  check_styled_transcode<wchar_t, From>();
+  check_styled_transcode<char8_t, From>();
+  check_styled_transcode<char16_t, From>();
+  check_styled_transcode<char32_t, From>();
+}
+
+} // namespace
+
+TEST(styled_text_test, utf_transcode_preserves_structure_and_encoding_rules) {
+  check_styled_transcode_from<char>();
+  check_styled_transcode_from<wchar_t>();
+  check_styled_transcode_from<char8_t>();
+  check_styled_transcode_from<char16_t>();
+  check_styled_transcode_from<char32_t>();
+}
+
+TEST(styled_text_test, utf_transcode_keeps_span_boundaries) {
+  using namespace tjg::color;
+  const auto source = bold("\xc2") + underline("\xa2");
+  const auto utf8 = tjg::color::utf_transcode<char8_t>(source);
+  EXPECT_TRUE(strictly_equal(utf8,
+       bold(std::u8string{char8_t{0xc2}}) + underline(std::u8string{char8_t{0xa2}})));
+  const auto utf32 = tjg::color::utf_transcode<char32_t>(source);
+  EXPECT_TRUE(strictly_equal(utf32, bold(U"\ufffd") + underline(U"\ufffd")));
+  EXPECT_EQ(source.plain_text(), "\xc2\xa2");
 }

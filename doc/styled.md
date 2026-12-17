@@ -293,15 +293,18 @@ using namespace tjg::color;
 
 auto caption = bold(u"東京");
 auto wide = std::format(L"{}", caption);
-auto utf8 = tjg::utf_transcode<char8_t>(caption.text_view());
+auto utf8 = tjg::color::utf_transcode<char8_t>(caption);
 ```
 
 Formatting produces rendered output as a `std::string` or `std::wstring`.
+Passing a styled value directly to
+[`tjg::color::utf_transcode()`](ref/color/styled_text/utf_transcode.md) returns
+styled text in the requested encoding, with its styles and groups preserved.
+Here `utf8` is a `u8styled_text` containing the bold caption.
 To convert only the underlying text, use `text_view()` or `plain_text()` with
-[`utf_transcode()`](ref/color/utf_transcode.md). When converting a wide string,
-`utf_transcode()` interprets it as UTF-16 or UTF-32 according to the width of
-`wchar_t`. Use the resulting `std::u8string` with `u8styled_text` to get
-Unicode-aware width and wrapping.
+[`tjg::utf_transcode()`](ref/color/utf_transcode.md). When converting wide text,
+both functions interpret it as UTF-16 or UTF-32 according to the width of
+`wchar_t`.
 
 ### Comparing styled text
 
