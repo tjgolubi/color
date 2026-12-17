@@ -7,6 +7,7 @@
 #include <tjg/color/text_style.hpp>
 #include <tjg/strutil.hpp>
 #include <tjg/word_wrap.hpp>
+#include <tjg/utf_transcode.hpp>
 #include <tjg/utility.hpp>
 
 #include <string>
@@ -24,6 +25,11 @@
 #include <cstddef>
 
 namespace tjg::color {
+
+template<StyledChar Char> class basic_styled_text;
+
+template<StyledChar To, StyledChar From>
+auto utf_transcode(const basic_styled_text<From>& text) -> basic_styled_text<To>;
 
 namespace detail {
 
@@ -68,6 +74,9 @@ private:
   template<StyledChar C>
   friend auto display_width(const basic_styled_text<C>& text) noexcept
     -> std::size_t;
+  template<StyledChar To, StyledChar From>
+  friend auto utf_transcode(const basic_styled_text<From>& text)
+    -> basic_styled_text<To>;
 
   text_style _style{};
   leaf       _text{};
@@ -213,6 +222,24 @@ private:
 
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&; // operator+=
 
+  /// Appends a styled value of another encoding to a Unicode styled value.
+  template<StyledChar From>
+    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
+  auto operator+=(const basic_styled_text<From>& rhs) -> basic_styled_text& {
+    return *this += tjg::color::utf_transcode<Char>(rhs);
+  }
+
+  /// Appends plain text of another encoding to a Unicode styled value.
+  template<tjg::detail::StringInput Text>
+    requires (!std::same_as<Char, char>
+              && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
+  auto operator+=(const Text& rhs) -> basic_styled_text& {
+    using From = tjg::detail::strutil_char<Text>;
+    const auto view = std::basic_string_view{rhs};
+    return *this += basic_styled_text{
+      tjg::utf_transcode<Char>(std::basic_string_view<From>{view.data(), view.size()})};
+  }
+
   /// Compares the text and effective styles independently of grouping.
   friend bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
@@ -231,6 +258,41 @@ private:
   {
     lhs += std::move(rhs);
     return lhs;
+  }
+
+  template<StyledChar From>
+    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
+  friend auto operator+(basic_styled_text lhs, const basic_styled_text<From>& rhs)
+    -> basic_styled_text
+  {
+    lhs += rhs;
+    return lhs;
+  }
+
+  template<tjg::detail::StringInput Text>
+    requires (!std::same_as<Char, char>
+              && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
+  friend auto operator+(basic_styled_text lhs, const Text& rhs)
+    -> basic_styled_text
+  {
+    lhs += rhs;
+    return lhs;
+  }
+
+  /// Concatenating a plain Unicode LHS and a differently encoded styled RHS
+  /// produces styled text in the LHS encoding.
+  template<tjg::detail::StringInput Text>
+    requires (!std::same_as<tjg::detail::strutil_char<Text>, char>
+              && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
+  friend auto operator+(const Text& lhs, const basic_styled_text& rhs)
+    -> basic_styled_text<tjg::detail::strutil_char<Text>>
+  {
+    using To = tjg::detail::strutil_char<Text>;
+    const auto view = std::basic_string_view{lhs};
+    auto result = basic_styled_text<To>{
+      std::basic_string_view<To>{view.data(), view.size()}};
+    result += rhs;
+    return result;
   }
 }; // basic_styled_text
 
@@ -834,4 +896,43 @@ template<typename T>
   -> decltype(detail::to_styled_text(std::forward<T>(text)))
 { return tjg::color::underlay(tjg::color::strike(), std::forward<T>(text)); }
 
+/**
+ * Converts each text span independently using tjg::utf_transcode().
+ * Preserves text styles, nesting, absolute boundaries, and embedded NULs.
+ * Leaves the source value unchanged.
+ */
+template<StyledChar To, StyledChar From>
+auto utf_transcode(const basic_styled_text<From>& text) -> basic_styled_text<To>
+{
+  if constexpr (std::same_as<To, From>) {
+    return text;
+  } else {
+    auto result = basic_styled_text<To>{};
+    result._style = text._style;
+    if (text._text) {
+      result._text = std::make_shared<const std::basic_string<To>>(
+                                   tjg::utf_transcode<To>(*text._text));
+    }
+    result._children.reserve(text._children.size());
+    for (const auto& child : text._children)
+      result._children.push_back(tjg::color::utf_transcode<To>(child));
+    return result;
+  }
+} // utf_transcode
+
 } // tjg::color
+
+namespace tjg {
+
+/// Appends text or a styled value using the destination's encoding.
+template<StyledChar To, typename Rhs>
+  requires requires(color::basic_styled_text<To>& lhs, Rhs&& rhs) {
+    lhs += std::forward<Rhs>(rhs);
+  }
+auto append(color::basic_styled_text<To>& lhs, Rhs&& rhs)
+  -> color::basic_styled_text<To>&
+{
+  return lhs += std::forward<Rhs>(rhs);
+}
+
+} // tjg

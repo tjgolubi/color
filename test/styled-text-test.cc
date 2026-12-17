@@ -413,6 +413,89 @@ TEST(styled_text_test, wide_string_concatenation) {
 }
 
 namespace {
+
+template<typename Lhs, typename Rhs>
+concept CanConcat = requires(Lhs& lhs, const Rhs& rhs) {
+  lhs + rhs;
+  lhs += rhs;
+  tjg::append(lhs, rhs);
+};
+
+static_assert(!CanConcat<tjg::color::styled_text, tjg::color::u8styled_text>);
+static_assert(!CanConcat<tjg::color::styled_text, std::u16string>);
+
+template<tjg::TextCodeUnit To, tjg::TextCodeUnit From>
+void check_mixed_concatenation() {
+  using namespace tjg::color;
+  using Destination = basic_styled_text<To>;
+  using Source = basic_styled_text<From>;
+
+  const auto units = tjg::utf_transcode<From>(
+    std::u8string_view{u8"\u00e9\0\u6771", 6});
+  const auto converted = tjg::utf_transcode<To>(units);
+  const auto base = Destination{tjg::utf_transcode<To>("start"), bold()};
+  const auto source = underlay(fg(term_color::red),
+       Source{units, underline()} + absolute(Source{units, reverse()}));
+  const auto original = source;
+  const auto cached = source.text_view();
+  const auto expected_rhs = underlay(fg(term_color::red),
+       Destination{converted, underline()} + absolute(Destination{converted, reverse()}));
+  const auto expected = base + expected_rhs;
+
+  static_assert(std::same_as<decltype(base + source), Destination>);
+  EXPECT_TRUE(strictly_equal(base + source, expected));
+  auto result = base;
+  EXPECT_EQ(&(result += source), &result);
+  EXPECT_TRUE(strictly_equal(result, expected));
+  EXPECT_TRUE(strictly_equal(source, original));
+  EXPECT_EQ(source.text_view().data(), cached.data());
+  result = base;
+  EXPECT_EQ(&tjg::append(result, source), &result);
+  EXPECT_TRUE(strictly_equal(result, expected));
+
+  const auto expected_plain = base + Destination{converted};
+  EXPECT_TRUE(strictly_equal(base + units, expected_plain));
+  EXPECT_TRUE(strictly_equal(base + std::basic_string_view<From>{units}, expected_plain));
+  result = base;
+  EXPECT_EQ(&tjg::append(result, units), &result);
+  EXPECT_TRUE(strictly_equal(result, expected_plain));
+  const auto c_string = tjg::utf_transcode<To>(units.c_str());
+  EXPECT_TRUE(strictly_equal(base + units.c_str(), base + Destination{c_string}));
+
+  const auto prefix = tjg::utf_transcode<To>("prefix");
+  static_assert(std::same_as<decltype(prefix + source), Destination>);
+  EXPECT_TRUE(strictly_equal(prefix + source, Destination{prefix} + expected_rhs));
+  EXPECT_TRUE(strictly_equal(std::basic_string_view<To>{prefix} + source,
+                             Destination{prefix} + expected_rhs));
+  EXPECT_TRUE(strictly_equal(prefix.c_str() + source, Destination{prefix} + expected_rhs));
+}
+
+} // namespace
+
+TEST(styled_text_test, mixed_encoding_concatenation) {
+  const auto check = []<tjg::TextCodeUnit To> {
+    check_mixed_concatenation<To, char>();
+    check_mixed_concatenation<To, wchar_t>();
+    check_mixed_concatenation<To, char8_t>();
+    check_mixed_concatenation<To, char16_t>();
+    check_mixed_concatenation<To, char32_t>();
+  };
+  check.template operator()<wchar_t>();
+  check.template operator()<char8_t>();
+  check.template operator()<char16_t>();
+  check.template operator()<char32_t>();
+
+  using namespace tjg::color;
+  auto value = u8styled_text{u8"A", bold()};
+  tjg::append(value, u"\u20ac");
+  EXPECT_EQ(value.plain_text(), u8"A\u20ac");
+  const auto malformed = u8styled_text{std::u8string{char8_t{0xff}}, underline()};
+  auto wide = u16styled_text{u"x"};
+  wide += malformed;
+  EXPECT_TRUE(strictly_equal(wide, u16styled_text{u"x"} + underline(u"\ufffd")));
+}
+
+namespace {
 template<typename Char>
 void check_overlay() {
   using node = tjg::color::basic_styled_text<Char>;

@@ -22,6 +22,7 @@ Use the headers listed below for the shared utilities.
 ## `<tjg/utf_transcode.hpp>`
 
 - [`tjg::utf_transcode`](../color/utf_transcode.md)
+- [`tjg::append`](append.md)
 
 ## `<tjg/word_wrap.hpp>`
 

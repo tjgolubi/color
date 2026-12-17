@@ -53,3 +53,21 @@ std::u8string cafe = utf_transcode<char8_t>("Caf\xe9"); // u8"Caf\u00e9"
 std::string latin1 = utf_transcode<char>(u8"Caf\u00e9");  // "Caf\xe9"
 std::string fallback = utf_transcode<char>(u"\u754c");   // "?"
 ```
+
+## Styled text
+
+Include `<tjg/color/styled_text.hpp>` for the styled overload.
+
+```cpp
+template<StyledChar To, StyledChar From>
+auto tjg::color::utf_transcode(const tjg::color::basic_styled_text<From>& text)
+  -> tjg::color::basic_styled_text<To>;
+```
+
+Each text span is converted independently using the same encoding rules,
+preserving styles, nesting, absolute boundaries, and embedded nulls.
+The source remains unchanged. Identical character types produce an ordinary
+styled-text copy, sharing the immutable strings.
+
+See [`tjg::append()`](../util/append.md) for appending text in the
+destination's encoding.

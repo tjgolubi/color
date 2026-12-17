@@ -4,6 +4,7 @@
 #pragma once
 
 #include <tjg/display_width.hpp>
+#include <tjg/utf_transcode.hpp>
 #include <tjg/bits/unicode.hpp>
 #include <tjg/color/bits/error-support.hpp>
 

@@ -130,3 +130,19 @@ scalars outside the Latin-1 range, use backslash escapes.
 See the Unicode definition of the
 [replacement character](https://www.unicode.org/glossary/#replacement_character)
 and the [`utf_transcode()` reference](ref/color/utf_transcode.md).
+
+## Append in the destination encoding
+
+Use [`tjg::append()`](ref/util/append.md) to append text of another
+character type to a Unicode string. The destination is passed by reference
+and retains its character type.
+
+```cpp
+std::u8string text = u8"Caf\u00e9 ";
+tjg::append(text, u"東京");
+tjg::append(text, L"!");
+```
+
+All well-formed Unicode scalars survive the conversion. For a Latin-1
+destination, explicitly transcode a Unicode source before appending it.
+The same append function also accepts styled-text destinations.

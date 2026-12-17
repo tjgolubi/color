@@ -52,6 +52,22 @@ The appended text is outside the red span. A plain string has no style of its
 own; it inherits a surrounding group style only when you apply one to the
 combined text. Empty text adds nothing.
 
+When the left operand of `+` or `+=` uses a Unicode character type, the right
+operand can use any of the five character types. The result retains the
+left operand's encoding. Styled operands retain their styles and groups
+during transcoding.
+
+```cpp
+auto line = bold(u8"Status: ");
+line += underline(u"東京");
+tjg::append(line, " Caf\xe9");
+```
+
+Here `line` remains a `u8styled_text`. A Latin-1 left operand requires
+explicit conversion of Unicode text before concatenation.
+[`tjg::append()`](ref/util/append.md) accepts a mutable styled-text or
+ordinary string destination and returns a reference to it.
+
 ### Use `underlay` to supply group defaults
 
 Concatenate the parts first, then use `underlay(style, text)` to supply

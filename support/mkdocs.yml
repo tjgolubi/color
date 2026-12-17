@@ -239,6 +239,7 @@ nav:
       - TJG utilities:
           - Overview: ref/util/index.md
           - ref/util/runtime-format.md
+          - ref/util/append.md
           - ref/util/strutil.md
           - ref/color/utf_transcode.md
           - ref/util/CharType.md

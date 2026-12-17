@@ -58,4 +58,43 @@ template<TextCodeUnit To, TextCodeUnit From>
 constexpr auto utf_transcode(const From* text) -> std::basic_string<To>
 { return utf_transcode<To>(std::basic_string_view<From>{text}); }
 
+/// Appends text in the destination encoding. A mixed-encoding append
+/// requires a Unicode destination; same-type appends preserve all units.
+template<TextCodeUnit To, typename Traits, typename Allocator,
+         TextCodeUnit From, typename FromTraits>
+  requires (!std::same_as<To, char> || std::same_as<To, From>)
+constexpr auto append(std::basic_string<To, Traits, Allocator>& lhs,
+                      std::basic_string_view<From, FromTraits> rhs)
+  -> std::basic_string<To, Traits, Allocator>&
+{
+  if (rhs.empty()) return lhs;
+  if constexpr (std::same_as<To, From>) {
+    lhs.append(rhs.data(), rhs.size());
+  } else {
+    const auto converted =
+      utf_transcode<To>(std::basic_string_view<From>{rhs.data(), rhs.size()});
+    lhs.append(converted.data(), converted.size());
+  }
+  return lhs;
+}
+
+template<TextCodeUnit To, typename Traits, typename Allocator,
+         TextCodeUnit From, typename FromTraits, typename FromAllocator>
+  requires (!std::same_as<To, char> || std::same_as<To, From>)
+constexpr auto append(std::basic_string<To, Traits, Allocator>& lhs,
+                      const std::basic_string<From, FromTraits, FromAllocator>& rhs)
+  -> std::basic_string<To, Traits, Allocator>&
+{
+  return tjg::append(lhs,
+                     std::basic_string_view<From, FromTraits>{rhs.data(), rhs.size()});
+}
+
+template<TextCodeUnit To, typename Traits, typename Allocator, TextCodeUnit From>
+  requires (!std::same_as<To, char> || std::same_as<To, From>)
+constexpr auto append(std::basic_string<To, Traits, Allocator>& lhs, const From* rhs)
+  -> std::basic_string<To, Traits, Allocator>&
+{
+  return tjg::append(lhs, std::basic_string_view<From>{rhs});
+}
+
 } // tjg

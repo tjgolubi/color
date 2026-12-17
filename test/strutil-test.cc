@@ -58,6 +58,56 @@ TEST(StrUtil, StandardStringFamily) {
   check.template operator()<char32_t>();
 }
 
+template<typename Lhs, typename Rhs>
+concept CanAppend = requires(Lhs& lhs, const Rhs& rhs) {
+  tjg::append(lhs, rhs);
+};
+
+static_assert(!CanAppend<std::string, std::u8string>);
+
+TEST(StrUtil, AppendInDestinationEncoding) {
+  const auto check = []<TextCodeUnit To>() {
+    const auto check_source = []<TextCodeUnit From>() {
+      const auto source = utf_transcode<From>(
+        std::u8string_view{u8"\u00e9\0\u6771", 6});
+      const auto converted = utf_transcode<To>(source);
+      auto result = utf_transcode<To>("start");
+      auto expected = result;
+      expected.append(converted);
+      EXPECT_EQ(&tjg::append(result, source), &result);
+      EXPECT_EQ(result, expected);
+      expected.append(converted);
+      EXPECT_EQ(&tjg::append(result, std::basic_string_view<From>{source}), &result);
+      EXPECT_EQ(result, expected);
+      expected.append(utf_transcode<To>(source.c_str()));
+      EXPECT_EQ(&tjg::append(result, source.c_str()), &result);
+      EXPECT_EQ(result, expected);
+    };
+    check_source.template operator()<char>();
+    check_source.template operator()<wchar_t>();
+    check_source.template operator()<char8_t>();
+    check_source.template operator()<char16_t>();
+    check_source.template operator()<char32_t>();
+  };
+  check.template operator()<wchar_t>();
+  check.template operator()<char8_t>();
+  check.template operator()<char16_t>();
+  check.template operator()<char32_t>();
+
+  std::u8string overlapping = u8"abc";
+  tjg::append(overlapping, std::u8string_view{overlapping}.substr(1));
+  EXPECT_EQ(overlapping, u8"abcbc");
+  tjg::append(overlapping, overlapping);
+  EXPECT_EQ(overlapping, u8"abcbcabcbc");
+
+  std::u8string malformed;
+  tjg::append(malformed, std::u8string{char8_t{0xff}});
+  EXPECT_EQ(malformed, std::u8string{char8_t{0xff}});
+  std::u16string repaired;
+  tjg::append(repaired, malformed);
+  EXPECT_EQ(repaired, u"\ufffd");
+}
+
 TEST(StrUtil, ClassificationUsesWholeGraphemes) {
   EXPECT_TRUE(is_printable(u8" "));
   EXPECT_TRUE(is_printable(u"\u00a0"));
