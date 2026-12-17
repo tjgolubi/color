@@ -9,10 +9,8 @@ Header: [`<tjg/color.hpp>`](index.md).
 auto wrapped(styled_text text) noexcept;
 auto wrapped(wstyled_text text) noexcept;
 auto wrapped(u8styled_text text) noexcept;
-
-template<StyledChar Char>
-  requires std::same_as<Char, char16_t> || std::same_as<Char, char32_t>
-auto wrapped(basic_styled_text<Char> text) noexcept;
+auto wrapped(u16styled_text text) noexcept;
+auto wrapped(u32styled_text text) noexcept;
 ```
 
 ## Description
@@ -20,6 +18,8 @@ auto wrapped(basic_styled_text<Char> text) noexcept;
 Formats or inserts `text` as styled lines using [`word_wrap()`](styled_text/word_wrap.md).
 Newlines separate the lines, with no trailing newline. Empty or whitespace-only
 input produces no output.
+Plain strings, string views, and null-terminated strings can also be
+passed directly. The wrapper preserves their source character type.
 Formatting, printing, and stream insertion use the
 [selected writer](print.md#writer-selection).
 

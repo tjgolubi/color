@@ -388,6 +388,12 @@ auto wrapped(u16styled_text text) noexcept -> detail::wrapped_arg<char16_t>
 auto wrapped(u32styled_text text) noexcept -> detail::wrapped_arg<char32_t>
 { return {std::move(text)}; }
 
+/// Wraps plain text in its original encoding.
+template<tjg::detail::StringInput Text>
+[[nodiscard]] auto wrapped(Text&& text)
+  -> detail::wrapped_arg<tjg::detail::strutil_char<Text>>
+{ return {detail::to_styled_text(std::forward<Text>(text))}; }
+
 } // tjg::color
 
 namespace tjg::detail {

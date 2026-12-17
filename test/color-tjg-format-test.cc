@@ -50,6 +50,11 @@ TEST(ColorTjgFormat, DebugAndNesting) {
             u8"one  \ntwo  ");
   EXPECT_EQ(tjg::format(u8"{:4}", wrapped(u"one two")), u8"one\ntwo");
   EXPECT_EQ(tjg::format(u8"{:4}", wrapped(U"one two")), u8"one\ntwo");
+  static_assert(std::same_as<decltype(wrapped("one")), detail::wrapped_arg<char>>);
+  static_assert(std::same_as<decltype(wrapped(L"one")), detail::wrapped_arg<wchar_t>>);
+  static_assert(std::same_as<decltype(wrapped(u8"one")), detail::wrapped_arg<char8_t>>);
+  static_assert(std::same_as<decltype(wrapped(u"one")), detail::wrapped_arg<char16_t>>);
+  static_assert(std::same_as<decltype(wrapped(U"one")), detail::wrapped_arg<char32_t>>);
 }
 
 TEST(ColorTjgPrint, StyleAndOutputEncoding) {

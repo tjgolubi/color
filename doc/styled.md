@@ -20,6 +20,22 @@ You can also construct `styled_text` from a `std::string_view` or
 [constructor](ref/color/styled_text/basic_styled_text/constructor.md) copies
 the characters in the view, including any embedded nulls.
 
+Unicode styled text can be constructed or assigned from text in any of
+the five encodings. The destination determines the character type and
+conversion of a styled value preserves its styles and groups.
+
+```cpp
+using namespace tjg::color;
+
+u8styled_text a{u"東京", bold()};
+u16styled_text b = a;
+u32styled_text c;
+c = b;
+c = "Caf\xe9";
+```
+
+Use explicit transcoding for a Unicode source and Latin-1 destination.
+
 ### Concatenation preserves each part's style
 
 Both `+` and `+=` concatenate complete styled spans. `+` returns a new value;

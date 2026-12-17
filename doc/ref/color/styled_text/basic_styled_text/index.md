@@ -52,6 +52,10 @@ The free styled-text helpers accept matching text inputs and styled-text values.
 They copy styled lvalues and can move styled rvalues. The result owns its text.
 See the [constructor page](constructor.md) for accepted constructor inputs.
 
+Unicode specializations also support mixed-character construction, copy
+initialization, and [assignment](operator-assignment.md). The destination
+determines the encoding, and styled input retains its stored style tree.
+
 The style mutators and `operator+=` return `*this`. For rendering, include [`<tjg/color.hpp>`](../../index.md). See the [structured text guide](../../../../styled.md#structured-styled-text).
 
 ## Type definitions

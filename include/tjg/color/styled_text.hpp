@@ -106,6 +106,33 @@ private:
   basic_styled_text(view_type sv, const text_style& style = {})
     : basic_styled_text{string_type{sv}, style} {}
 
+  /// Constructs Unicode styled text from plain text in another encoding.
+  template<StyledChar From, typename Traits>
+    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
+  basic_styled_text(std::basic_string_view<From, Traits> text,
+                    const text_style& style = {})
+    : basic_styled_text{tjg::utf_transcode<Char>(
+        std::basic_string_view<From>{text.data(), text.size()}), style}
+  {}
+
+  template<StyledChar From, typename Traits, typename Allocator>
+    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
+  basic_styled_text(const std::basic_string<From, Traits, Allocator>& text,
+                    const text_style& style = {})
+    : basic_styled_text{std::basic_string_view<From, Traits>{text.data(), text.size()},
+                        style} {}
+
+  template<StyledChar From>
+    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
+  basic_styled_text(const From* text, const text_style& style = {})
+    : basic_styled_text{std::basic_string_view<From>{text}, style} {}
+
+  /// Copies styled text in another encoding, preserving its style tree.
+  template<StyledChar From>
+    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
+  basic_styled_text(const basic_styled_text<From>& other)
+    : basic_styled_text{tjg::color::utf_transcode<Char>(other)} {}
+
   basic_styled_text(const basic_styled_text& other) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
     : _style{other._style}
     , _text{other._text}
@@ -226,7 +253,7 @@ private:
   template<StyledChar From>
     requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
   auto operator+=(const basic_styled_text<From>& rhs) -> basic_styled_text& {
-    return *this += tjg::color::utf_transcode<Char>(rhs);
+    return *this += basic_styled_text{rhs};
   }
 
   /// Appends plain text of another encoding to a Unicode styled value.
@@ -234,10 +261,7 @@ private:
     requires (!std::same_as<Char, char>
               && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
   auto operator+=(const Text& rhs) -> basic_styled_text& {
-    using From = tjg::detail::strutil_char<Text>;
-    const auto view = std::basic_string_view{rhs};
-    return *this += basic_styled_text{
-      tjg::utf_transcode<Char>(std::basic_string_view<From>{view.data(), view.size()})};
+    return *this += basic_styled_text{std::basic_string_view{rhs}};
   }
 
   /// Compares the text and effective styles independently of grouping.
@@ -269,6 +293,13 @@ private:
     return lhs;
   }
 
+  // A converting constructor on the RHS type must not change a Latin-1
+  // left operand into Unicode as a side effect of overload resolution.
+  template<StyledChar From>
+    requires (std::same_as<Char, char> && !std::same_as<Char, From>)
+  friend auto operator+(basic_styled_text, const basic_styled_text<From>&)
+    -> basic_styled_text = delete;
+
   template<tjg::detail::StringInput Text>
     requires (!std::same_as<Char, char>
               && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
@@ -294,6 +325,12 @@ private:
     result += rhs;
     return result;
   }
+
+  template<tjg::detail::StringInput Text>
+    requires (std::same_as<tjg::detail::strutil_char<Text>, char>
+              && !std::same_as<Char, char>)
+  friend auto operator+(const Text&, const basic_styled_text&)
+    -> basic_styled_text<char> = delete;
 }; // basic_styled_text
 
 /// Measures the text fragments separately, as the formatter does for padding.

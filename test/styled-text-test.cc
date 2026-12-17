@@ -424,6 +424,15 @@ concept CanConcat = requires(Lhs& lhs, const Rhs& rhs) {
 static_assert(!CanConcat<tjg::color::styled_text, tjg::color::u8styled_text>);
 static_assert(!CanConcat<tjg::color::styled_text, std::u16string>);
 
+template<typename Lhs, typename Rhs>
+concept CanAdd = requires(const Lhs& lhs, const Rhs& rhs) { lhs + rhs; };
+
+static_assert(!CanAdd<tjg::color::styled_text, tjg::color::u8styled_text>);
+static_assert(!CanAdd<std::string, tjg::color::u8styled_text>);
+static_assert(!std::is_constructible_v<tjg::color::styled_text, std::u8string>);
+static_assert(!std::is_convertible_v<tjg::color::u8styled_text, tjg::color::styled_text>);
+static_assert(!std::is_assignable_v<tjg::color::styled_text&, tjg::color::u8styled_text>);
+
 template<tjg::TextCodeUnit To, tjg::TextCodeUnit From>
 void check_mixed_concatenation() {
   using namespace tjg::color;
@@ -441,6 +450,36 @@ void check_mixed_concatenation() {
   const auto expected_rhs = underlay(fg(term_color::red),
        Destination{converted, underline()} + absolute(Destination{converted, reverse()}));
   const auto expected = base + expected_rhs;
+
+  static_assert(std::is_convertible_v<Source, Destination>);
+  static_assert(std::is_convertible_v<std::basic_string<From>, Destination>);
+  static_assert(std::is_convertible_v<std::basic_string_view<From>, Destination>);
+  static_assert(std::is_convertible_v<const From*, Destination>);
+  static_assert(std::is_assignable_v<Destination&, Source>);
+  static_assert(std::is_assignable_v<Destination&, std::basic_string<From>>);
+  const Destination constructed{source};
+  const Destination copied = source;
+  auto assigned = base;
+  EXPECT_EQ(&(assigned = source), &assigned);
+  EXPECT_TRUE(strictly_equal(constructed, expected_rhs));
+  EXPECT_TRUE(strictly_equal(copied, expected_rhs));
+  EXPECT_TRUE(strictly_equal(assigned, expected_rhs));
+  EXPECT_TRUE(strictly_equal(Destination{units, bold()}, Destination{converted, bold()}));
+  const Destination copied_plain = units;
+  const Destination copied_view = std::basic_string_view<From>{units};
+  const Destination copied_ptr = units.c_str();
+  EXPECT_TRUE(strictly_equal(copied_plain, Destination{converted}));
+  EXPECT_TRUE(strictly_equal(copied_view, Destination{converted}));
+  EXPECT_TRUE(strictly_equal(copied_ptr,
+    Destination{tjg::utf_transcode<To>(units.c_str())}));
+  EXPECT_EQ(&(assigned = units), &assigned);
+  EXPECT_TRUE(strictly_equal(assigned, Destination{converted}));
+  assigned = base;
+  assigned = std::basic_string_view<From>{units};
+  EXPECT_TRUE(strictly_equal(assigned, Destination{converted}));
+  assigned = base;
+  assigned = units.c_str();
+  EXPECT_TRUE(strictly_equal(assigned, copied_ptr));
 
   static_assert(std::same_as<decltype(base + source), Destination>);
   EXPECT_TRUE(strictly_equal(base + source, expected));
@@ -493,6 +532,10 @@ TEST(styled_text_test, mixed_encoding_concatenation) {
   auto wide = u16styled_text{u"x"};
   wide += malformed;
   EXPECT_TRUE(strictly_equal(wide, u16styled_text{u"x"} + underline(u"\ufffd")));
+  const u16styled_text converted = malformed;
+  EXPECT_TRUE(strictly_equal(converted, underline(u"\ufffd")));
+  wide = malformed;
+  EXPECT_TRUE(strictly_equal(wide, converted));
 }
 
 namespace {
