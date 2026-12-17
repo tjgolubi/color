@@ -686,6 +686,8 @@ template<StyledChar Char>
                          text, width, pad, tjg::detail::justification::center);
 }
 
+basic_styled_text() -> basic_styled_text<char>;
+
 template<StyledChar Char = char>
 using styled_text = basic_styled_text<Char>;
 
