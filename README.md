@@ -42,7 +42,7 @@ for the full set of examples and the {fmt} comparison builds.
 | `<tjg/display_width.hpp>`     | Plain-text display width and display-symbol iteration                 |
 | `<tjg/word_wrap.hpp>`         | Plain-text wrap measurement and wrapping                             |
 | `<tjg/utf_transcode.hpp>`     | Conversion between Latin-1 and UTF encodings                         |
-| `<tjg/backslash.hpp>`         | Backslash escaping and unescaping                                    |
+| `<tjg/bs_codec.hpp>`          | Policy-based backslash encoding, decoding, and transcoding           |
 | `<tjg/strip_ansi.hpp>`        | ANSI escape sequence removal from strings                            |
 
 Use `<tjg/color.hpp>` for formatted output, SGR generation and parsing, or ANSI

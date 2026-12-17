@@ -4,12 +4,24 @@
 
 Use the headers listed below for the shared utilities.
 
-## `<tjg/backslash.hpp>`
+## `<tjg/bs_codec.hpp>`
 
-- [`tjg::backslash_escape`](backslash_escape.md)
-- [`tjg::backslash_escape_to`](backslash_escape_to.md)
-- [`tjg::backslash_unescape`](backslash_unescape.md)
-- [`tjg::backslash_unescape_to`](backslash_unescape_to.md)
+| Name                                         | Description                                      |
+| -------------------------------------------- | ------------------------------------------------ |
+| [`tjg::bs_decode`](bs_decode.md)              | Returns an owning decoded string.                |
+| [`tjg::bs_decode_to`](bs_decode_to.md)        | Decodes through a resumable output iterator.     |
+| [`tjg::bs_encode`](bs_encode.md)              | Returns an owning encoded string.                |
+| [`tjg::bs_encode_to`](bs_encode_to.md)        | Encodes through a resumable output iterator.     |
+| [`tjg::bs_kind`](bs_kind.md)                  | Selects supported escape kinds.                  |
+| [`tjg::bs_encoding`](bs_encoding.md)          | Selects the output encoding.                     |
+| [`tjg::bs_error`](bs_error.md)                | Selects error handling.                          |
+| [`tjg::bs_policy`](bs_policy/index.md)        | Combines compile-time policy settings.           |
+| [`tjg::DefaultBsPolicy`](DefaultBsPolicy.md)  | Supplies the default settings for an output type. |
+| [`tjg::BsPolicy`](BsPolicy.md)                | Constrains the decoder's policy type.             |
+| [`tjg::bs_encode_policy`](bs_encode_policy/index.md) | Adds an escape predicate to a common policy. |
+| [`tjg::DefaultBsEncodePolicy`](DefaultBsEncodePolicy.md) | Supplies the default encoder policy. |
+| [`tjg::BsEncodePolicy`](BsEncodePolicy.md)    | Constrains the encoder's policy type.             |
+| [Escape predicates](bs-escape-predicates.md) | Select which characters to escape.              |
 
 ## `<tjg/display_width.hpp>`
 

@@ -10,6 +10,7 @@ Browse by topic or by the public header you include.
 - Styled text: [`basic_styled_text`](color/styled_text/basic_styled_text/index.md), [`styled_text`](color/styled_text/styled_text.md), [`styled`](color/styled.md), [`tagged`](color/styled_text/tagged.md).
 - Formatting and output: [`format`](color/format.md), [runtime formatting](util/runtime-format.md), [`print`](color/print.md), [`println`](color/println.md), [`vprint`](color/vprint.md), [stream insertion](color/operator-insertion.md).
 - Terminal sequences: [SGR](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters) [helpers](color/sgr/index.md), [`parse_styled_text`](color/sgr/parse_styled_text.md), [`strip_ansi`](util/strip_ansi.md).
+- Backslash codec: [`bs_encode`](util/bs_encode.md), [`bs_encode_to`](util/bs_encode_to.md), [`bs_decode`](util/bs_decode.md), [`bs_decode_to`](util/bs_decode_to.md), and [`bs_policy`](util/bs_policy/index.md).
 - Shared tools: [TJG utilities](util/index.md).
 
 ## Public headers

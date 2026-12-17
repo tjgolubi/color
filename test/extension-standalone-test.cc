@@ -35,7 +35,7 @@ int main() {
     const auto rendered = std::format("{}", hello);
     check(rendered == "\x1b[1mhello\x1b[0m");
     check(tjg::strip_ansi(rendered) == "hello");
-    check(tjg::backslash_unescape(tjg::backslash_escape(rendered)) == rendered);
+    check(tjg::bs_decode(tjg::bs_encode(rendered)) == rendered);
     check(tjg::color::format(red, "{} {}", 42, hello) ==
           "\x1b[31m42 \x1b[1mhello\x1b[22m\x1b[0m");
     auto output = std::string{};
