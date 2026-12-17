@@ -105,6 +105,32 @@ Styled-text utility overloads belong in `tjg::color`, including styled
 transcoding header independent of styled text. Transcode spans individually
 and retain their stored styles and enclosing groups.
 
+Treat `char` text as Latin-1 and `char8_t` text as UTF-8. The Latin-1 policy
+applies in both directions of transcoding. Use backslash escapes for Unicode
+scalars outside Latin-1 when representing them in a `char` text container.
+Retain the existing ASCII classification and code-unit layout rules for
+`char` and `wchar_t`.
+
+The shared formatting and printing foundation belongs in
+`<tjg/format.hpp>` and `<tjg/print.hpp>`, with general implementation
+details in `<tjg/bits/>`. Keep those headers independent of color headers.
+The CharLatin1 candidate's compile-time-checked format strings and runtime
+argument stores carry the destination character type. Format results
+have the format string's character type. On narrow output destinations,
+`char` format strings select Latin-1 and all Unicode format strings
+select UTF-8. Use `u8` format strings and literals for the Unicode demos.
+Use the shared runtime formatting and printing implementation for the
+compile-time APIs. Adapt arguments before native type erasure and keep
+adapted wrappers alive for the lifetime of the native argument store.
+
+Color adapters supply argument adaptation and print-scope customization
+without adding color dependencies to the standalone headers. Keep the
+print overloads, including those accepting an enclosing style, in `tjg`.
+Use the typed store with `vprint()` to preserve scope selection. Retain
+effective-style inheritance, restoration, span-local measurement,
+and the selected style writer through rendering. The standard formatters
+and stream insertion retain their native format contexts.
+
 Do not reintroduce `detail::output` or an equivalent erased callback per
 output code unit. That bridge was removed because it added indirect calls
 to iterator-dependent rendering. Keep those paths templated in headers;
@@ -381,7 +407,8 @@ do not carry forward compatibility obligations, aliases, or breaking-change
 markers from earlier development. Describe the actual effects of changes
 without promising stable numeric or binary representations. Use Markdown
 backticks around identifiers where appropriate. Keep subjects within 80
-columns and wrap commit message bodies at 80 columns.
+columns and wrap commit message bodies at 80 columns. Use a multiline body
+and check its wrapping before committing.
 
 Do not generate changelogs, assign release numbers, or create or push tags
 without instruction. Verify the current repository's release tooling before

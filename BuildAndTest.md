@@ -110,6 +110,58 @@ MkDocs syntax, so their appearance in raw GitHub Markdown does not establish
 whether they render correctly. A successful guide build establishes generation,
 not visual review or deployment; record those checks separately.
 
+## CharLatin1 candidate validation
+
+`ref/CharLatin1` starts from `dev` at
+`3fa0c46ac168a92773623a967a3f7049f53ae07c`. The local and pushed tips
+match at `407ec883a6c0dc5f98f8d85c09fffdc53197543d`, which includes the
+Latin-1 transcoder, standalone formatting and printing, color integration,
+and the unified runtime argument-store and printing APIs.
+
+All nine platform configurations and the guide build passed on December 17
+for this exact candidate commit, including GCC ASan/UBSan.
+
+| Workflow                                                                  | Configurations                                                             | Result     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50154519600)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50154615572)       | LLVM 20/libc++ Debug and Release                                           | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50154564872)     | MSVC v143 x64 Debug and Release                                            | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50154652883) | Python 3.14 guide build                                                    | 1/1 passed |
+
+These were manually dispatched feature-branch workflows. Guide publication
+was skipped as configured. No integration into `dev` has been recorded.
+
+The final local source tree passed all 27 CTest entries with MSYS2 GCC 16.2,
+Debug, C++23, `TJG_TEST=ON`, and `TJG_WERROR=ON`, including the package
+installation test. The guide built successfully. All nine demo sources
+passed GCC syntax checking with `-Wall -Wextra -Werror`; the demos were
+not rebuilt and run as part of that syntax check. Terry confirmed that
+the existing screenshots still match the revised programs.
+
+The transcoding test covers all 256 Latin-1 bytes, cross-encoding conversions,
+embedded nulls, unrepresentable Unicode scalars, and malformed UTF input.
+The new `format-test` covers all five output encodings, debug and numeric
+character presentation, dynamic width/precision, standard-format
+interoperability, runtime patterns and reusable argument stores, and
+Latin-1 versus UTF-8 printing. The `color-tjg-format-test` covers all 25
+source/destination combinations for styled text, `styled()`, and
+`wrapped()`, and checks nested styles, runtime printing, default writer
+selection, and wide formatting through a narrow SGR or HTML writer.
+Invalid format specifications were also rejected in compile-time syntax
+checks of all five character types on the initial formatting implementation.
+
+MSVC Debug on `acafc71` reported C4702 in the precision parser of
+`format_specs.hpp`. For character formatting, the nonreturning rejection
+left the subsequent precision parsing unreachable. Commit `682db5b`
+puts that parsing in the other `if constexpr` branch. Both Windows
+configurations passed for the fix
+([workflow](https://github.com/tjgolubi/color/actions/runs/50148192694))
+and the latest candidate.
+
+The styled transcoding implementation is still on `feat/TransformSpans`
+and `beta/TaskWarrior`. When integrating, update its conversion tests and
+reference to use the Latin-1 rules, then validate the combined tree.
+
 ## Taskwarrior beta validation
 
 The local and pushed `beta/TaskWarrior` tips match at

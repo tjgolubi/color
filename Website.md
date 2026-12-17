@@ -159,6 +159,21 @@ built locally on the final source tree for `951232f`. `feat/NewBs` passed
 the guide build at `be65a96`. No separate guide workflow has run for
 `e0d8aec`.
 
+The [CharLatin1 guide build](https://github.com/tjgolubi/color/actions/runs/50154652883)
+passed on the candidate at `407ec88`. It documents encoding-aware
+formatting, runtime argument stores, printing in `tjg`, and the revised
+demo programs and walkthroughs. Terry confirmed that the existing
+screenshots still match. The guide publication was skipped for the feature
+branch. The live guide and marketing site continue to reflect their
+previous verified deployments.
+
+When this candidate is integrated and a website refresh is authorized,
+update the homepage and comparison excerpts, demo downloads, and source
+links together. The new output examples use `tjg::print()` and
+`tjg::println()` for both individual styled arguments and an enclosing
+style. Unicode table and prose examples use UTF-8 format strings and
+literals. Retain the screenshots.
+
 For the earlier absolute-style update at `9cd26c7`, the live [Text Styles guide](https://tjgolubi.github.io/color/text-style.html#absolute-styles),
 [Styled Text guide](https://tjgolubi.github.io/color/styled.html#absolute-spans-ignore-the-surrounding-style),
 and [API reference](https://tjgolubi.github.io/color/ref/color/text_style/text_style/absolute.html)

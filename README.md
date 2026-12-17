@@ -32,7 +32,56 @@ in styled UTF text must fit entirely within one text span.
 
 ## Current handoff
 
-The active library branch is `beta/TaskWarrior`, pushed at
+The active library checkout and pushed `ref/CharLatin1` tip match at
+`407ec883a6c0dc5f98f8d85c09fffdc53197543d`, based on `dev` at
+`3fa0c46ac168a92773623a967a3f7049f53ae07c`. Its transcoding implementation
+interprets `char` text as Latin-1 in both directions, and `char8_t` as UTF-8.
+Identical-type copies preserve all code units. Conversions to UTF replace
+malformed UTF input units with U+FFFD. Latin-1 output substitutes `?` for
+malformed input or scalars above U+00FF. Use backslash escapes to represent
+Unicode scalars outside Latin-1 in a `char` text container. The candidate's
+documentation and tests describe the new policy.
+
+The candidate also establishes the shared formatting and printing APIs:
+
+- `<tjg/format.hpp>` provides `tjg::format()`, compile-time-checked format
+  strings, `tjg::make_format_args<Char>()`, and runtime `tjg::vformat()`.
+  All five character types are supported. The format-string type selects
+  the result string type, and text arguments are interpreted according to
+  their source encoding. The runtime argument store owns adapted wrappers
+  and borrows their original arguments and referenced text. A store cannot
+  be copied or moved. Its `get()` returns a non-owning argument view.
+- `<tjg/print.hpp>` provides `tjg::print()`, `tjg::println()`, and runtime
+  `tjg::vprint()`. On narrow destinations, a `char` format string selects
+  Latin-1 output, substituting `?` for unrepresentable Unicode. Any of the
+  four Unicode format-string types selects UTF-8 output. An explicit
+  `u8` literal makes the UTF-8 intent clear. Compile-time formatting and
+  printing use the shared runtime implementation.
+- With `<tjg/color.hpp>`, the same APIs accept `styled_text`, `styled()`,
+  and `wrapped()` for all five source types and format-string types. The
+  print overloads accepting an enclosing `color::text_style` also live in
+  `tjg`. `vprint()` accepts the typed store so it can select the active
+  style writer, including adapting a narrow writer to a wide formatting
+  context. The former TJG Unicode and non-Unicode runtime print functions
+  have been removed. The standalone headers do not depend on color
+  headers. The explicit-style `tjg::color::format()` family and existing
+  standard-library formatter specializations remain available.
+- Debug presentation quotes strings and individual characters, escaping
+  malformed code units and Unicode scalars outside Latin-1 when required
+  by the destination. The existing styled-text structural debug output,
+  wrapping, alignment, and style inheritance use the shared machinery.
+
+All nine platform CI jobs and the guide build passed at the current tip.
+All nine demo sources passed local syntax checks, the revised walkthroughs
+use the new APIs, and the screenshots still match. See
+[BuildAndTest.md](BuildAndTest.md#charlatin1-candidate-validation).
+Integration with `dev` and the Taskwarrior beta is pending.
+
+The original `backslash_unescape()` on this branch still writes UTF-8 bytes
+for Unicode escapes in narrow output. Its documentation records that
+behavior until the backslash codec candidate is integrated.
+
+The pushed Taskwarrior beta is `beta/TaskWarrior` at
 `c36d8cbc8f4fb108be3f17adf1ac24d4e69110a6`. Terry created it for evaluation by
 the Taskwarrior refactor team. It merges the updated TransformSpans branch
 into the previous beta at `59ed030`, combining these feature tips:
@@ -83,11 +132,12 @@ using the existing `tjg::utf_transcode()` string functions and returns an
 owning `basic_styled_text<To>`. It supports every combination of the five
 character types, preserves the complete style structure and embedded nulls,
 and leaves the source unchanged. Identical character types use the normal
-styled-text copy, sharing immutable strings. As with plain transcoding,
-`char` and `char8_t` carry UTF-8 and conversions between them preserve bytes.
-Other cross-encoding conversions replace malformed units with U+FFFD.
-This allows Taskwarrior to migrate styled command output incrementally to
-`u8styled_text` while preserving its styles.
+styled-text copy, sharing immutable strings. On the validated beta commit,
+the plain and styled transcoding functions still use the prior UTF-8
+convention for `char`. The Latin-1 policy from `ref/CharLatin1` will apply
+to the styled overload through the shared string transcoder when integrated.
+Update its tests and guide at integration, including expectations for raw
+byte copies and non-Latin-1 scalars.
 
 `9cd26c7` integrates `fix/TextStyle`. `overlay()` applies enclosing
 overrides and `underlay()` applies enclosing defaults. Both leave an absolute receiving style unchanged.
@@ -129,13 +179,14 @@ updated WrapTable demo. The squash includes the demo README entry and the
 The [Tagged walkthrough](https://tjgolubi.github.io/color/tagged-demo.html)
 shows how to use it with wrapped text.
 
-When the default SGR writer is active, {color}'s print functions check the
+When the default SGR writer is active, the print functions check the
 destination and use plain text for non-terminals. An explicitly selected
 writer stays active. Direct stream insertion uses the selected writer even
 for string streams and redirected output. The print overloads accept styled
 arguments without a whole-message style, including for `std::ostream`. The
-guide uses the `clr` namespace alias for ostream printing to avoid ambiguous
-calls.
+published `dev` guide uses the `clr` namespace alias for ostream printing.
+The CharLatin1 candidate uses qualified `tjg::print()` and `tjg::println()`
+for plain and styled messages, including ostream calls.
 
 The project builds a static color archive using standard platform names:
 `libcolor.a` on Unix/MSYS2 and `color.lib` with MSVC. Consumers still use
@@ -264,8 +315,11 @@ User-guide simplification remains pending Terry's review and instructions.
 
 `styled_text` and `wstyled_text` count one column per code unit. The
 `u8styled_text`, `u16styled_text`, and `u32styled_text` types use grapheme
-widths. UTF-8 styled text renders to narrow output. UTF-16 and UTF-32 styled
-text render to wide output in the UTF encoding that fits `wchar_t`'s width.
+widths. In the standard formatting and stream insertion interfaces, UTF-8
+styled text renders to narrow output and UTF-16 and UTF-32 styled text render
+to wide output in the UTF encoding that fits `wchar_t`'s width.
+The CharLatin1 candidate's `tjg::format()` and printing APIs support all
+25 source/destination combinations, transcoding each span as it is rendered.
 `utf_transcode()` provides explicit conversion for strings and views.
 
 `display_width()` measures field width for strings, views, and styled text.
