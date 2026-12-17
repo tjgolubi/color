@@ -7,6 +7,7 @@
 #include <tjg/color/text_style.hpp>
 #include <tjg/strutil.hpp>
 #include <tjg/word_wrap.hpp>
+#include <tjg/utf_transcode.hpp>
 #include <tjg/utility.hpp>
 
 #include <string>
@@ -77,6 +78,9 @@ private:
   template<StyledChar C>
   friend auto display_width(const basic_styled_text<C>& text) noexcept
     -> std::size_t;
+  template<StyledChar To, StyledChar From>
+  friend auto utf_transcode(const basic_styled_text<From>& text)
+    -> basic_styled_text<To>;
 
   text_style _style{};
   leaf       _text{};
@@ -956,5 +960,29 @@ template<typename T>
 [[nodiscard]] auto strike(T&& text)
   -> decltype(detail::to_styled_text(std::forward<T>(text)))
 { return tjg::color::underlay(tjg::color::strike(), std::forward<T>(text)); }
+
+/**
+ * Converts each text span independently using tjg::utf_transcode().
+ * Preserves text styles, nesting, absolute boundaries, and embedded NULs.
+ * Leaves the source value unchanged.
+ */
+template<StyledChar To, StyledChar From>
+auto utf_transcode(const basic_styled_text<From>& text) -> basic_styled_text<To>
+{
+  if constexpr (std::same_as<To, From>) {
+    return text;
+  } else {
+    auto result = basic_styled_text<To>{};
+    result._style = text._style;
+    if (text._text) {
+      result._text = std::make_shared<const std::basic_string<To>>(
+                                   tjg::utf_transcode<To>(*text._text));
+    }
+    result._children.reserve(text._children.size());
+    for (const auto& child : text._children)
+      result._children.push_back(tjg::color::utf_transcode<To>(child));
+    return result;
+  }
+} // utf_transcode
 
 } // tjg::color

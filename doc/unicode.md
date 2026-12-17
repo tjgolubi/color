@@ -90,8 +90,8 @@ between symbols.
 
 ## Convert between UTF encodings
 
-`tjg::utf_transcode<To>()` from `<tjg/utf_transcode.hpp>` returns an
-owning `std::basic_string<To>`. Its argument supplies the source code-unit
+For string input, `tjg::utf_transcode<To>()` from `<tjg/utf_transcode.hpp>`
+returns an owning `std::basic_string<To>`. Its argument supplies the source code-unit
 type. Inside this function, `char` and `char8_t` carry UTF-8. A 16-bit
 `wchar_t` carries UTF-16, and a 32-bit `wchar_t` carries UTF-32.
 
@@ -121,3 +121,14 @@ the input units. Other conversions replace malformed input units with
 U+FFFD. See the Unicode definition of the
 [replacement character](https://www.unicode.org/glossary/#replacement_character)
 and the [`utf_transcode()` reference](ref/color/utf_transcode.md).
+
+To convert an entire styled value, include `<tjg/color/styled_text.hpp>`
+and use [`tjg::color::utf_transcode()`](ref/color/styled_text/utf_transcode.md).
+Each text span is converted independently, preserving its styles and
+enclosing groups.
+
+```cpp
+const auto message = tjg::color::bold("Hello");
+const auto utf8 = tjg::color::utf_transcode<char8_t>(message);
+// u8styled_text containing bold u8"Hello".
+```
