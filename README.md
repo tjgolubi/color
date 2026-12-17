@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated December 11, 2026.
+Updated December 17, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -31,6 +31,16 @@ the demo context. The user guide covers styled text; do not create a separate
 in styled UTF text must fit entirely within one text span.
 
 ## Current handoff
+
+The active library branch is `feat/NewBs`, pushed at
+`e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`. It replaces the former
+backslash utilities with a shared, policy-based encoder and decoder in
+`<tjg/bs_codec.hpp>`. All nine platform CI jobs passed, including the two
+MSVC configurations after the unreachable-code fix. The guide build passed
+on the preceding commit, and a guide run on the current candidate is pending.
+See [BuildAndTest.md](BuildAndTest.md#backslash-codec-candidate-validation).
+Terry plans to share the candidate with the Taskwarrior refactor team for
+feedback. Integration into `dev` is pending.
 
 The local and pushed `dev` tips match at
 `3fa0c46ac168a92773623a967a3f7049f53ae07c`, which integrates
@@ -149,6 +159,49 @@ See [BuildAndTest.md](BuildAndTest.md#stringutil-candidate-validation).
 - Plain splitting and trimming return views. Casing and alignment return
   owning strings. The guide and reference document the lifetime and
   encoding rules.
+
+### Backslash codec candidate
+
+Taskwarrior's need to decode escaped apostrophes helped motivate a codec
+that also supports parsers with their own escape conventions. The shared
+header provides two levels of interface, retaining a simple default and
+compile-time configuration for callers that need control.
+
+- `bs_decode()` and `bs_encode()` return owning strings, using the input
+  character type by default and preserving undecodable or unescapable text
+  where representable. Both accept all five standard character types.
+- `bs_decode_to()` and `bs_encode_to()` write through output iterators. They
+  accept a starting code-unit offset and return the advanced iterator and
+  the offending offset, or `npos` on completion. A failed decode stops at
+  the backslash. Their default error policy is `stop`.
+- `bs_policy`, `DefaultBsPolicy`, `bs_encode_policy`, and
+  `DefaultBsEncodePolicy` configure escape kinds, output encoding, error
+  handling, and the encoder's nonthrowing `should_escape()` predicate.
+  Defaults enable controls, punctuation, backslashes, and numeric escapes.
+  Unicode escapes are enabled by default for `char8_t`, `char16_t`, and
+  `char32_t`. Numeric escapes represent output code units, including the
+  braced hexadecimal and octal forms. Unicode escapes represent scalars.
+- `char` input and default output use Latin-1. Wide text uses UTF-16 or
+  UTF-32 according to `wchar_t` width, and explicit UTF types use their
+  respective encodings. Input is processed by code point, supporting
+  constant evaluation. An output encoding may be selected explicitly if
+  its code units fit the output type. In preserve mode, Latin-1 conversion
+  substitutes `?` for an unrepresentable scalar.
+- The encoder honors its escape predicate for representable backslashes.
+  It prefers enabled short escapes, then a delimited numeric escape for a
+  single output code unit, then a Unicode escape or numeric escapes for
+  multiple units. The supplied predicates cover common quoting, control,
+  and ASCII-only use cases. An unrepresentable scalar requires an escape
+  if one is available.
+- Preserve mode copies an undecodable backslash and continues. Stop mode
+  returns its position. Strict mode throws when exceptions are enabled and
+  stops otherwise. Output-iterator exceptions propagate independently of
+  the codec's policy. The owning interfaces always use preserve mode.
+
+The codec is header-only and uses compile-time selection of escape kinds.
+Preserve constexpr operations and consider embedded users when adding
+features. The user guide, API reference under `doc/ref/util/`, and Doxygen
+comments describe the candidate's grammar and policy behavior.
 
 ## API reference baseline
 

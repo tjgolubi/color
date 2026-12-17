@@ -2,7 +2,7 @@
 
 [Document map](README.md)
 
-Updated November 23, 2026.
+Updated December 17, 2026.
 
 ## Authorization and scope
 
@@ -88,8 +88,11 @@ Constexpr support and speed take priority over reducing header content.
 Before moving a function into a `.cpp` file, check whether it can be constexpr
 or needs its caller's concrete types for efficient code generation. Ordinary
 `char` and `wchar_t` runtime overloads can share private implementation code.
-Keep `backslash.hpp` and the string `strip_ansi.hpp` algorithms in headers to
-preserve their tested constexpr behavior.
+Keep `bs_codec.hpp` and the string `strip_ansi.hpp` algorithms in headers to
+preserve their tested constexpr behavior. The backslash codec uses
+compile-time policies for escape selection, output encoding, and error
+handling. Keep the simple owning interfaces convenient, and avoid imposing
+unused escape features or runtime lookup tables on embedded users.
 
 Do not reintroduce `detail::output` or an equivalent erased callback per
 output code unit. That bridge was removed because it added indirect calls

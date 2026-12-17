@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md)
 
-Updated December 11, 2026.
+Updated December 17, 2026.
 
 ## Requirements and standard build
 
@@ -109,6 +109,53 @@ the generated HTML. The `::: name` reference blocks and `!!! note` blocks are
 MkDocs syntax, so their appearance in raw GitHub Markdown does not establish
 whether they render correctly. A successful guide build establishes generation,
 not visual review or deployment; record those checks separately.
+
+## Backslash codec candidate validation
+
+The `feat/NewBs` candidate is pushed at
+`e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`. All nine platform jobs passed
+for that exact SHA, including the GCC sanitizer configuration.
+
+| Workflow | Configurations | Result |
+| --- | --- | --- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50037095127) | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50037165585) | LLVM 20/libc++ Debug and Release | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50037123753) | MSVC v143 x64 Debug and Release | 2/2 passed |
+| Color guide | Python 3.14 guide build | Pending manual dispatch for this SHA |
+
+The initial codec commit `be65a969aa8b3988fb0491de53d5ae0507254c75`
+passed its [guide build](https://github.com/tjgolubi/color/actions/runs/50035009058),
+with publication skipped as configured. Its
+[Windows run](https://github.com/tjgolubi/color/actions/runs/50034909250)
+failed in both configurations on MSVC C4702 (unreachable code). The fix
+makes mutually exclusive `if constexpr` branches explicit and uses
+`std::for_each_n` for output code units so the always-throwing iterator in
+the regression test avoids an unreachable loop increment diagnostic.
+Both Windows configurations passed on the current candidate. The earlier
+guide result applies only to the initial commit.
+
+All 26 local CTest entries passed using MSYS2 GCC 16.2, Debug, C++23,
+`TJG_TEST=ON`, and `TJG_WERROR=ON`. No Google Test skips were reported.
+The local test tree `e4bc42fddc3dc2899753d11034f97e1f8a4acf20` matches the
+pushed candidate tree. The local test commands were:
+
+```sh
+cmake --build build --parallel 4
+ctest --test-dir build --output-on-failure
+```
+
+Focused codec checks:
+
+```sh
+cmake --build build --target bs-decode-test bs-encode-test --parallel 4
+ctest --test-dir build -R '^bs-(decode|encode)-test$' --output-on-failure
+```
+
+The codec tests cover escape grammar, policies, character-type conversion,
+offsets and resumption, constant evaluation, and iterator exceptions. The
+full suite also checks allocation policies, disabled exceptions, and the
+installed package. The candidate remains separate from `dev`, pending
+feedback from the Taskwarrior refactor team and its final guide check.
 
 ## Current `dev` validation
 

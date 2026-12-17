@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md) · [Build and test](BuildAndTest.md)
 
-Updated December 11, 2026.
+Updated December 17, 2026.
 
 ## Purpose and audience
 
@@ -146,6 +146,11 @@ for `dev` commit `3fa0c46`. The publication includes the
 [`transform()` reference](https://tjgolubi.github.io/color/ref/color/styled_text/basic_styled_text/transform.html)
 and the
 [`for_each()` reference](https://tjgolubi.github.io/color/ref/color/styled_text/basic_styled_text/for-each.html).
+
+The backslash codec guide and reference updates are on `feat/NewBs`.
+The branch guide build passed at `be65a96`. The current candidate
+`e0d8aec` has passed all platform tests and awaits its guide build.
+The live guide continues to reflect the `dev` publication above.
 
 For the earlier absolute-style update at `9cd26c7`, the live [Text Styles guide](https://tjgolubi.github.io/color/text-style.html#absolute-styles),
 [Styled Text guide](https://tjgolubi.github.io/color/styled.html#absolute-spans-ignore-the-surrounding-style),
