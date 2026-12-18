@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md)
 
-Updated December 17, 2026.
+Updated December 18, 2026.
 
 ## Requirements and standard build
 
@@ -114,7 +114,48 @@ not visual review or deployment; record those checks separately.
 
 `ref/CharLatin1` starts from `dev` at
 `3fa0c46ac168a92773623a967a3f7049f53ae07c`. The local and pushed tips
-match at `72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`, which includes the
+match at `5157370171d8b3253763ed73c44b3cf123dabf2d`. Its sole parent is
+`72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`. The squash tree
+`23a954a21f1bbefb6bef0493e0feb7bd481db320` exactly matches
+`review/CharLatin1` at `a6f817a3975e08abff085b6bbe2634afcad8a302`.
+No manual workflow runs were found for `5157370` on December 18. Verify
+Linux, macOS, Windows, and Color guide on that SHA before dev integration.
+
+On the staged squash tree, Linux GCC 14.2 with libstdc++, CMake 3.31.6,
+Debug, C++23 required, `TJG_TEST=ON`, and `TJG_WERROR=ON` passed all 27
+CTest entries, including package relocation. No Google Test skips were
+reported. The guide built locally with Doxygen 1.9.8 and the pinned Python
+packages. The separate test and guide build directories used these commands.
+
+```sh
+cmake --build /tmp/color-check -j3
+ctest --test-dir /tmp/color-check -j3 --output-on-failure
+cmake --build /tmp/color-doc-build --target doc
+```
+
+The new tests reject a vector directly on the right of styled `+`, `+=`,
+and `tjg::append()` and verify that an explicit UTF-16 view preserves an
+embedded null during UTF-8 conversion. During review, a separate local
+probe round-tripped all Unicode scalar values through UTF-8 and UTF-16
+and checked malformed input in all three UTF encodings. Generated table
+values matched the previous data after accounting for type changes.
+
+### Narrow output linker checks
+
+On `5157370`, compile a small consumer including `<tjg/color.hpp>` with
+GCC 14.2, `-std=c++23 -O2`, the Debug archive above, and `-Wl,-Map=map`.
+Inspect archive members in the map and table symbols with `nm -SC`.
+Use `tjg::println("{:8}", arg)` with one argument per executable.
+
+Plain `"ok"`, `bold("ok")`, `styled_text{"ok"}`, and `wrapped("ok")`
+did not pull in the library's Unicode tables. The control `bold(u8"ok")`
+linked the grapheme and Unicode objects and included the width and
+printability tables. These are focused Linux observations. A permanent
+linker regression check and coverage of other toolchains remain open.
+
+### Earlier CI baseline
+
+The earlier candidate `72f6ac0` includes the
 Latin-1 transcoder, standalone formatting and printing, color integration,
 the unified runtime argument-store and printing APIs, encoding-aware append
 and styled-text construction, and the defaulted `styled_text` alias template.
@@ -144,8 +185,8 @@ match the revised programs.
 After the MSVC test workarounds, the three affected local CTest entries
 (`styled-text-test`, `allocation-noexcept-test`, and
 `allocation-noexcept-enabled-test`) passed with the same MSYS2 configuration,
-and the guide built successfully. The CI table above covers the pushed
-tip with these workarounds.
+and the guide built successfully. The CI table above covers `72f6ac0`
+with these workarounds.
 
 The transcoding test covers all 256 Latin-1 bytes, cross-encoding conversions,
 embedded nulls, unrepresentable Unicode scalars, and malformed UTF input.
@@ -171,7 +212,7 @@ left the subsequent precision parsing unreachable. Commit `682db5b`
 puts that parsing in the other `if constexpr` branch. Both Windows
 configurations passed for the fix
 ([workflow](https://github.com/tjgolubi/color/actions/runs/50148192694))
-and the latest candidate.
+and `72f6ac0`.
 
 MSVC 19.44 reported C2641 for declarations of `styled_text` without an
 initializer on `bc2b6e7` ([workflow](https://github.com/tjgolubi/color/actions/runs/50175459698)).

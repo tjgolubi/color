@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md) · [Build and test](BuildAndTest.md)
 
-Updated December 17, 2026.
+Updated December 18, 2026.
 
 ## Purpose and audience
 
@@ -160,7 +160,7 @@ the guide build at `be65a96`. No separate guide workflow has run for
 `e0d8aec`.
 
 The [CharLatin1 guide build](https://github.com/tjgolubi/color/actions/runs/50178464807)
-passed on the candidate at `72f6ac0`. It documents encoding-aware
+passed on the earlier candidate at `72f6ac0`. It documents encoding-aware
 formatting, runtime argument stores, printing in `tjg`, cross-encoding
 append and styled-text construction, the defaulted `styled_text` alias
 template, and the MSVC default-deduction workaround. It also incorporates
@@ -169,6 +169,11 @@ existing screenshots still match, and the four simplified Unicode demos
 produced identical output in local comparisons. Guide publication was
 skipped for the feature branch. The live guide and marketing site reflect their
 previous verified deployments.
+
+The reviewed CharLatin1 squash at `5157370` passed a local guide build.
+The updated [append reference source](https://github.com/tjgolubi/color/blob/5157370171d8b3253763ed73c44b3cf123dabf2d/doc/ref/color/styled_text/basic_styled_text/operator-addition-assignment.md)
+shows how to append a contiguous range through a string view. No new
+publication was made for this review.
 
 When this candidate is integrated and a website refresh is authorized,
 update the homepage and comparison excerpts, demo downloads, and source

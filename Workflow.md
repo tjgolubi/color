@@ -2,7 +2,7 @@
 
 [Document map](README.md)
 
-Updated December 17, 2026.
+Updated December 18, 2026.
 
 ## Authorization and scope
 
@@ -111,11 +111,20 @@ scalars outside Latin-1 when representing them in a `char` text container.
 Retain the existing ASCII classification and code-unit layout rules for
 `char` and `wchar_t`.
 
+Keep Unicode tables out of narrow-only programs. Check archive dependencies
+when moving Unicode code between translation units. Update table generators
+alongside generated headers. See [Design.md](Design.md) for the rationale.
+
 Use `tjg::append()` for cross-encoding plain-string and styled-text appends.
 Unicode styled-text destinations also support mixed-character construction,
 copy initialization, assignment, `operator+`, and `operator+=`.
 Preserve the destination's encoding and the source styled value's stored
 style tree. Require explicit transcoding for Unicode-to-Latin-1 conversion.
+
+Use the converting constructors for styled `+=` and plain right operands
+of styled `+`. Require explicit string views for arbitrary contiguous
+ranges in those positions. Preserve the overloads that resolve mixed
+styled operands and enforce the left operand's encoding.
 
 Use `styled_text<Char = char>` as the defaulted alias template and prefer
 deduction where the source identifies the intended character type. Use
@@ -153,6 +162,10 @@ Do not reintroduce `detail::output` or an equivalent erased callback per
 output code unit. That bridge was removed because it added indirect calls
 to iterator-dependent rendering. Keep those paths templated in headers;
 discuss and measure performance tradeoffs before replacing them.
+
+`TJG_THROW` remains a single-argument macro. Use parentheses for exception
+constructors with multiple arguments so the preprocessor treats the
+expression as one argument. A `Throw()` helper was discussed only.
 
 Mark non-throwing operations `noexcept`. Use the existing
 `TJG_NOEXCEPT_UNLESS_BAD_ALLOC` policy where allocation failure is the sole
@@ -229,8 +242,8 @@ The three document sets serve different readers.
   practical. Use hyphens in prose filenames. Group overloaded functions on
   one page. Give each public class a folder with an `index.md` overview and
   dedicated member pages. Public nested classes get subfolders.
-- **Design overview** belongs on `docs/Coord`. Record vision, rationale, and
-  decisions about behavior users can rely on. Current implementation behavior
+- **[Design overview](Design.md)** lives on `docs/Coord`. Record the vision,
+  rationale, and decisions about behavior users can rely on. Current behavior
   and existing tests are evidence of what the library does today. Treat
   unresolved guarantees as open questions.
 

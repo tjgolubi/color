@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated December 17, 2026.
+Updated December 18, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -33,7 +33,7 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The active library checkout and pushed `ref/CharLatin1` tip match at
-`72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`, based on `dev` at
+`5157370171d8b3253763ed73c44b3cf123dabf2d`, based on `dev` at
 `3fa0c46ac168a92773623a967a3f7049f53ae07c`. Its transcoding implementation
 interprets `char` text as Latin-1 in both directions, and `char8_t` as UTF-8.
 Identical-type copies preserve all code units. Conversions to UTF replace
@@ -99,9 +99,20 @@ The candidate extends mixed-character text composition and construction:
   Clang, and documents the workaround. The standard API and other
   deduction tests remain supported.
 
-All nine platform CI jobs and the guide build passed at the current tip.
-All nine demo sources passed local syntax checks, the revised walkthroughs
-use the new APIs, and the four changed Unicode demos produced byte-for-byte
+`5157370` squashes all 11 commits from `review/CharLatin1` through
+`a6f817a`. The reviewed tree uses `char32_t` for code points, names the
+decoder sentinel `invalid_code_point`, and updates the table generators.
+It also incorporates the formatting review and removes three redundant
+append and concatenation overloads. For a vector on the right of styled
+text, pass an explicit string view. See [Design.md](Design.md) for the
+conversion rules, embedded footprint goal, deferred UTF-8 output option,
+and proposed table format specification.
+
+All 27 local CTest entries and the guide build passed on the squash tree.
+Platform CI and the guide workflow still need verification for `5157370`.
+At the earlier `72f6ac0` baseline, all nine demo sources passed local
+syntax checks. The revised walkthroughs use the new APIs. The four changed
+Unicode demos produced byte-for-byte
 identical output after literal simplification. The screenshots still match.
 See [BuildAndTest.md](BuildAndTest.md#charlatin1-candidate-validation).
 Integration with `dev` is pending. Reconcile the overlapping styled-text
@@ -387,11 +398,7 @@ them; those operations need Terry's instructions.
 | [BuildAndTest.md](BuildAndTest.md) | Build requirements, procedures, and verified results. |
 | [Website.md](Website.md)           | Website content, publication state, and maintenance.  |
 | [Workflow.md](Workflow.md)         | Working rules and repository procedures.              |
-
-A design overview belongs with the coordination documents. It will record
-the library's vision, design decisions, and rationale. See
-[Workflow.md](Workflow.md#documentation) for the roles of the user guide,
-API reference, and design overview.
+| [Design.md](Design.md)             | Design decisions, rationale, and open proposals.      |
 
 ## Working rules
 
