@@ -1,6 +1,6 @@
 /// @file
 /// Convert text between Latin-1 and UTF encodings.
-
+/// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
 #include <tjg/bits/unicode.hpp>
@@ -29,14 +29,13 @@ namespace tjg {
  * @return An owning string in the destination encoding.
  */
 template<TextCodeUnit To, TextCodeUnit From>
-constexpr auto utf_transcode(std::basic_string_view<From> text)
-  -> std::basic_string<To>
-{
+constexpr
+auto utf_transcode(std::basic_string_view<From> text) -> std::basic_string<To> {
   if constexpr (std::same_as<To, From>) {
     return std::basic_string<To>{text};
   }
   else {
-    std::basic_string<To> result;
+    auto result = std::basic_string<To>{};
     result.reserve(text.size());
     detail::unicode::transcode<To>(text, std::back_inserter(result));
     return result;
@@ -72,29 +71,28 @@ constexpr auto append(std::basic_string<To, Traits, Allocator>& lhs,
     lhs.append(rhs.data(), rhs.size());
   } else {
     const auto converted =
-      utf_transcode<To>(std::basic_string_view<From>{rhs.data(), rhs.size()});
+        utf_transcode<To>(std::basic_string_view<From>{rhs.data(), rhs.size()});
     lhs.append(converted.data(), converted.size());
   }
   return lhs;
-}
+} // append
 
 template<TextCodeUnit To, typename Traits, typename Allocator,
          TextCodeUnit From, typename FromTraits, typename FromAllocator>
   requires (!std::same_as<To, char> || std::same_as<To, From>)
 constexpr auto append(std::basic_string<To, Traits, Allocator>& lhs,
-                      const std::basic_string<From, FromTraits, FromAllocator>& rhs)
+                  const std::basic_string<From, FromTraits, FromAllocator>& rhs)
   -> std::basic_string<To, Traits, Allocator>&
 {
   return tjg::append(lhs,
-                     std::basic_string_view<From, FromTraits>{rhs.data(), rhs.size()});
-}
+              std::basic_string_view<From, FromTraits>{rhs.data(), rhs.size()});
+} // append
 
 template<TextCodeUnit To, typename Traits, typename Allocator, TextCodeUnit From>
   requires (!std::same_as<To, char> || std::same_as<To, From>)
-constexpr auto append(std::basic_string<To, Traits, Allocator>& lhs, const From* rhs)
+constexpr
+auto append(std::basic_string<To, Traits, Allocator>& lhs, const From* rhs)
   -> std::basic_string<To, Traits, Allocator>&
-{
-  return tjg::append(lhs, std::basic_string_view<From>{rhs});
-}
+{ return tjg::append(lhs, std::basic_string_view<From>{rhs}); }
 
 } // tjg

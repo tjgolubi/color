@@ -52,7 +52,7 @@ auto is_printable(uint16_t x, const singleton* singletons,
  * format characters, surrogates, private-use and unassigned code points, and
  * other separators. Values above U+10FFFF also return false.
  */
-auto is_printable(uint32_t cp) -> bool {
+auto is_printable(char32_t cp) -> bool {
   const auto lower = static_cast<uint16_t>(cp);
   if (cp < 0x10000) {
     return detail::is_printable(lower, detail::singletons0,
@@ -71,6 +71,6 @@ auto is_printable(uint32_t cp) -> bool {
       return false;
   }
   return cp < 0x110000;
-} // is_printable(uint32_t)
+} // is_printable(char32_t)
 
 } // tjg::detail::unicode

@@ -69,7 +69,7 @@ lines = [
     "",
     "namespace tjg::detail::unicode {",
     "",
-    "struct wrap_range { std::uint32_t first, last; };",
+    "struct wrap_range { char32_t first, last; };",
 ]
 for name, points in (("wrap_spaces", props["White_Space"]),
                      ("wrap_punctuation", wrap_punctuation),

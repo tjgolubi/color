@@ -15,9 +15,19 @@ auto operator+=(basic_styled_text rhs) -> basic_styled_text&;
 Appends `rhs`, preserving the styles of the original pieces, and returns `*this`. Empty styled text acts as an identity. See also [`operator+`](operator-addition.md).
 
 When the left operand uses a Unicode character type, `rhs` can be plain
-or styled text in any of the five character types. It is transcoded to the
-left operand's encoding, preserving its style tree if present. A Latin-1
-left operand requires explicit transcoding of a Unicode right operand.
+or styled text in any of the five character types. The converting constructors
+accept strings, string views, NUL-terminated strings, and styled text. They
+preserve styles and groups when converting styled text. A Latin-1 left
+operand requires explicit transcoding of a Unicode right operand.
+
+For other contiguous ranges, pass a string view to `+=`, `+`, or
+`tjg::append()`. The view preserves embedded nulls.
+
+```cpp
+std::vector<char16_t> units{u'A', u'\0', u'東'};
+tjg::color::u8styled_text text;
+text += std::u16string_view{units};
+```
 
 [`tjg::append()`](../../../util/append.md) provides the same operation
 with an explicit function name.

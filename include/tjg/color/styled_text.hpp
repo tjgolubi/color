@@ -41,15 +41,19 @@ template<StyledChar Char> class tagged_parser;
 template<StyledChar Char> struct styled_text_utilities;
 
 template<typename F, typename Char>
-concept StyledTextTransform = std::invocable<F&, tjg::detail::strutil_unit<Char>>
-  && (std::convertible_to<std::invoke_result_t<F&, tjg::detail::strutil_unit<Char>>,
-                          Char>
-   || std::convertible_to<std::invoke_result_t<F&, tjg::detail::strutil_unit<Char>>,
-                          std::basic_string_view<Char>>);
+concept StyledTextTransform =
+      std::invocable<F&, tjg::detail::strutil_unit<Char>>
+    && (  std::convertible_to<
+                      std::invoke_result_t<F&, tjg::detail::strutil_unit<Char>>,
+                      Char>
+       || std::convertible_to<
+                      std::invoke_result_t<F&, tjg::detail::strutil_unit<Char>>,
+                      std::basic_string_view<Char>>);
 
 template<typename F, typename Char>
-concept StyledTextVisitor = requires(F& function,
-                                    tjg::detail::strutil_unit<Char> unit) {
+concept StyledTextVisitor =
+  requires(F& function, tjg::detail::strutil_unit<Char> unit)
+{
   { std::invoke(function, std::move(unit)) } -> std::same_as<void>;
 };
 
@@ -78,9 +82,9 @@ private:
   friend auto utf_transcode(const basic_styled_text<From>& text)
     -> basic_styled_text<To>;
 
-  text_style _style{};
-  leaf       _text{};
-  branch     _children{}; // A node is a leaf when this is empty.
+  text_style   _style{};
+  leaf         _text{};
+  branch       _children{}; // A node is a leaf when this is empty.
   mutable leaf _flat_text{};
 
   auto cached_text(leaf candidate = {}) const -> leaf;
@@ -112,15 +116,17 @@ private:
   basic_styled_text(std::basic_string_view<From, Traits> text,
                     const text_style& style = {})
     : basic_styled_text{tjg::utf_transcode<Char>(
-        std::basic_string_view<From>{text.data(), text.size()}), style}
-  {}
+                std::basic_string_view<From>{text.data(), text.size()}), style}
+    {}
 
   template<StyledChar From, typename Traits, typename Allocator>
     requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
   basic_styled_text(const std::basic_string<From, Traits, Allocator>& text,
                     const text_style& style = {})
-    : basic_styled_text{std::basic_string_view<From, Traits>{text.data(), text.size()},
-                        style} {}
+    : basic_styled_text{std::basic_string_view<From, Traits>{
+                                                      text.data(), text.size()},
+                        style}
+    {}
 
   template<StyledChar From>
     requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
@@ -145,9 +151,7 @@ private:
     , _text{std::move(other._text)}
     , _children{std::move(other._children)}
     , _flat_text{std::move(other._flat_text)}
-  {
-    other._children.clear();
-  }
+  { other._children.clear(); }
 
   auto operator=(const basic_styled_text& other) TJG_NOEXCEPT_UNLESS_BAD_ALLOC
     -> basic_styled_text&
@@ -249,27 +253,14 @@ private:
 
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&; // operator+=
 
-  /// Appends a styled value of another encoding to a Unicode styled value.
-  template<StyledChar From>
-    requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
-  auto operator+=(const basic_styled_text<From>& rhs) -> basic_styled_text& {
-    return *this += basic_styled_text{rhs};
-  }
-
-  /// Appends plain text of another encoding to a Unicode styled value.
-  template<tjg::detail::StringInput Text>
-    requires (!std::same_as<Char, char>
-              && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
-  auto operator+=(const Text& rhs) -> basic_styled_text& {
-    return *this += basic_styled_text{std::basic_string_view{rhs}};
-  }
-
   /// Compares the text and effective styles independently of grouping.
-  friend bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
+  friend
+  bool operator==(const basic_styled_text& lhs, const basic_styled_text& rhs)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   { return lhs.equal_runs(rhs); }
 
-  friend bool operator!=(const basic_styled_text& lhs, const basic_styled_text& rhs)
+  friend
+  bool operator!=(const basic_styled_text& lhs, const basic_styled_text& rhs)
     TJG_NOEXCEPT_UNLESS_BAD_ALLOC
   { return !(lhs == rhs); }
 
@@ -286,7 +277,8 @@ private:
 
   template<StyledChar From>
     requires (!std::same_as<Char, char> && !std::same_as<Char, From>)
-  friend auto operator+(basic_styled_text lhs, const basic_styled_text<From>& rhs)
+  friend
+  auto operator+(basic_styled_text lhs, const basic_styled_text<From>& rhs)
     -> basic_styled_text
   {
     lhs += rhs;
@@ -300,43 +292,33 @@ private:
   friend auto operator+(basic_styled_text, const basic_styled_text<From>&)
     -> basic_styled_text = delete;
 
-  template<tjg::detail::StringInput Text>
-    requires (!std::same_as<Char, char>
-              && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
-  friend auto operator+(basic_styled_text lhs, const Text& rhs)
-    -> basic_styled_text
-  {
-    lhs += rhs;
-    return lhs;
-  }
-
   /// Concatenating a plain Unicode LHS and a differently encoded styled RHS
   /// produces styled text in the LHS encoding.
   template<tjg::detail::StringInput Text>
     requires (!std::same_as<tjg::detail::strutil_char<Text>, char>
-              && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
+           && !std::same_as<Char, tjg::detail::strutil_char<Text>>)
   friend auto operator+(const Text& lhs, const basic_styled_text& rhs)
     -> basic_styled_text<tjg::detail::strutil_char<Text>>
   {
     using To = tjg::detail::strutil_char<Text>;
     const auto view = std::basic_string_view{lhs};
     auto result = basic_styled_text<To>{
-      std::basic_string_view<To>{view.data(), view.size()}};
+                          std::basic_string_view<To>{view.data(), view.size()}};
     result += rhs;
     return result;
   }
 
   template<tjg::detail::StringInput Text>
     requires (std::same_as<tjg::detail::strutil_char<Text>, char>
-              && !std::same_as<Char, char>)
+          && !std::same_as<Char, char>)
   friend auto operator+(const Text&, const basic_styled_text&)
     -> basic_styled_text<char> = delete;
 }; // basic_styled_text
 
 /// Measures the text fragments separately, as the formatter does for padding.
 template<StyledChar Char>
-[[nodiscard]] auto display_width(const basic_styled_text<Char>& text) noexcept
-  -> std::size_t
+[[nodiscard]]
+auto display_width(const basic_styled_text<Char>& text) noexcept -> std::size_t
 {
   if (text._text)
     return tjg::display_width(*text._text);
@@ -388,7 +370,7 @@ template<StyledChar Char>
 template<typename Node, typename Visit>
 void styled_text_utilities<Char>::visit_nodes(Node& root, Visit visit) {
   auto pending = std::vector<std::span<Node>>{};
-  auto nodes = std::span<Node>{&root, 1};
+  auto nodes   = std::span<Node>{&root, 1};
   for (;;) {
     if (nodes.empty()) {
       if (pending.empty()) return;
@@ -422,7 +404,7 @@ void styled_text_utilities<Char>::transform(text_type& text, F& function) {
   using leaf = typename text_type::leaf;
   using string_type = typename text_type::string_type;
   auto replacements = std::vector<std::pair<text_type*, leaf>>{};
-  auto branches = std::vector<text_type*>{};
+  auto branches     = std::vector<text_type*>{};
   auto removed_span = false;
 
   // Keep the source strings and cached views alive until every call succeeds.
@@ -437,12 +419,13 @@ void styled_text_utilities<Char>::transform(text_type& text, F& function) {
     output.reserve(node._text->size());
     for (const auto symbol : tjg::make_display_symbols(*node._text)) {
       decltype(auto) result =
-        std::invoke(function, tjg::detail::predicate_unit(symbol));
-      if constexpr (std::convertible_to<decltype(result), Char>)
+                    std::invoke(function, tjg::detail::predicate_unit(symbol));
+      if constexpr (std::convertible_to<decltype(result), Char>) {
         output.push_back(static_cast<Char>(
                                    std::forward<decltype(result)>(result)));
-      else
+      } else {
         output.append(view_type{std::forward<decltype(result)>(result)});
+      }
     }
     if (output == *node._text) return;
 
@@ -462,8 +445,8 @@ void styled_text_utilities<Char>::transform(text_type& text, F& function) {
     node._flat_text.reset();
     if (removed_span)
       std::erase_if(node._children, [](const text_type& child) {
-        return child.empty();
-      });
+                                      return child.empty();
+                                    });
   }
 } // transform
 
@@ -519,9 +502,8 @@ auto basic_styled_text<Char>::transform(F&& function) -> basic_styled_text& {
 template<StyledChar Char>
 template<typename F>
   requires detail::StyledTextVisitor<F, Char>
-void basic_styled_text<Char>::for_each(F&& function) const {
-  detail::styled_text_utilities<Char>::for_each(*this, function);
-}
+void basic_styled_text<Char>::for_each(F&& function) const
+{ detail::styled_text_utilities<Char>::for_each(*this, function); }
 
 /// Splits styled text on breakable whitespace and omits empty fields.
 /// The returned values own their text and preserve enclosing styles.
@@ -566,9 +548,9 @@ template<StyledChar Char>
   -> std::vector<basic_styled_text<Char>>
 {
   using utilities = detail::styled_text_utilities<Char>;
-  const auto source = text.text_view();
+  const auto source  = text.text_view();
   const auto symbols = utilities::symbols(text, source);
-  const auto fields = tjg::detail::word_views(source, symbols);
+  const auto fields  = tjg::detail::word_views(source, symbols);
   return utilities::slices(text, source, fields);
 }
 
@@ -618,7 +600,7 @@ template<StyledChar Char>
   -> basic_styled_text<Char>
 {
   return detail::styled_text_utilities<Char>::change_case(
-                                   text, tjg::detail::case_operation::upper);
+                                      text, tjg::detail::case_operation::upper);
 }
 
 /// Returns lowercase styled text. Unicode casing context spans style changes.
@@ -627,7 +609,7 @@ template<StyledChar Char>
   -> basic_styled_text<Char>
 {
   return detail::styled_text_utilities<Char>::change_case(
-                                   text, tjg::detail::case_operation::lower);
+                                      text, tjg::detail::case_operation::lower);
 }
 
 /// Titlecases the first cased character of each styled word and preserves
@@ -637,7 +619,7 @@ template<StyledChar Char>
   -> basic_styled_text<Char>
 {
   return detail::styled_text_utilities<Char>::change_case(
-                              text, tjg::detail::case_operation::capitalize);
+                                text, tjg::detail::case_operation::capitalize);
 }
 
 /// Orders the underlying text case-insensitively, without comparing styles.
@@ -653,7 +635,7 @@ template<StyledChar Char>
 [[nodiscard]] auto left_justify(const basic_styled_text<Char>& text,
                                 std::size_t width,
                                 tjg::detail::strutil_unit<Char> pad
-                                           = tjg::detail::default_pad<Char>())
+                                            = tjg::detail::default_pad<Char>())
   -> basic_styled_text<Char>
 {
   return detail::styled_text_utilities<Char>::justify(
@@ -666,7 +648,7 @@ template<StyledChar Char>
 [[nodiscard]] auto right_justify(const basic_styled_text<Char>& text,
                                  std::size_t width,
                                  tjg::detail::strutil_unit<Char> pad
-                                           = tjg::detail::default_pad<Char>())
+                                            = tjg::detail::default_pad<Char>())
   -> basic_styled_text<Char>
 {
   return detail::styled_text_utilities<Char>::justify(
@@ -676,10 +658,11 @@ template<StyledChar Char>
 /// Centers styled text using its outermost style for padding.
 /// An odd extra pad goes on the right, as in the formatter.
 template<StyledChar Char>
-[[nodiscard]] auto center(const basic_styled_text<Char>& text,
-                          std::size_t width,
-                          tjg::detail::strutil_unit<Char> pad
-                                           = tjg::detail::default_pad<Char>())
+[[nodiscard]]
+auto center(const basic_styled_text<Char>& text,
+            std::size_t width,
+            tjg::detail::strutil_unit<Char> pad
+                                            = tjg::detail::default_pad<Char>())
   -> basic_styled_text<Char>
 {
   return detail::styled_text_utilities<Char>::justify(
@@ -701,15 +684,18 @@ using u32styled_text = styled_text<char32_t>;
  * Formatting uses the outermost style for padding. Grouping is ignored.
  */
 template<StyledChar Char>
-[[nodiscard]] auto equal_with_outer_style(const basic_styled_text<Char>& lhs,
-                                         const basic_styled_text<Char>& rhs)
-  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> bool
+[[nodiscard]]
+auto equal_with_outer_style(const basic_styled_text<Char>& lhs,
+                            const basic_styled_text<Char>& rhs)
+  TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> bool
 { return lhs.style() == rhs.style() && lhs == rhs; }
 
 /// Compares stored styles, leaf text, and grouping at every level.
 template<StyledChar Char>
-[[nodiscard]] auto strictly_equal(const basic_styled_text<Char>& lhs,
-                                  const basic_styled_text<Char>& rhs)
+[[nodiscard]]
+auto strictly_equal(const basic_styled_text<Char>& lhs,
+                    const basic_styled_text<Char>& rhs)
   noexcept -> bool
 {
   if (&lhs == &rhs) return true;
@@ -770,9 +756,10 @@ template<StyledChar Char>
  * Visible and soft hyphens stay within their words. Soft hyphens take zero
  * columns. Longest hyphenated measures the widest piece with hyphen breaks
  * allowed, including the rendered hyphen when breaking at a soft hyphen.
- * No-break spaces and forced splits do not create measurement boundaries. Longest line and
- * line count use explicit line breaks. Interior blank lines count, and trailing
- * spaces and blank lines are ignored. These measurements do not include indent.
+ * No-break spaces and forced splits do not create measurement boundaries.
+ * Longest line and line count use explicit line breaks. Interior blank lines
+ * count, and trailing spaces and blank lines are ignored. These measurements
+ * do not include indent.
  */
 [[nodiscard]] auto measure_wrap(const styled_text<>& text) -> wrap_measurement;
 
@@ -808,27 +795,32 @@ template<StyledChar Char>
  * in one piece. Malformed Unicode code units each occupy one column.
  */
 [[nodiscard]]
-auto word_wrap(const styled_text<>& text, std::size_t width, std::size_t indent = 0)
+auto word_wrap(const styled_text<>& text, std::size_t width,
+               std::size_t indent = 0)
   -> std::vector<styled_text<>>;
 
 /// Wide-character overload with one column per code unit.
 [[nodiscard]]
-auto word_wrap(const wstyled_text& text, std::size_t width, std::size_t indent = 0)
+auto word_wrap(const wstyled_text& text, std::size_t width,
+               std::size_t indent = 0)
   -> std::vector<wstyled_text>;
 
 /// UTF-8 overload; graphemes are wholly contained within a leaf.
 [[nodiscard]]
-auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent = 0)
+auto word_wrap(const u8styled_text& text, std::size_t width,
+               std::size_t indent = 0)
   -> std::vector<u8styled_text>;
 
 /// Wraps UTF-16 styled text by display columns.
 [[nodiscard]]
-auto word_wrap(const u16styled_text& text, std::size_t width, std::size_t indent = 0)
+auto word_wrap(const u16styled_text& text, std::size_t width,
+               std::size_t indent = 0)
   -> std::vector<u16styled_text>;
 
 /// Wraps UTF-32 styled text by display columns.
 [[nodiscard]]
-auto word_wrap(const u32styled_text& text, std::size_t width, std::size_t indent = 0)
+auto word_wrap(const u32styled_text& text, std::size_t width,
+               std::size_t indent = 0)
   -> std::vector<u32styled_text>;
 
 namespace detail {
@@ -838,8 +830,8 @@ auto to_styled_text(basic_styled_text<Char> text) -> basic_styled_text<Char>
 { return text; }
 
 template<typename S,
-          StyledChar Char = typename decltype(std::basic_string_view{
-              std::declval<S&>()})::value_type>
+         StyledChar Char = typename decltype(
+                       std::basic_string_view{std::declval<S&>()})::value_type>
   requires std::constructible_from<basic_styled_text<Char>, S&&>
 auto to_styled_text(S&& text) -> basic_styled_text<Char>
 { return basic_styled_text<Char>{std::forward<S>(text)}; }
@@ -887,7 +879,10 @@ template<typename T>
 template<typename T>
 [[nodiscard]] auto absolute(T&& text)
   -> decltype(detail::to_styled_text(std::forward<T>(text)))
-{ return tjg::color::underlay(tjg::color::absolute(text_style{}), std::forward<T>(text)); }
+{
+  return tjg::color::underlay(
+                    tjg::color::absolute(text_style{}), std::forward<T>(text));
+}
 
 /// Returns styled text with bold enabled on its root, preserving other style.
 template<typename T>
@@ -972,8 +967,6 @@ template<StyledChar To, typename Rhs>
   }
 auto append(color::basic_styled_text<To>& lhs, Rhs&& rhs)
   -> color::basic_styled_text<To>&
-{
-  return lhs += std::forward<Rhs>(rhs);
-}
+{ return lhs += std::forward<Rhs>(rhs); }
 
 } // tjg

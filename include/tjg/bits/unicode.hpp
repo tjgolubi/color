@@ -14,9 +14,7 @@
 #include <tjg/utility.hpp>
 
 #include <string_view>
-
 #include <iterator>
-
 #include <type_traits>
 #include <utility>
 
@@ -29,12 +27,14 @@ using std::size_t;
 using std::uint16_t;
 using std::uint32_t;
 
+inline constexpr char32_t invalid_code_point = static_cast<char32_t>(-1);
+
 /**
  * Returns the estimated display width of a code point.
  * @return Two columns for code points in the generated wide ranges and one
  *         column for every other value.
  */
-constexpr inline auto display_width_of(uint32_t cp) noexcept -> size_t {
+constexpr inline auto display_width_of(char32_t cp) noexcept -> size_t {
   if (cp < 0x1100)
     return 1;
   size_t lo = 0;
@@ -52,11 +52,11 @@ constexpr inline auto display_width_of(uint32_t cp) noexcept -> size_t {
   return 1;
 } // display_width_of
 
-auto is_printable(uint32_t cp) -> bool;
+auto is_printable(char32_t cp) -> bool;
 
 /// The result of decoding one Unicode scalar.
 struct utf8_character {
-  uint32_t value; ///< Decoded Unicode scalar value, or `0xffffffffu` on error.
+  char32_t value; ///< Unicode scalar or `invalid_code_point` on error.
   size_t size;    ///< Number of input code units consumed.
 };
 
@@ -64,7 +64,7 @@ struct utf8_character {
  * Decodes the first UTF-8 sequence in a string view.
  * @pre The input is nonempty.
  * @return The decoded scalar value and its byte count. A malformed or
- *         truncated sequence returns `0xffffffffu` and consumes one byte.
+ *         truncated input returns `invalid_code_point` and consumes one byte.
  */
 template<typename Char>
   requires std::same_as<Char, char> || std::same_as<Char, char8_t>
@@ -80,18 +80,18 @@ constexpr auto decode_utf8(std::basic_string_view<Char> input) noexcept
                      : first >= 0xf0 && first <= 0xf4 ? 4
                                                       : 0;
   if (count == 0 || input.size() < count)
-    return {0xffffffffu, 1};
-  uint32_t value = first & (0x7fu >> count);
+    return {invalid_code_point, 1};
+  char32_t value = first & (0x7fu >> count);
   for (size_t i = 1; i < count; ++i) {
     const auto byte = static_cast<unsigned char>(input[i]);
     if ((byte & 0xc0u) != 0x80u)
-      return {0xffffffffu, 1};
+      return {invalid_code_point, 1};
     value = (value << 6) | (byte & 0x3fu);
   }
   if ((count == 2 && value <    0x80) || (count == 3 && value < 0x800)
    || (count == 4 && value < 0x10000) || value > 0x10ffff
    || (value >= 0xd800 && value <= 0xdfff))
-    return {0xffffffffu, 1};
+    return {invalid_code_point, 1};
   return {value, count};
 } // decode_utf8
 
@@ -117,22 +117,22 @@ constexpr auto decode(std::basic_string_view<Char> text) noexcept
   static_assert(!std::same_as<Char, wchar_t>
                 || sizeof(wchar_t) == 2 || sizeof(wchar_t) == 4);
   using unsigned_unit = std::make_unsigned_t<Char>;
-  auto cp = static_cast<uint32_t>(static_cast<unsigned_unit>(text.front()));
+  auto cp = static_cast<char32_t>(static_cast<unsigned_unit>(text.front()));
   if constexpr (std::same_as<Char, char16_t>
                 || (std::same_as<Char, wchar_t> && sizeof(wchar_t) == 2)) {
     if (cp >= 0xd800 && cp <= 0xdbff && text.size() > 1) {
-      const auto low = static_cast<uint32_t>(static_cast<unsigned_unit>(text[1]));
+      const auto low = static_cast<unsigned_unit>(text[1]);
       if (low >= 0xdc00 && low <= 0xdfff)
         return {0x10000 + ((cp - 0xd800) << 10) + low - 0xdc00, 2};
     }
   }
   if (cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff))
-    cp = 0xffffffffu;
+    cp = invalid_code_point;
   return {cp, 1};
 }
 
 template<typename Char, typename OutputIt>
-constexpr auto write_utf8_scalar(uint32_t cp, OutputIt out) -> OutputIt {
+constexpr auto write_utf8_scalar(char32_t cp, OutputIt out) -> OutputIt {
   if (cp < 0x80) {
     *out++ = static_cast<Char>(cp);
     return out;
@@ -147,7 +147,7 @@ constexpr auto write_utf8_scalar(uint32_t cp, OutputIt out) -> OutputIt {
 
 // The caller selects the output code units independently of input decoding.
 template<typename Char, typename OutputIt>
-constexpr auto write_wide_scalar(uint32_t cp, OutputIt out) -> OutputIt {
+constexpr auto write_wide_scalar(char32_t cp, OutputIt out) -> OutputIt {
   static_assert(!std::same_as<Char, wchar_t>
                 || sizeof(wchar_t) == 2 || sizeof(wchar_t) == 4);
   if constexpr (std::same_as<Char, char16_t>
@@ -168,7 +168,7 @@ constexpr auto transcode(std::basic_string_view<From> text, OutputIt out)
 {
   while (!text.empty()) {
     const auto cp = decode(text);
-    const auto scalar = cp.value == 0xffffffffu ? 0xfffdu : cp.value;
+    const auto scalar = cp.value == invalid_code_point ? U'\ufffd' : cp.value;
     if constexpr (std::same_as<To, char>)
       *out++ = scalar <= 0xffu ? static_cast<char>(scalar) : '?';
     else if constexpr (std::same_as<To, char8_t>)
@@ -192,15 +192,14 @@ constexpr auto transcode(std::basic_string_view<From> text, OutputIt out)
  */
 template<StyledChar Char, typename OutputIt>
 auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
-  *out++ = Char('"');
-  for (size_t pos = 0; pos < text.size();) {
+  *out++ = Char{'"'};
+  for (size_t pos = 0; pos < text.size(); ) {
     auto cp = utf8_character{
-      static_cast<uint32_t>(static_cast<std::make_unsigned_t<Char>>(text[pos])),
+      static_cast<char32_t>(static_cast<std::make_unsigned_t<Char>>(text[pos])),
       1};
-    if constexpr (!CharType<Char>)
-      cp = decode(text.substr(pos));
+    if constexpr (!CharType<Char>) cp = decode(text.substr(pos));
     const auto value = cp.value;
-    const auto printable = [](uint32_t code_point) {
+    const auto printable = [](char32_t code_point) {
       if constexpr (CharType<Char>)
         return code_point >= 0x20 && code_point < 0x7f;
       else
@@ -209,18 +208,20 @@ auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
     if (value == '\n' || value == '\r' || value == '\t' || value == '"'
      || value == '\\')
     {
-      *out++ = Char('\\');
+      *out++ = Char{'\\'};
       *out++ = Char(value == '\n' ? 'n'
                   : value == '\r' ? 'r'
                   : value == '\t' ? 't'
                                   : static_cast<char>(value));
     } else if (value < 0x20 || value == 0x7f || !printable(value)) {
-      auto hex = [&](uint32_t number, int digits, char prefix) {
-        *out++ = Char('\\');
+
+      auto hex = [&](char32_t number, int digits, char prefix) {
+        *out++ = Char{'\\'};
         *out++ = Char(prefix);
         for (int shift = (digits - 1) * 4; shift >= 0; shift -= 4)
           *out++ = Char("0123456789abcdef"[(number >> shift) & 15]);
-      };
+      }; // hex
+
       if constexpr (std::same_as<Char, char>)
         hex(value, 2, 'x');
       else if (value < 0x100)
@@ -233,15 +234,18 @@ auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
         hex(value, 8, 'U');
       else if constexpr (std::same_as<Char, char8_t>) {
         for (size_t i = 0; i < cp.size; ++i)
-          hex(static_cast<uint32_t>(text[pos + i]) & 255u, 2, 'x');
+          hex(text[pos + i] & 255u, 2, 'x');
       } else if constexpr (std::same_as<Char, char16_t>) {
-        hex(static_cast<uint32_t>(text[pos]), 4, 'u');
+        hex(text[pos], 4, 'u');
       } else {
-        hex(static_cast<uint32_t>(text[pos]), 8, 'U');
+        hex(text[pos], 8, 'U');
       }
     } else {
-      if constexpr (std::same_as<Char, char16_t> || std::same_as<Char, char32_t>)
+      if constexpr (std::same_as<Char, char16_t>
+                 || std::same_as<Char, char32_t>)
+      {
         out = write_wide_scalar<wchar_t>(value, std::move(out));
+      }
       else {
         for (std::size_t i = 0; i < cp.size; ++i)
           *out++ = text[pos + i];
@@ -249,7 +253,7 @@ auto quote_text(std::basic_string_view<Char> text, OutputIt out) -> OutputIt {
     }
     pos += cp.size;
   }
-  *out++ = Char('"');
+  *out++ = Char{'"'};
   return out;
 } // quote_text
 

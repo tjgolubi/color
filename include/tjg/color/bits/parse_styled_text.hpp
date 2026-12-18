@@ -1,4 +1,6 @@
-// Parse ordinary ANSI SGR into styled text.
+/// @file
+/// Parse ordinary ANSI SGR into styled text.
+/// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
 #include <tjg/color/styled_text.hpp>

@@ -9,16 +9,18 @@
 namespace tjg::detail {
 
 // Avoid formatting or allocating while reporting a failure.
-[[noreturn]] inline void assert_fail(
-    const char* message,
-    std::source_location location = std::source_location::current()) noexcept {
+[[noreturn]] inline
+void assert_fail(const char* message,
+                std::source_location location = std::source_location::current())
+  noexcept
+{
   std::fprintf(stderr, "%s:%u: assertion failed: %s", location.file_name(),
                static_cast<unsigned>(location.line()), message);
   std::fflush(stderr);
   std::abort();
-}
+} // assert_fail
 
-} // namespace tjg::detail
+} // tjg::detail
 
 // Define any policy macro before including a TJG header to override it.
 // Use the same definitions throughout the program.

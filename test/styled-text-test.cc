@@ -433,6 +433,22 @@ static_assert(!std::is_constructible_v<tjg::color::styled_text<>, std::u8string>
 static_assert(!std::is_convertible_v<tjg::color::u8styled_text, tjg::color::styled_text<>>);
 static_assert(!std::is_assignable_v<tjg::color::styled_text<>&, tjg::color::u8styled_text>);
 
+template<typename Text>
+concept CanAddAssign = requires(tjg::color::u8styled_text& lhs,
+                                const Text& rhs) {
+  lhs += rhs;
+};
+
+template<typename Text>
+concept CanAppendStyled = requires(tjg::color::u8styled_text& lhs,
+                                   const Text& rhs) {
+  tjg::append(lhs, rhs);
+};
+
+static_assert(!CanAddAssign<std::vector<char16_t>>);
+static_assert(!CanAppendStyled<std::vector<char16_t>>);
+static_assert(!CanAdd<tjg::color::u8styled_text, std::vector<char16_t>>);
+
 template<tjg::TextCodeUnit To, tjg::TextCodeUnit From>
 void check_mixed_concatenation() {
   using namespace tjg::color;
@@ -510,6 +526,19 @@ void check_mixed_concatenation() {
 }
 
 } // namespace
+
+TEST(styled_text_test, append_explicit_range_view) {
+  using namespace tjg::color;
+  const std::vector<char16_t> units{u'A', u'\0', u'\u6771'};
+  const auto view = std::u16string_view{units};
+  const auto expected = std::u8string{u8"A\0\u6771", 5};
+  auto text = u8styled_text{};
+  EXPECT_EQ((text + view).plain_text(), expected);
+  text += view;
+  EXPECT_EQ(text.plain_text(), expected);
+  tjg::append(text, view);
+  EXPECT_EQ(text.plain_text(), expected + expected);
+}
 
 TEST(styled_text_test, mixed_encoding_concatenation) {
   const auto check = []<tjg::TextCodeUnit To> {

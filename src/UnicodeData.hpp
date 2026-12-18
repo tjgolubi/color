@@ -18,8 +18,8 @@ struct singleton {
 };
 
 struct code_point_range {
-  std::uint32_t first;
-  std::uint32_t end;
+  char32_t first;
+  char32_t end;
 };
 
 inline constexpr singleton singletons0[] = {

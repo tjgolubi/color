@@ -1,6 +1,6 @@
 /// @file
 /// Fixed-capacity character buffers with inline storage.
-
+/// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
 #include <tjg/color/bits/error-support.hpp>

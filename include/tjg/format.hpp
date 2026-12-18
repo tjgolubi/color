@@ -1,5 +1,6 @@
 /// @file
 /// Encoding-aware formatting for Latin-1 and Unicode text.
+/// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
 #include <tjg/bits/format_specs.hpp>

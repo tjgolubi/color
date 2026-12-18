@@ -1,7 +1,6 @@
 /// @file
 /// Style writers and their output adapters.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-
 #pragma once
 
 #include <tjg/color/text_style.hpp>
@@ -16,7 +15,9 @@
 #include <utility>
 #include <cstddef>
 
-namespace tjg::color::detail {
+namespace tjg::color {
+
+namespace detail {
 
 /// Output sink for encoded text and style sequences.
 template<typename Char>
@@ -37,7 +38,7 @@ public:
 template<typename Char, typename OutputIt>
 class iterator_output final : public render_context<Char> {
   OutputIt _out;
-  bool _can_write = true;
+  bool     _can_write = true;
 
 public:
   /// Takes ownership of the iterator at its current position.
@@ -158,8 +159,7 @@ public:
    * Applies `ts`, then writes `count` copies of `ch`.
    * A zero count succeeds without applying the style.
    */
-  void write(context& ctx, const text_style& ts, std::size_t count, Char ch)
-  {
+  void write(context& ctx, const text_style& ts, std::size_t count, Char ch) {
     if (count == 0) return;
     flush(ctx, ts);
     write_chars(ctx, count, ch);
@@ -185,9 +185,7 @@ template<CharType Char>
 auto exchange_style_writer(style_writer<Char>& writer) noexcept
   -> style_writer<Char>*;
 
-} // tjg::color::detail
-
-namespace tjg::color {
+} // detail
 
 /**
  * Installs a writer for `Char` and restores the previous selection on
@@ -198,7 +196,7 @@ namespace tjg::color {
 template<CharType Char>
 class scoped_style_writer {
   std::lock_guard<std::recursive_mutex> _lock{detail::style_writer_mutex()};
-  detail::style_writer<Char>* _previous;
+  detail::style_writer<Char>*           _previous;
 
 public:
   /// Selects `writer` for the lifetime of this guard.

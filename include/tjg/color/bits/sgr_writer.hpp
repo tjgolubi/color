@@ -1,7 +1,6 @@
 /// @file
 /// ANSI SGR style writer.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-
 #pragma once
 
 #include "style_writer.hpp"
@@ -71,6 +70,6 @@ public:
 }; // sgr_writer_adapter
 
 sgr_writer_adapter(std::ostream&) -> sgr_writer_adapter<std::ostream&>;
-sgr_writer_adapter(std::FILE*) -> sgr_writer_adapter<std::FILE*>;
+sgr_writer_adapter(std::FILE*)    -> sgr_writer_adapter<std::FILE*>;
 
 } // tjg::color

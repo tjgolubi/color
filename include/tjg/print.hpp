@@ -1,5 +1,6 @@
 /// @file
 /// Encoding-aware printing to byte-oriented output destinations.
+/// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
 #include <tjg/format.hpp>
@@ -10,7 +11,9 @@
 #include <print>
 #include <system_error>
 
-namespace tjg::detail {
+namespace tjg {
+
+namespace detail {
 
 // An argument family can provide a destination-specific scope. The plain
 // print API remains independent of any extensions.
@@ -22,7 +25,8 @@ struct empty_print_scope {};
 template<TextCodeUnit Char, typename Destination>
 auto make_print_scope(Destination&) { return empty_print_scope{}; }
 
-template<TextCodeUnit Char, typename Destination, typename First, typename... Rest>
+template<TextCodeUnit Char, typename Destination,
+         typename First, typename... Rest>
 auto make_print_scope(Destination& dest) {
   using Scope = print_scope_for<Char, std::remove_cvref_t<First>>;
   if constexpr (requires { typename Scope::type; })
@@ -37,68 +41,62 @@ inline void print_latin1(FILE* file, std::string_view text) {
                                 "writing Latin-1"));
 }
 
-inline void print_latin1(std::ostream& out, std::string_view text) {
-  std::vprint_nonunicode(out, "{}", std::make_format_args(text));
-}
+inline void print_latin1(std::ostream& out, std::string_view text)
+{ std::vprint_nonunicode(out, "{}", std::make_format_args(text)); }
 
 template<typename Destination, TextCodeUnit Char, typename... Args>
 void vprint_impl(Destination& dest, bool newline,
                  std::basic_string_view<Char> fmt,
                  const format_arg_store<Char, Args...>& args)
 {
-  [[maybe_unused]] const auto scope =
-    make_print_scope<Char, Destination, Args...>(dest);
+  [[maybe_unused]]
+  const auto scope = make_print_scope<Char, Destination, Args...>(dest);
+
   auto text = [&] {
     if constexpr (std::derived_from<Destination, std::ostream>)
       return tjg::vformat(dest.getloc(), fmt, args);
     else
       return tjg::vformat(fmt, args);
   }();
+
   if (newline) text.push_back(Char{'\n'});
   if constexpr (std::same_as<Char, char>) {
     print_latin1(dest, text);
   } else {
-    std::u8string utf8;
+    auto utf8 = std::u8string{};
     utf8.reserve(text.size());
     unicode::transcode<char8_t>(std::basic_string_view<Char>{text},
-                               std::back_inserter(utf8));
-    const std::string_view bytes{
-      reinterpret_cast<const char*>(utf8.data()), utf8.size()};
+                                std::back_inserter(utf8));
+    const auto bytes = std::string_view{
+                      reinterpret_cast<const char*>(utf8.data()), utf8.size()};
     std::print(dest, "{}", bytes);
   }
-}
+} // vprint_impl
 
 template<typename Destination, TextCodeUnit Char, typename... Args>
 void print_impl(Destination& dest, bool newline,
                 basic_format_string<Char, std::type_identity_t<Args>...> fmt,
                 Args&&... args)
-{
-  vprint_impl(dest, newline, fmt.get(), tjg::make_format_args<Char>(args...));
-}
+{ vprint_impl(dest, newline, fmt.get(), tjg::make_format_args<Char>(args...)); }
 
-} // tjg::detail
-
-namespace tjg {
+} // detail
 
 /// Prints a runtime format string using an encoding-aware argument store.
 template<TextCodeUnit Char, typename... Args>
 void vprint(FILE* fp, std::type_identity_t<std::basic_string_view<Char>> fmt,
-            const detail::format_arg_store<Char, Args...>& args) {
-  detail::vprint_impl(fp, false, fmt, args);
-}
+            const detail::format_arg_store<Char, Args...>& args)
+{ detail::vprint_impl(fp, false, fmt, args); }
 
 template<TextCodeUnit Char, typename... Args>
 void vprint(std::type_identity_t<std::basic_string_view<Char>> fmt,
-            const detail::format_arg_store<Char, Args...>& args) {
-  tjg::vprint(stdout, fmt, args);
-}
+            const detail::format_arg_store<Char, Args...>& args)
+{ tjg::vprint(stdout, fmt, args); }
 
 template<TextCodeUnit Char, typename... Args>
 void vprint(std::ostream& os,
             std::type_identity_t<std::basic_string_view<Char>> fmt,
-            const detail::format_arg_store<Char, Args...>& args) {
-  detail::vprint_impl(os, false, fmt, args);
-}
+            const detail::format_arg_store<Char, Args...>& args)
+{ detail::vprint_impl(os, false, fmt, args); }
 
 /// Prints Latin-1 for a char format string and UTF-8 for Unicode formats.
 #define TJG_PRINT_OVERLOADS(FormatString) \
@@ -154,7 +152,7 @@ TJG_PRINT_OVERLOADS(u32format_string)
     detail::vprint_impl(os, Newline, fmt.get(), tjg::make_format_args(args...)); \
   }
 
-TJG_STD_PRINT(print, false)
+TJG_STD_PRINT(print,   false)
 TJG_STD_PRINT(println, true)
 
 #undef TJG_STD_PRINT

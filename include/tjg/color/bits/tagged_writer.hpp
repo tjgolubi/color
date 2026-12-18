@@ -1,7 +1,6 @@
 /// @file
 /// Style writer for tagged() markup.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-
 #pragma once
 
 #include "style_writer.hpp"
@@ -14,14 +13,14 @@
 
 #include <cstdio>
 
-namespace tjg::color::detail {
+namespace tjg::color {
+
+namespace detail {
 
 void append_tagged_transition(basic_inline_buffer<char>& out,
                               const text_style& before, const text_style& after);
 
-} // tjg::color::detail
-
-namespace tjg::color {
+} // detail
 
 /**
  * Writes tagged() markup for the colors and emphasis applied to text.
@@ -46,7 +45,7 @@ class tagged_writer : public detail::style_writer<Char> {
       wide.append(tag.view());
       out.write(wide.view());
     }
-  }
+  } // transition_style
 
   void write_text(detail::render_context<Char>& out,
                   std::basic_string_view<Char> text,
@@ -68,7 +67,7 @@ class tagged_writer : public detail::style_writer<Char> {
       escaped.push_back(ch);
     }
     out.write(escaped, count);
-  }
+  } // write_text
 }; // tagged_writer
 
 /**
@@ -79,8 +78,8 @@ template<typename Destination>
   requires (std::same_as<Destination, std::ostream&>
          || std::same_as<Destination, std::FILE*>)
 class tagged_writer_adapter {
-  Destination _destination;
-  tagged_writer<char> _writer;
+  Destination               _destination;
+  tagged_writer<char>       _writer;
   scoped_style_writer<char> _scope;
 
 public:
@@ -93,6 +92,6 @@ public:
 }; // tagged_writer_adapter
 
 tagged_writer_adapter(std::ostream&) -> tagged_writer_adapter<std::ostream&>;
-tagged_writer_adapter(std::FILE*) -> tagged_writer_adapter<std::FILE*>;
+tagged_writer_adapter(std::FILE*)    -> tagged_writer_adapter<std::FILE*>;
 
 } // tjg::color

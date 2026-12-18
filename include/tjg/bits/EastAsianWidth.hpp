@@ -13,8 +13,8 @@
 namespace tjg::detail::unicode::detail {
 
 struct wide_cp_range {
-  std::uint32_t first;
-  std::uint32_t last;
+  char32_t first;
+  char32_t last;
 };
 
 inline constexpr wide_cp_range wide_ranges[] = {

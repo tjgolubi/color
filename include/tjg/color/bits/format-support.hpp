@@ -1,6 +1,6 @@
+/// @file
 /// Common formatting failure handling for the TJG extension.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-
 #pragma once
 
 #include "error-support.hpp"
@@ -21,16 +21,14 @@ namespace tjg::color::detail {
 template<std::output_iterator<char> OutputIt>
 [[nodiscard]] constexpr
 auto write_ascii(OutputIt out, const char* text) -> OutputIt {
-  while (*text)
-    *out++ = *text++;
+  while (*text) *out++ = *text++;
   return out;
 }
 
 template<std::output_iterator<char> OutputIt>
 [[nodiscard]] constexpr
 auto write_ascii(OutputIt out, std::string_view text) -> OutputIt {
-  for (auto ch : text)
-    *out++ = ch;
+  for (auto ch : text) *out++ = ch;
   return out;
 }
 
@@ -63,8 +61,7 @@ class standard_value_specs {
     const auto left    = (specs.alignment == '>') ? padding
                        : (specs.alignment == '^') ? padding / 2 : 0;
     auto out = specs.pad(ctx.out(), left);
-    for (std::size_t i = 0; i < count; ++i)
-      *out++ = text[i];
+    for (std::size_t i = 0; i < count; ++i) *out++ = text[i];
     return specs.pad(std::move(out), padding - left);
   }
 }; // standard_value_specs

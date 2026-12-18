@@ -117,25 +117,25 @@ def main():
         "namespace tjg::detail::unicode {",
         "",
         "struct case_mapping {",
-        "  std::uint32_t cp;",
+        "  char32_t cp;",
         "  std::uint16_t offset;",
         "  std::uint8_t size;",
         "};",
         "",
-        "inline constexpr std::uint32_t case_units[] = {",
+        "inline constexpr char32_t case_units[] = {",
     ]
     for start in range(0, len(pool), 8):
         lines.append("  " + ", ".join(f"0x{cp:04X}" for cp in pool[start:start + 8]) + ",")
     lines += ["};"]
     for name, entries in mappings:
         lines += ["", f"inline constexpr case_mapping {name}[] = {{", *entries, "};"]
-    lines += ["", "struct case_range { std::uint32_t first, last; };"]
+    lines += ["", "struct case_range { char32_t first, last; };"]
     for prop, values in props.items():
         lines += ["", f"inline constexpr case_range {prop.lower()}[] = {{"]
         lines += [f"  {{0x{a:04X}, 0x{b:04X}}}," for a, b, _ in ranges(values)]
         lines += ["};"]
     lines += ["", "struct combining_range {",
-              "  std::uint32_t first, last;",
+              "  char32_t first, last;",
               "  std::uint8_t value;",
               "};", "", "inline constexpr combining_range combining_classes[] = {"]
     lines += [f"  {{0x{a:04X}, 0x{b:04X}, {value}}},"

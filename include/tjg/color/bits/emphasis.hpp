@@ -1,3 +1,4 @@
+/// @file
 /// Emphasis attributes.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 

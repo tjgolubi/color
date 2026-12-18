@@ -23,7 +23,7 @@ auto cluster_has(std::basic_string_view<Char> cluster,
   auto found = false;
   while (!cluster.empty()) {
     const auto [cp, length] = unicode::decode(cluster);
-    if (cp == 0xffffffffu) return false;
+    if (cp == unicode::invalid_code_point) return false;
     cluster.remove_prefix(length);
     const auto space = unicode::contains(unicode::wrap_spaces, cp);
     if (property == cluster_property::whitespace) {
@@ -46,13 +46,13 @@ template auto cluster_has(std::u8string_view, cluster_property)  noexcept -> boo
 template auto cluster_has(std::u16string_view, cluster_property) noexcept -> bool;
 template auto cluster_has(std::u32string_view, cluster_property) noexcept -> bool;
 
-auto unicode_letter(std::uint32_t cp) noexcept -> bool
+auto unicode_letter(char32_t cp) noexcept -> bool
 { return unicode::contains(unicode::letters, cp); }
 
 namespace {
 
-auto mapping(std::span<const unicode::case_mapping> table, std::uint32_t cp)
-  noexcept -> std::span<const std::uint32_t>
+auto mapping(std::span<const unicode::case_mapping> table, char32_t cp)
+  noexcept -> std::span<const char32_t>
 {
   const auto entry = std::ranges::lower_bound(table, cp, {},
                                               &unicode::case_mapping::cp);
@@ -61,7 +61,7 @@ auto mapping(std::span<const unicode::case_mapping> table, std::uint32_t cp)
 }
 
 template<TextCodeUnit Char>
-void append_scalar(std::basic_string<Char>& output, std::uint32_t cp) {
+void append_scalar(std::basic_string<Char>& output, char32_t cp) {
   auto out = std::back_inserter(output);
   if constexpr (std::same_as<Char, char8_t>)
     unicode::write_utf8_scalar<Char>(cp, out);
@@ -70,8 +70,8 @@ void append_scalar(std::basic_string<Char>& output, std::uint32_t cp) {
 }
 
 template<TextCodeUnit Char>
-void append_mapping(std::basic_string<Char>& output, std::uint32_t cp,
-                    std::span<const std::uint32_t> replacement)
+void append_mapping(std::basic_string<Char>& output, char32_t cp,
+                    std::span<const char32_t> replacement)
 {
   if (replacement.empty()) {
     append_scalar(output, cp);
@@ -178,7 +178,7 @@ void append_decomposition(std::vector<comparison_unit>& output,
   }
   if (cp < malformed_base) {
     const auto parts = mapping(unicode::canonical_decomposition,
-                               static_cast<std::uint32_t>(cp));
+                               static_cast<char32_t>(cp));
     if (!parts.empty()) {
       output.insert(output.end(), parts.begin(), parts.end());
       return;
@@ -208,7 +208,7 @@ auto canonical_fold(std::basic_string_view<Char> text)
   decomposed.reserve(text.size());
   while (!text.empty()) {
     const auto [cp, size] = unicode::decode(text);
-    if (cp == 0xffffffffu)
+    if (cp == unicode::invalid_code_point)
       decomposed.push_back(malformed_base + static_cast<std::uint32_t>(text[0]));
     else
       append_decomposition(decomposed, cp);
@@ -220,8 +220,8 @@ auto canonical_fold(std::basic_string_view<Char> text)
   folded.reserve(decomposed.size());
   for (const auto cp : decomposed) {
     const auto replacement = cp < malformed_base
-                  ? mapping(unicode::case_fold, static_cast<std::uint32_t>(cp))
-                  : std::span<const std::uint32_t>{};
+                  ? mapping(unicode::case_fold, static_cast<char32_t>(cp))
+                  : std::span<const char32_t>{};
     if (replacement.empty()) {
       folded.push_back(cp);
     }
@@ -264,7 +264,7 @@ void convert_case_spans(std::span<const std::basic_string_view<Char>> spans,
         const auto [cp, size] = unicode::decode(text);
         const auto original = text.substr(0, size);
         text.remove_prefix(size);
-        if (cp == 0xffffffffu)
+        if (cp == unicode::invalid_code_point)
           result.append(original);
         else if (!upper && cp == 0x03a3 && preceded_by_cased
                  && !cased_ahead(text, spans.subspan(i + 1)))
