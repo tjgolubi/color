@@ -7,14 +7,13 @@
 namespace tjg::color::detail {
 
 void fit_table(std::span<table_width> columns, std::size_t budget,
-               bool bordered) noexcept
+               std::size_t gap, bool bordered) noexcept
 {
   if (columns.empty()) return;
-  // Each border edge occupies two columns. Saturate at zero when even
-  // the fixed cells and separators exceed the soft limit.
+  // The two outer borders and their inner padding cost one gap plus one.
   const auto reserve = [&](std::size_t n) { budget -= std::min(budget, n); };
-  if (bordered) reserve(table_gap + 1);
-  for (std::size_t i = 1; i < columns.size(); ++i) reserve(table_gap);
+  if (bordered) reserve(gap + 1);
+  for (std::size_t i = 1; i < columns.size(); ++i) reserve(gap);
   auto high = min_wrap_width;
   for (const auto& col : columns) {
     if (col.fixed) reserve(col.width);

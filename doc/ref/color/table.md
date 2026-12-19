@@ -24,7 +24,7 @@ Missing cells are empty. A table with no columns produces no output.
 ## Format specification
 
 ```text
-table-spec  ::= ['#' | '='] [width] {'|' column-spec}
+table-spec  ::= ['#' | '='] [width] ['.' spacing] {'|' column-spec}
 column-spec ::= [[fill] align] [width] ['.' indent]
 align       ::= '<' | '>' | '^'
 ```
@@ -33,13 +33,30 @@ The first width is a soft limit in display columns, including borders and
 separators. It defaults to 80. A narrower table keeps its natural width.
 A wider table can exceed the limit when the minimum widths require it.
 
-- With no flag, three spaces separate columns.
+- With no flag, the table has no borders or horizontal rules.
 - `#` puts a border around the table and a rule between logical rows.
-  The middle space in each gap becomes a vertical line. Each outer edge
-  adds a vertical line and a space.
 - `=` includes the same borders and replaces the first interior rule
   with a double rule. It follows the entire first row, even when a heading
   wraps. Supply heading styles and cell backgrounds in the input.
+
+The overall `.N` specifies the spacing between columns, including a
+vertical border when present. The default is two spaces for borderless
+tables and one display column for bordered tables. Zero spacing is allowed
+only for borderless tables. With borders, split the remaining spaces into
+padding on both sides of each cell. Even spacing puts the extra space
+before the cell contents. The same cell padding applies at the outer
+borders. Borderless tables have no spacing at their outer edges.
+
+For example, the following specifications format two cells containing
+`ABC` and `DEF` with Unicode output.
+
+```text
+{:.0}     ABCDEF
+{:.2}     ABC  DEF
+{:#.1}    │ABC│DEF│
+{:#.2}    │ ABC│ DEF│
+{:#.3}    │ ABC │ DEF │
+```
 
 Latin-1 output uses ASCII borders. Unicode output uses box-drawing
 characters. With `tjg::format()` and the print functions, the format
@@ -66,8 +83,9 @@ Extra specifications must parse but do not add columns. The separator
   at a display-symbol boundary. UTF graphemes stay within their text spans.
 - `.N` reserves N spaces on continuation lines. If fewer than four columns
   would remain for text, the formatter ignores that indent.
-- Widths and indents accept nested replacement fields, including indexed
-  fields. Follow the usual rules for automatic or manual argument indexing.
+- Widths, spacing and indents accept nested replacement fields, including
+  indexed fields. Follow the usual rules for automatic or manual argument
+  indexing.
   Invalid syntax and invalid dynamic dimensions produce `std::format_error`.
 
 Cells start at the top of their row. Shorter cells receive padding up to
@@ -83,7 +101,7 @@ const styled_text data[][2] = {
   {"ID", "Task"},
   {"7", "Test the build"}
 };
-tjg::println("{:={}|>2|<8}", table(data), 20);
+tjg::println("{:={}.3|>2|<8}", table(data), 20);
 ```
 
 ```text

@@ -562,7 +562,9 @@ tjg::println(stdout, "{:20.2}", wrapped(item));
 ### Tables
 
 Pass a two-dimensional array of styled cells to [`table()`](ref/color/table.md).
-The `=` flag draws a double rule under the headings. Here `>3` right-aligns
+The `=` flag draws a double rule under the headings. The overall `.3`
+sets three display columns between cells, including the border and a space
+on each side. Here `>3` right-aligns
 the ID, `^` centers the team name, and `<0.2` gives the task an automatic
 width and a two-column hanging indent.
 
@@ -573,7 +575,7 @@ const u8styled_text tasks[][3] = {
   {"17", u8"東京", "Check the packaging instructions on a clean machine."},
   {"42", "Paris", underline("Publish the guide.")}
 };
-tjg::println(u8"{:={}|>3|^|<0.2}", table(tasks), 42);
+tjg::println(u8"{:={}.3|>3|^|<0.2}", table(tasks), 42);
 ```
 
 ```text
@@ -589,6 +591,9 @@ tjg::println(u8"{:={}|>3|^|<0.2}", table(tasks), 42);
 ```
 
 Use `#` for single rules throughout or omit the flag for a borderless table.
+By default, bordered tables use only the border between cells, and
+borderless tables use two spaces. Specify `.0` for adjacent cells in a
+borderless table.
 Run the [AutoTable demo](demos.md) to see the styles.
 
 ### Debug output

@@ -61,6 +61,7 @@ struct table_specs {
   spec overall = [] {
     auto result = spec{};
     result.width = default_table_width;
+    result.precision = 2;
     return result;
   }();
   std::array<spec, column_cache_capacity> columns{};
@@ -158,8 +159,14 @@ struct table_specs {
     reader input{{ctx.begin(), ctx.end()}, &ctx, -1};
     if (input.take('#')) border = table_border::single;
     else if (input.take('=')) border = table_border::heading;
+    if (border != table_border::none) overall.precision = 1;
     if (input.digit() || (!input.text.empty() && input.text.front() == '{'))
       input.dimension(overall.width, overall.width_arg);
+    if (input.take('.')) {
+      input.dimension(overall.precision, overall.precision_arg);
+      if (border != table_border::none && overall.precision == 0)
+        standard_format_error("table border requires positive spacing");
+    }
     while (input.take('|')) {
       if (count == columns.size()) {
         overflow = input.text;
@@ -204,7 +211,14 @@ struct table_formatter {
   auto render(const Rows& rows, OutputIt out, Resolve resolve) const
     -> OutputIt
   {
-    const auto budget = resolve(specs.overall).width;
+    const auto overall = resolve(specs.overall);
+    const bool bordered = specs.border != table_border::none;
+    const auto gap = overall.precision;
+    if (bordered && gap == 0)
+      standard_format_error("table border requires positive spacing");
+    // The border takes one column. Give any extra space to the left.
+    const auto left = bordered ? gap / 2 : 0;
+    const auto right = bordered ? gap - 1 - left : 0;
     std::size_t count = 0;
     for (auto&& row : rows)
       count = std::max(count,
@@ -252,8 +266,7 @@ struct table_formatter {
           col.width = std::max(col.width, measure_wrap(value).longest_line);
       }
     }
-    const bool bordered = specs.border != table_border::none;
-    fit_table(widths, budget, bordered);
+    fit_table(widths, overall.width, gap, bordered);
     for (std::size_t i = 0; i < count; ++i) {
       auto& field = cols[i].field;
       field.width = widths[i].width;
@@ -291,7 +304,7 @@ struct table_formatter {
     const auto rule = [&](const char32_t* chars) {
       glyph(chars[0]);
       for (std::size_t i = 0; i < count; ++i) {
-        glyph(chars[3], widths[i].width + table_gap - 1);
+        glyph(chars[3], widths[i].width + left + right);
         glyph(i + 1 == count ? chars[2] : chars[1]);
       }
     };
@@ -324,10 +337,9 @@ struct table_formatter {
         if (line) newline();
         for (std::size_t i = 0; i < count; ++i) {
           if (bordered) {
-            if (i) spaces(1);
             glyph(vertical);
-            spaces(1);
-          } else if (i) spaces(table_gap);
+            if (left) spaces(left);
+          } else if (i && gap) spaces(gap);
           const auto& col = cols[i];
           const auto& part = line < col.lines.size()
                            ? col.lines[line] : col.blank;
@@ -337,11 +349,9 @@ struct table_formatter {
           field.precision = field.width;
           styled_text_renderer<Char, To>{field}.format(part, writer, output,
                                                         indent);
+          if (right) spaces(right);
         }
-        if (bordered) {
-          spaces(1);
-          glyph(vertical);
-        }
+        if (bordered) glyph(vertical);
       }
     }
     if (bordered) {
