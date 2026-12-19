@@ -17,6 +17,11 @@ Use `char32_t` for decoded code points and Unicode table ranges.
 distinct from U+FFFD, which can occur in valid input. Keep numeric types for
 table offsets, counts, masks, and raw numeric formatting.
 
+Follow the standard string naming convention: `styled_text` names the
+Latin-1 specialization `basic_styled_text<char>` and the other four concrete
+aliases select their respective character types. Use `basic_styled_text`
+with class template argument deduction when text supplies the character type.
+
 The format string lets the caller choose the encoding without another
 argument. On narrow destinations, the first call below writes a Latin-1
 question mark for each unrepresentable character. The second writes UTF-8.

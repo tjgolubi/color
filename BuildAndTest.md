@@ -130,7 +130,8 @@ candidate commit, including GCC ASan/UBSan.
 
 These were manually dispatched feature-branch workflows. Guide publication
 was skipped as configured. The candidate was squash-merged into `dev` at
-`5767446`; see [current dev validation](#current-dev-validation).
+`5767446`, then amended at `704e0db` to restore the concrete styled-text
+aliases. See [current dev validation](#current-dev-validation).
 
 On the staged squash tree, Linux GCC 14.2 with libstdc++, CMake 3.31.6,
 Debug, C++23 required, `TJG_TEST=ON`, and `TJG_WERROR=ON` passed all 27
@@ -233,6 +234,7 @@ that compiler failure ([workflow](https://github.com/tjgolubi/color/actions/runs
 for the two affected test declarations under MSVC, with Clang excluded from
 the guard. The tests continue running and retain default deduction coverage
 on other compilers. Both Windows configurations passed at `72f6ac0`.
+The amended `dev` restores the concrete aliases and removes these guards.
 
 Styled transcoding now exists on `dev` as well as
 `feat/TransformSpans` and `beta/TaskWarrior`. Reconcile the overlapping
@@ -299,16 +301,31 @@ strings and cached views, empty replacements, and callback exceptions.
 
 ## Backslash codec candidate validation
 
-The `feat/NewBs` candidate is pushed at
-`e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577`. All nine platform jobs passed
-for that exact SHA, including the GCC sanitizer configuration.
+The local and pushed `feat/NewBs` tips match at
+`93d6fd38c2469b619565e483c28306ed72c67e4b`, tree
+`619c197cec9b8a589a46782dde31e315539ac81a`. The branch is rebased onto
+amended `dev` at `704e0db`, with commits `25636fc`, `cd89bde`, and
+`93d6fd3`. The last commit cherry-picks the exact source patch from
+`a9d0865`, using `char32_t` for code points and the shared
+`unicode::invalid_code_point` sentinel for decoding errors. The original
+candidate `e0d8aec54c16a0a08d963f28ec7c18c2f0e9a577` remains on
+`backup/NewBs` and in the earlier Taskwarrior beta.
+
+All nine platform jobs and the guide build passed for the rebased SHA.
 
 | Workflow | Configurations | Result |
 | --- | --- | --- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50037095127) | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50037165585) | LLVM 20/libc++ Debug and Release | 2/2 passed |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50037123753) | MSVC v143 x64 Debug and Release | 2/2 passed |
-| Color guide | Python 3.14 guide build | Pending manual dispatch for this SHA |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50430788976) | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50430836004) | LLVM 20/libc++ Debug and Release | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50430810565) | MSVC v143 x64 Debug and Release | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50430855195) | Python 3.14 guide build | 1/1 passed |
+
+These manual workflows skipped guide publication as configured. The first
+rebase at `624e8ba` passed all 28 local CTest entries and built the guide.
+After the code-point changes at `a9d0865`, the codec, allocation policy,
+and standalone-extension checks passed (five CTest entries). The repeat
+rebase from `backup/NewBs` and cherry-pick preserved the code-point patch
+exactly. The current CI table establishes validation of the pushed SHA.
 
 The initial codec commit `be65a969aa8b3988fb0491de53d5ae0507254c75`
 passed its [guide build](https://github.com/tjgolubi/color/actions/runs/50035009058),
@@ -321,8 +338,9 @@ the regression test avoids an unreachable loop increment diagnostic.
 Both Windows configurations passed on the current candidate. The earlier
 guide result applies only to the initial commit.
 
-All 26 local CTest entries passed using MSYS2 GCC 16.2, Debug, C++23,
-`TJG_TEST=ON`, and `TJG_WERROR=ON`. No Google Test skips were reported.
+At the original candidate, all 26 local CTest entries passed using MSYS2
+GCC 16.2, Debug, C++23, `TJG_TEST=ON`, and `TJG_WERROR=ON`.
+No Google Test skips were reported.
 The local test tree `e4bc42fddc3dc2899753d11034f97e1f8a4acf20` matches the
 pushed candidate tree. The local test commands were:
 
@@ -341,29 +359,37 @@ ctest --test-dir build -R '^bs-(decode|encode)-test$' --output-on-failure
 The codec tests cover escape grammar, policies, character-type conversion,
 offsets and resumption, constant evaluation, and iterator exceptions. The
 full suite also checks allocation policies, disabled exceptions, and the
-installed package. The candidate is included in `beta/TaskWarrior`, where
-the combined tree passed the guide build and platform tests. A separate
-guide check at `e0d8aec` and integration into `dev` remain pending.
+installed package. The original candidate is included in `beta/TaskWarrior`,
+where the combined tree passed the guide build and platform tests.
+Integration of the rebased NewBs branch into `dev` remains pending.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `5767446d52ae284a2cd180b3c4da3111ca3461e1`.
-This is the single squash commit integrating `ref/CharLatin1`, with parent
-`3fa0c46ac168a92773623a967a3f7049f53ae07c`. Its tree
-`23a954a21f1bbefb6bef0493e0feb7bd481db320` matches the validated candidate
-at `5157370171d8b3253763ed73c44b3cf123dabf2d` exactly.
+Verified for amended `dev` commit `704e0db4cfe66554d780ee86e172cecdb9e47109`,
+tree `241f115ff1a86b60c87ab325f3ece356b3a36c06`. This is the single squash
+commit integrating `ref/CharLatin1`, with parent
+`3fa0c46ac168a92773623a967a3f7049f53ae07c`. The previous squash `5767446` had
+the exact candidate tree `23a954a21f1bbefb6bef0493e0feb7bd481db320` and
+passed all nine platform jobs and guide publication before Terry amended
+it with the concrete aliases.
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50424569166)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50424569075)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50424569128)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/50424569340) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50429192356)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50429192354)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50429192376)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50429192333) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
+
+The local source tree with restored aliases passed all 27 CTest entries and
+the guide build on MSYS2 GCC 16.2, Debug, C++23 with warnings as errors. The
+class-template deduction test also passed Clang syntax checking. All nine
+demo sources passed GCC syntax checks, and the four revised demos built,
+ran, and preserved their expected Unicode output.
 
 The previous `dev` baseline `3fa0c46` also passed all nine platform jobs
 and published its guide before the CharLatin1 integration.

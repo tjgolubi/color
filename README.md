@@ -33,11 +33,13 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`5767446d52ae284a2cd180b3c4da3111ca3461e1`, which squash-merges
+`704e0db4cfe66554d780ee86e172cecdb9e47109`, which squash-merges
 `ref/CharLatin1` at `5157370171d8b3253763ed73c44b3cf123dabf2d` onto
-`3fa0c46ac168a92773623a967a3f7049f53ae07c`. The integrated tree exactly
-matches the validated candidate. The transcoding implementation
-interprets `char` text as Latin-1 in both directions, and `char8_t` as UTF-8.
+`3fa0c46ac168a92773623a967a3f7049f53ae07c` and incorporates the subsequent
+restoration of concrete styled-text aliases. The original integration at
+`5767446` exactly matched the validated candidate. The transcoding
+implementation interprets `char` text as Latin-1 in both directions, and
+`char8_t` as UTF-8.
 Identical-type copies preserve all code units. Conversions to UTF replace
 malformed UTF input units with U+FFFD. Latin-1 output substitutes `?` for
 malformed input or scalars above U+00FF. Use backslash escapes to represent
@@ -87,19 +89,16 @@ The CharLatin1 work extends mixed-character text composition and construction:
   stored styles and grouping through `tjg::color::utf_transcode<To>()`,
   which uses the Latin-1 rules.
   `wrapped()` preserves the source character type of plain inputs.
-- `bc2b6e7` makes `styled_text<Char = char>` an alias template for
-  `basic_styled_text<Char>`. It supports deduction from all five character
-  types, including literals, strings, views, and styled values. Explicit
-  Latin-1 type references use `styled_text<>`. The four wide and Unicode
-  convenience aliases remain available. The demos use deduction and plain
-  ASCII literals where appropriate, retaining `u8` for Unicode literals
+- The amended `dev` restores concrete aliases matching the standard string
+  naming convention. `styled_text` is `basic_styled_text<char>` for Latin-1,
+  and `wstyled_text`, `u8styled_text`, `u16styled_text`, and `u32styled_text`
+  name their corresponding specializations. Use `basic_styled_text` for
+  class template argument deduction from literals, strings, views, and styled
+  values. The zero-argument deduction guide defaults to `char`. The alias
+  template experiment and its MSVC-specific test workaround have ended.
+  The demos use concrete aliases or class template deduction, with plain
+  ASCII literals where appropriate and `u8` for non-ASCII Unicode literals
   and format strings that select UTF-8 output.
-- `ad95fc2` adds the unconditional default deduction guide
-  `basic_styled_text() -> basic_styled_text<char>;`. MSVC 19.44 still
-  rejects `styled_text empty;` with C2641. `72f6ac0` uses `styled_text<>`
-  for the two affected test declarations only under MSVC, excluding
-  Clang, and documents the workaround. The standard API and other
-  deduction tests remain supported.
 
 `5157370` squashes all 11 commits from `review/CharLatin1` through
 `a6f817a`. The reviewed tree uses `char32_t` for code points, names the
@@ -110,19 +109,23 @@ text, pass an explicit string view. See [Design.md](Design.md) for the
 conversion rules, embedded footprint goal, deferred UTF-8 output option,
 and proposed table format specification.
 
-All 27 local CTest entries and the guide build passed on the candidate tree.
-All nine platform CI jobs passed on both `5157370` and integrated `dev`
-at `5767446`, including the GCC ASan/UBSan configuration. The guide built
-and published on `dev`.
-At the earlier `72f6ac0` baseline, all nine demo sources passed local
-syntax checks. The revised walkthroughs use the new APIs. The four changed
-Unicode demos produced byte-for-byte
-identical output after literal simplification. The screenshots still match.
+All 27 local CTest entries, all nine demo syntax checks, and the guide build
+passed with the restored aliases. All nine platform CI jobs passed on amended
+`dev` at `704e0db`, including GCC ASan/UBSan. The guide built and published.
+The four revised Unicode demos built and ran with the expected Unicode text.
+The existing screenshots still match.
 See the [candidate validation](BuildAndTest.md#charlatin1-candidate-validation)
 and [integrated CI results](BuildAndTest.md#current-dev-validation).
-Reconcile the overlapping styled-text transcoder
-changes and the backslash codec when rebasing or integrating
-`feat/TransformSpans` and `feat/NewBs`, then refresh the Taskwarrior beta.
+The local and pushed `feat/NewBs` tips at
+`93d6fd38c2469b619565e483c28306ed72c67e4b` are rebased onto amended `dev`.
+The original candidate is preserved on `backup/NewBs` at `e0d8aec`.
+The third rebased commit applies the `char32_t` and `invalid_code_point`
+conventions to `bs_codec.hpp`, keeping numeric escape handling intact.
+All nine platform jobs and the guide build passed for this branch. See
+[codec validation](BuildAndTest.md#backslash-codec-candidate-validation).
+Integration of NewBs into `dev`, reconciliation of the overlapping styled
+transcoder on `feat/TransformSpans`, and a refreshed Taskwarrior beta are
+pending.
 
 The original `backslash_unescape()` on `dev` still writes UTF-8 bytes
 for Unicode escapes in narrow output. Its documentation records that
@@ -131,7 +134,7 @@ behavior until the backslash codec candidate is integrated.
 The pushed Taskwarrior beta is `beta/TaskWarrior` at
 `c36d8cbc8f4fb108be3f17adf1ac24d4e69110a6`. Terry created it for evaluation by
 the Taskwarrior refactor team. It merges the updated TransformSpans branch
-into the previous beta at `59ed030`, combining these feature tips:
+into the previous beta at `59ed030`, combining these historical feature tips:
 
 - `feat/TransformSpans` at `951232fd8877120b2c0578e34e54ec85e0887493`,
   adding span-level callbacks and optional effective styles to all four
@@ -249,10 +252,10 @@ with nested groups, uses shorter styling expressions, and includes an SGR
 format-and-parse walkthrough. The repository includes nine demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 31 incorporates encoding-aware formatting and
+Marketing site version 32 incorporates encoding-aware formatting and
 printing, mixed-character styled text, and the updated demos. It shows a
 cyan-padded UTF-8 label above a plain status line. The nine demo downloads
-match `dev` at `5767446`. The ostream comparison uses
+match `dev` at `704e0db`. The ostream comparison uses
 `tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.
@@ -359,7 +362,7 @@ User-guide simplification remains pending Terry's review and instructions.
 
 ## Wrap handoff
 
-`styled_text<>` and `wstyled_text` count one column per code unit. The
+`styled_text` and `wstyled_text` count one column per code unit. The
 `u8styled_text`, `u16styled_text`, and `u32styled_text` types use grapheme
 widths. In the standard formatting and stream insertion interfaces, UTF-8
 styled text renders to narrow output and UTF-16 and UTF-32 styled text render

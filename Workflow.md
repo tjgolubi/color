@@ -126,14 +126,12 @@ of styled `+`. Require explicit string views for arbitrary contiguous
 ranges in those positions. Preserve the overloads that resolve mixed
 styled operands and enforce the left operand's encoding.
 
-Use `styled_text<Char = char>` as the defaulted alias template and prefer
-deduction where the source identifies the intended character type. Use
-`styled_text<>` in explicit Latin-1 type contexts. Retain the unconditional
-default deduction guide on `basic_styled_text`. MSVC 19.44 fails to deduce
-`styled_text empty;`; use the explicit specialization for affected test
-declarations under MSVC, leaving the remaining deduction coverage active.
-Keep the standard C++ declaration supported and document the compiler
-limitation and workaround.
+Keep `styled_text` as a concrete alias for `basic_styled_text<char>`, and
+the other four aliases for their respective specializations, following the
+standard string naming convention. Prefer `basic_styled_text` deduction
+where the source identifies the intended character type. Retain its
+unconditional default deduction guide. The concrete aliases need no
+MSVC-specific deduction workaround.
 
 The shared formatting and printing foundation belongs in
 `<tjg/format.hpp>` and `<tjg/print.hpp>`, with general implementation
