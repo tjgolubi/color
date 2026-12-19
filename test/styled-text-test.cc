@@ -1088,17 +1088,21 @@ TEST(styled_text_test, span_callbacks_prefer_effective_style_and_restore_groups)
 
 namespace {
 
-template<typename Char>
+template<typename Char, typename From = Char>
 auto transcoding_fixture() -> tjg::color::basic_styled_text<Char> {
   using namespace tjg::color;
   using node = basic_styled_text<Char>;
-  const auto first = node{tjg::utf_transcode<Char>(
-                        std::u32string_view{U"A\0\u754c\U0001f600", 4}), bold()};
-  const auto second = node{tjg::utf_transcode<Char>(U"e\u0301"), underline()};
-  const auto empty = node{tjg::utf_transcode<Char>(U"\x1b[0m"), italic()};
+  // The source encoding may already have substituted unrepresentable text.
+  const auto encode = [](std::u32string_view value) {
+    return tjg::utf_transcode<Char>(tjg::utf_transcode<From>(value));
+  };
+  const auto first = node{encode(
+              std::u32string_view{U"A\0\u00e9\u754c\U0001f600", 5}), bold()};
+  const auto second = node{encode(U"e\u0301"), underline()};
+  const auto empty = node{encode(U"\x1b[0m"), italic()};
   const auto group = underlay(bg(term_color::blue),
                              first + absolute(second + empty));
-  return strip_ansi(group + node{tjg::utf_transcode<Char>(U"end")});
+  return strip_ansi(group + node{encode(U"end")});
 }
 
 template<typename To, typename From>
@@ -1108,7 +1112,7 @@ void check_styled_transcode() {
   const auto cached = source.text_view();
   auto converted = tjg::color::utf_transcode<To>(source);
   static_assert(std::same_as<decltype(converted), basic_styled_text<To>>);
-  EXPECT_TRUE(strictly_equal(converted, transcoding_fixture<To>()));
+  EXPECT_TRUE(strictly_equal(converted, (transcoding_fixture<To, From>())));
   EXPECT_TRUE(strictly_equal(source, transcoding_fixture<From>()));
   EXPECT_EQ(source.text_view().data(), cached.data());
 
@@ -1116,12 +1120,14 @@ void check_styled_transcode() {
   EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<To>(empty),
                           basic_styled_text<To>{}.style(absolute(bold()))));
 
-  constexpr auto invalid = std::same_as<From, char> || std::same_as<From, char8_t>
-                         ? 0xff : 0xd800;
-  const auto malformed = std::basic_string<From>{static_cast<From>(invalid),
-                                                 From{0}, From{'x'}};
-  const auto input = basic_styled_text<From>{malformed, underline()};
-  const auto expected = basic_styled_text<To>{tjg::utf_transcode<To>(malformed),
+  // 0xff is valid in Latin-1 and malformed in UTF-8. A lone surrogate is
+  // malformed in UTF-16 and UTF-32.
+  constexpr auto unit = std::same_as<From, char> || std::same_as<From, char8_t>
+                      ? 0xff : 0xd800;
+  const auto units = std::basic_string<From>{static_cast<From>(unit),
+                                             From{0}, From{'x'}};
+  const auto input = basic_styled_text<From>{units, underline()};
+  const auto expected = basic_styled_text<To>{tjg::utf_transcode<To>(units),
                                                underline()};
   EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<To>(input), expected));
 }
@@ -1147,11 +1153,20 @@ TEST(styled_text_test, utf_transcode_preserves_structure_and_encoding_rules) {
 
 TEST(styled_text_test, utf_transcode_keeps_span_boundaries) {
   using namespace tjg::color;
-  const auto source = bold("\xc2") + underline("\xa2");
+  const auto source = bold(std::u8string{char8_t{0xc2}})
+                    + underline(std::u8string{char8_t{0xa2}});
   const auto utf8 = tjg::color::utf_transcode<char8_t>(source);
-  EXPECT_TRUE(strictly_equal(utf8,
-       bold(std::u8string{char8_t{0xc2}}) + underline(std::u8string{char8_t{0xa2}})));
+  EXPECT_TRUE(strictly_equal(utf8, source));
   const auto utf32 = tjg::color::utf_transcode<char32_t>(source);
   EXPECT_TRUE(strictly_equal(utf32, bold(U"\ufffd") + underline(U"\ufffd")));
-  EXPECT_EQ(source.plain_text(), "\xc2\xa2");
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<char>(source),
+                            bold("?") + underline("?")));
+  EXPECT_EQ(source.plain_text(), (std::u8string{char8_t{0xc2}, char8_t{0xa2}}));
+
+  const auto latin1 = bold("\xc2") + underline("\xa2");
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<char8_t>(latin1),
+                            bold(u8"\u00c2") + underline(u8"\u00a2")));
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<char32_t>(latin1),
+                            bold(U"\u00c2") + underline(U"\u00a2")));
+  EXPECT_EQ(latin1.plain_text(), "\xc2\xa2");
 }
