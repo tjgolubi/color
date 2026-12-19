@@ -287,7 +287,7 @@ constexpr auto bs_single(OChar value, std::size_t consumed = 2) noexcept
 
 // Encode a validated Unicode scalar. Latin-1 cannot represent every scalar.
 template<TextCodeUnit OChar, bs_encoding Encoding>
-constexpr auto bs_scalar(std::uint32_t value) noexcept
+constexpr auto bs_scalar(char32_t value) noexcept
   -> bs_escape<OChar>
 {
   auto result = bs_escape<OChar>{};
@@ -298,7 +298,7 @@ constexpr auto bs_scalar(std::uint32_t value) noexcept
   if constexpr (Encoding == bs_encoding::latin1) {
     static_assert(bits >= 8);
     if (value > 255) {
-      value = '?';
+      value = U'?';
       result.error = bs_failure::unrepresentable;
     }
     *out++ = static_cast<OChar>(value);
@@ -326,7 +326,7 @@ constexpr auto bs_unicode(bs_number number, std::size_t prefix) noexcept
   if (number.error != bs_failure::none)
     return {{}, 0, 0, number.error};
   if (number.value >= 0xd800 && number.value <= 0xdfff) return {};
-  auto result = bs_scalar<OChar, Encoding>(number.value);
+  auto result = bs_scalar<OChar, Encoding>(static_cast<char32_t>(number.value));
   result.consumed = prefix + number.size;
   return result;
 }
@@ -433,7 +433,7 @@ constexpr void bs_write(OutIt& out, const bs_escape<OChar>& value)
 template<TextCodeUnit OChar, BsPolicy Policy, TextCodeUnit IChar,
          std::output_iterator<OChar> OutIt>
 constexpr auto bs_write_literal(OutIt& out, std::basic_string_view<IChar> text,
-                                std::uint32_t value)
+                                char32_t value)
   noexcept(bs_nothrow_output<OutIt, OChar>) -> bs_failure
 {
   constexpr auto encoding = bs_output_encoding<OChar, Policy>;
@@ -442,11 +442,11 @@ constexpr auto bs_write_literal(OutIt& out, std::basic_string_view<IChar> text,
     for (const auto unit : text) *out++ = OChar{unit};
   }
   else {
-    if (value == 0xffffffffu) {
+    if (value == unicode::invalid_code_point) {
       if constexpr (Policy::on_error != bs_error::preserve)
         return bs_failure::invalid;
       else
-        value = 0xfffdu;
+        value = U'\ufffd';
     }
     const auto encoded = bs_scalar<OChar, encoding>(value);
     if constexpr (Policy::on_error != bs_error::preserve)
@@ -458,7 +458,7 @@ constexpr auto bs_write_literal(OutIt& out, std::basic_string_view<IChar> text,
 
 // Prefer a short escape when its kind is enabled.
 template<BsPolicy Policy>
-constexpr auto bs_short_escape(std::uint32_t cp) noexcept -> char {
+constexpr auto bs_short_escape(char32_t cp) noexcept -> char {
   if constexpr (bs_enabled<Policy, bs_kind::control>) {
     switch (cp) {
       case '\a':   return 'a';
@@ -508,7 +508,7 @@ constexpr void bs_write_numeric(OutIt& out, OChar value)
 // Numeric escapes describe output code units; Unicode escapes describe scalars.
 template<TextCodeUnit OChar, BsEncodePolicy Policy,
          std::output_iterator<OChar> OutIt>
-constexpr auto bs_write_escape(OutIt& out, std::uint32_t cp,
+constexpr auto bs_write_escape(OutIt& out, char32_t cp,
                                 const bs_escape<OChar>& encoded)
   noexcept(bs_nothrow_output<OutIt, OChar>) -> bs_failure
 {
@@ -743,9 +743,9 @@ constexpr auto bs_encode_to(OutIt out, std::basic_string_view<IChar> input,
     const auto remaining = input.substr(pos);
     const auto scalar = detail::bs_input_scalar(remaining);
     auto error = detail::bs_failure::invalid;
-    if (scalar.value != 0xffffffffu) {
+    if (scalar.value != detail::unicode::invalid_code_point) {
       const auto encoded = detail::bs_scalar<OChar, encoding>(scalar.value);
-      if (Policy::should_escape(static_cast<char32_t>(scalar.value))
+      if (Policy::should_escape(scalar.value)
           || encoded.error != detail::bs_failure::none) {
         error = detail::bs_write_escape<OChar, Policy>(out, scalar.value,
                                                        encoded);
