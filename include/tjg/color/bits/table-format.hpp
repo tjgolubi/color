@@ -22,7 +22,7 @@ namespace detail {
 
 template<typename Rows>
 using table_cell = std::ranges::range_value_t<
-    std::ranges::range_reference_t<const Rows>>;
+                                    std::ranges::range_reference_t<const Rows>>;
 
 template<typename Rows>
 concept TableRows = std::ranges::forward_range<const Rows>
@@ -37,9 +37,9 @@ struct table_view {
 
 enum class table_border { none, single, heading };
 
-inline constexpr auto default_table_width = default_wrap_width;
+inline constexpr auto default_table_width  = default_wrap_width;
 inline constexpr auto default_table_border = table_border::none;
-inline constexpr std::size_t default_table_indent = 0;
+inline constexpr std::size_t default_table_indent  = 0;
 inline constexpr std::size_t column_cache_capacity = 8;
 
 // The string spec supplies automatic width (0), left alignment, space
@@ -82,9 +82,8 @@ struct table_specs {
       return true;
     }
 
-    constexpr bool digit() const noexcept {
-      return !text.empty() && text.front() >= '0' && text.front() <= '9';
-    }
+    constexpr bool digit() const noexcept
+    { return !text.empty() && text.front() >= '0' && text.front() <= '9'; }
 
     constexpr auto number() -> int {
       if (!digit()) standard_format_error("expected table width or indent");
@@ -97,7 +96,7 @@ struct table_specs {
         text.remove_prefix(1);
       } while (digit());
       return n;
-    }
+    } // number
 
     constexpr void dimension(std::size_t& value, int& arg) {
       if (!take('{')) {
@@ -117,7 +116,7 @@ struct table_specs {
         if (!take('}')) standard_format_error("invalid table argument ID");
         if (ctx) ctx->check_arg_id(static_cast<std::size_t>(arg));
       }
-    }
+    } // dimension
 
     constexpr auto column() -> spec {
       auto result = default_column_spec<Out>();
@@ -132,7 +131,8 @@ struct table_specs {
           const auto cp = [&] {
             if constexpr (std::same_as<Out, char>)
               return tjg::detail::unicode::decode_utf8(text);
-            else return tjg::detail::unicode::decode(text);
+            else
+              return tjg::detail::unicode::decode(text);
           }();
           if (cp.value == tjg::detail::unicode::invalid_code_point)
             standard_format_error("invalid table fill");
@@ -152,7 +152,7 @@ struct table_specs {
       if (take('.')) dimension(result.precision, result.precision_arg);
       return result;
     }
-  };
+  }; // reader
 
   constexpr auto parse(context& ctx) -> decltype(ctx.begin()) {
     *this = {};
@@ -183,8 +183,8 @@ struct table_specs {
       first_auto = input.next_auto;
     }
     return ctx.end() - static_cast<std::ptrdiff_t>(input.text.size());
-  }
-};
+  } // parse
+}; // table_specs
 
 template<TableRows Rows, typename To>
 struct table_formatter {
@@ -194,7 +194,7 @@ struct table_formatter {
   using Out = render_output_char<Char, To>;
   using spec = string_format_specs<Out>;
   using options = table_specs<Out, !std::same_as<To, void>
-                                    || !std::same_as<Char, char>>;
+                                || !std::same_as<Char, char>>;
   options specs{};
 
   constexpr auto parse(std::basic_format_parse_context<Out>& ctx)
@@ -211,18 +211,19 @@ struct table_formatter {
   auto render(const Rows& rows, OutputIt out, Resolve resolve) const
     -> OutputIt
   {
-    const auto overall = resolve(specs.overall);
+    const auto overall  = resolve(specs.overall);
     const bool bordered = specs.border != table_border::none;
-    const auto gap = overall.precision;
+    const auto gap      = overall.precision;
     if (bordered && gap == 0)
       standard_format_error("table border requires positive spacing");
     // The border takes one column. Give any extra space to the left.
-    const auto left = bordered ? gap / 2 : 0;
+    const auto left  = bordered ? gap / 2 : 0;
     const auto right = bordered ? gap - 1 - left : 0;
     std::size_t count = 0;
-    for (auto&& row : rows)
+    for (auto&& row : rows) {
       count = std::max(count,
                        static_cast<std::size_t>(std::ranges::distance(row)));
+    }
     if (!count) return out;
 
     // Layout storage belongs to this rendering, never to the formatter.
@@ -231,14 +232,15 @@ struct table_formatter {
       std::vector<cell> lines;
       cell blank;
     };
-    auto cols = std::vector<column>(count);
+    auto cols   = std::vector<column>(count);
     auto widths = std::vector<table_width>(count);
     typename options::reader extra{specs.overflow, nullptr, specs.first_auto};
     for (std::size_t i = 0; i < count; ++i) {
       auto field = default_column_spec<Out>();
       if (i < specs.count) {
-        if (i < specs.columns.size()) field = specs.columns[i];
-        else {
+        if (i < specs.columns.size()) {
+          field = specs.columns[i];
+        } else {
           if (i > specs.columns.size()) extra.take('|');
           field = extra.column();
         }
@@ -248,7 +250,8 @@ struct table_formatter {
           const auto cp = [&] {
             if constexpr (std::same_as<Out, char>)
               return tjg::detail::unicode::decode_utf8(field.fill());
-            else return tjg::detail::unicode::decode(field.fill());
+            else
+              return tjg::detail::unicode::decode(field.fill());
           }();
           if (tjg::display_width(std::u32string_view{&cp.value, 1}) != 1)
             standard_format_error("table fill must occupy one column");
@@ -272,25 +275,28 @@ struct table_formatter {
       field.width = widths[i].width;
       if (field.width < min_wrap_width
           || field.precision > field.width - min_wrap_width)
-        field.precision = 0;
+      { field.precision = 0; }
     }
 
     const auto lock = std::lock_guard{style_writer_mutex()};
     auto output = iterator_output<Out, OutputIt>{std::move(out)};
     auto& writer = get_style_writer<Out>();
     const auto style = writer.style();
+
     const auto spaces = [&](std::size_t n) {
       writer.write(output, style, n, Out{' '});
-    };
+    }; // spaces
+
     const auto newline = [&] { writer.write(output, style, 1, Out{'\n'}); };
 
     // Each rule supplies its left edge, crossing, right edge and stroke.
     constexpr bool ascii = std::same_as<encoding, char>;
-    constexpr auto top = ascii ? U"+++-" : U"┌┬┐─";
-    constexpr auto middle = ascii ? U"+++-" : U"├┼┤─";
-    constexpr auto bottom = ascii ? U"+++-" : U"└┴┘─";
-    constexpr auto heading = ascii ? U"+++=" : U"╞╪╡═";
+    constexpr auto top      = ascii ? U"+++-" : U"┌┬┐─";
+    constexpr auto middle   = ascii ? U"+++-" : U"├┼┤─";
+    constexpr auto bottom   = ascii ? U"+++-" : U"└┴┘─";
+    constexpr auto heading  = ascii ? U"+++=" : U"╞╪╡═";
     constexpr auto vertical = ascii ? U'|' : U'│';
+
     const auto glyph = [&](char32_t cp, std::size_t n = 1) {
       if constexpr (std::same_as<Out, char> && !ascii) {
         char bytes[4];
@@ -300,14 +306,15 @@ struct table_formatter {
       } else {
         writer.write(output, style, n, static_cast<Out>(cp));
       }
-    };
+    }; // glyph
+
     const auto rule = [&](const char32_t* chars) {
       glyph(chars[0]);
       for (std::size_t i = 0; i < count; ++i) {
         glyph(chars[3], widths[i].width + left + right);
         glyph(i + 1 == count ? chars[2] : chars[1]);
       }
-    };
+    }; // rule
 
     std::size_t row_index = 0;
     for (auto&& row : rows) {
@@ -339,7 +346,9 @@ struct table_formatter {
           if (bordered) {
             glyph(vertical);
             if (left) spaces(left);
-          } else if (i && gap) spaces(gap);
+          } else if (i && gap) {
+            spaces(gap);
+          }
           const auto& col = cols[i];
           const auto& part = line < col.lines.size()
                            ? col.lines[line] : col.blank;
@@ -348,7 +357,7 @@ struct table_formatter {
           field.width -= indent;
           field.precision = field.width;
           styled_text_renderer<Char, To>{field}.format(part, writer, output,
-                                                        indent);
+                                                       indent);
           if (right) spaces(right);
         }
         if (bordered) glyph(vertical);
@@ -359,8 +368,8 @@ struct table_formatter {
       rule(bottom);
     }
     return std::move(output).take_iterator();
-  }
-};
+  } // render
+}; // table_formatter
 
 template<TableRows Rows>
 auto operator<<(std::basic_ostream<styled_output_char<
@@ -378,7 +387,7 @@ auto operator<<(std::basic_ostream<styled_output_char<
                               [](auto s) { return s; });
   if (end.failed()) os.setstate(std::ios_base::badbit);
   return os;
-}
+} // << table
 
 } // detail
 

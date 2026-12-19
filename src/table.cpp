@@ -1,3 +1,4 @@
+/// @file
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #include <tjg/color/bits/table-layout.hpp>
 
@@ -49,6 +50,6 @@ void fit_table(std::span<table_width> columns, std::size_t budget,
       --budget;
     }
   }
-}
+} // fit_table
 
 } // tjg::color::detail

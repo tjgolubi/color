@@ -1,3 +1,4 @@
+/// @file
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
 #pragma once
 
