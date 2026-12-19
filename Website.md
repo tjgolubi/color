@@ -170,10 +170,11 @@ produced identical output in local comparisons. Guide publication was
 skipped for the feature branch. The live guide and marketing site reflect their
 previous verified deployments.
 
-The reviewed CharLatin1 squash at `5157370` passed a local guide build.
+The reviewed CharLatin1 squash at `5157370` passed both the local guide build
+and the [GitHub guide workflow](https://github.com/tjgolubi/color/actions/runs/50316364262).
 The updated [append reference source](https://github.com/tjgolubi/color/blob/5157370171d8b3253763ed73c44b3cf123dabf2d/doc/ref/color/styled_text/basic_styled_text/operator-addition-assignment.md)
-shows how to append a contiguous range through a string view. No new
-publication was made for this review.
+shows how to append a contiguous range through a string view. Guide
+publication was skipped for this feature branch.
 
 When this candidate is integrated and a website refresh is authorized,
 update the homepage and comparison excerpts, demo downloads, and source

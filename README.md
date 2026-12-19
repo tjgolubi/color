@@ -109,7 +109,8 @@ conversion rules, embedded footprint goal, deferred UTF-8 output option,
 and proposed table format specification.
 
 All 27 local CTest entries and the guide build passed on the squash tree.
-Platform CI and the guide workflow still need verification for `5157370`.
+All nine platform CI jobs and the guide build passed for `5157370`,
+including the GCC ASan/UBSan configuration.
 At the earlier `72f6ac0` baseline, all nine demo sources passed local
 syntax checks. The revised walkthroughs use the new APIs. The four changed
 Unicode demos produced byte-for-byte

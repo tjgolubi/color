@@ -118,8 +118,18 @@ match at `5157370171d8b3253763ed73c44b3cf123dabf2d`. Its sole parent is
 `72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`. The squash tree
 `23a954a21f1bbefb6bef0493e0feb7bd481db320` exactly matches
 `review/CharLatin1` at `a6f817a3975e08abff085b6bbe2634afcad8a302`.
-No manual workflow runs were found for `5157370` on December 18. Verify
-Linux, macOS, Windows, and Color guide on that SHA before dev integration.
+All nine platform configurations and the guide build passed for this exact
+candidate commit, including GCC ASan/UBSan.
+
+| Workflow                                                                  | Configurations                                                             | Result     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50316238462)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50316313490)       | LLVM 20/libc++ Debug and Release                                           | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50316276129)     | MSVC v143 x64 Debug and Release                                            | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50316364262) | Python 3.14 guide build                                                    | 1/1 passed |
+
+These were manually dispatched feature-branch workflows. Guide publication
+was skipped as configured. Integration into `dev` remains pending.
 
 On the staged squash tree, Linux GCC 14.2 with libstdc++, CMake 3.31.6,
 Debug, C++23 required, `TJG_TEST=ON`, and `TJG_WERROR=ON` passed all 27
