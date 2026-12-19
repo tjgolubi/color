@@ -643,14 +643,14 @@ ordinary ANSI SGR into an owned `styled_text` (or `wstyled_text` for wide input)
 
 Start with `group` from [the `underlay` example](#use-underlay-to-supply-group-defaults).
 Print its debug representation, then use `std::format` to capture the SGR
-output in a string. `backslash_escape` from `<tjg/backslash.hpp>` makes the
+output in a string. `bs_encode()` from `<tjg/bs_codec.hpp>` makes the
 escape bytes visible as `\e`. Parse the original string and print the parsed
 value with `{:?}` as well.
 
 ```cpp
 tjg::println(stdout, "{:?}", group);
 auto encoded = std::format("{}", group);
-tjg::println(stdout, "{}", tjg::backslash_escape(encoded));
+tjg::println(stdout, "{}", tjg::bs_encode(encoded));
 auto parsed = tjg::color::parse_styled_text(encoded);
 tjg::println(stdout, "{:?}", parsed);
 ```
@@ -781,103 +781,113 @@ Both narrow and wide styled text are supported. To strip sequences after
 joining all text spans, call `strip_ansi(text.plain_text())` instead; this also
 removes any complete sequences formed across text-span boundaries.
 
-## Backslash escaping and unescaping
+## Backslash encoding and decoding
 
-Include `<tjg/backslash.hpp>` for `backslash_escape` and `backslash_unescape`.
-These text utilities return independent strings and support narrow and wide
-text, including embedded NULs when passed a string or a length-bearing view.
-They require neither ANSI parsing nor styled text.
+Include `<tjg/bs_codec.hpp>` to encode and decode backslash escapes. Use
+[`bs_encode()`](ref/util/bs_encode.md) to make control characters, double
+quotes, and backslashes visible, and [`bs_decode()`](ref/util/bs_decode.md)
+to recover the text. The default policies support all five character types.
 
 ```cpp
-#include <tjg/backslash.hpp>
+#include <tjg/bs_codec.hpp>
 
-auto readable = tjg::backslash_escape("\x1b[31mred\x1b[0m\n");
+auto readable = tjg::bs_encode("\x1b[31mred\x1b[0m\n");
 // readable contains the literal text: \e[31mred\e[0m\n
-auto original = tjg::backslash_unescape(readable);
+auto original = tjg::bs_decode(readable);
 ```
 
-The decoder accepts the following escape sequences. The last column describes
-the canonical spelling produced by `backslash_escape` and `backslash_escape_to`.
+The functions return owning strings and support embedded nulls in sized
+strings and views. They work on ordinary text, including formatted strings
+containing SGR sequences. To inspect a styled value's underlying text, use
+`text.plain_text()`.
 
-| Escape | Character or value   | ASCII  | Emits |
-| ------ | -------------------- | ------ | ----- |
-| `\a`   | Alert (bell)         | `0x07` | Yes   |
-| `\b`   | Backspace            | `0x08` | Yes   |
-| `\e`   | Escape (ESC)         | `0x1b` | Yes   |
-| `\f`   | Form feed            | `0x0c` | Yes   |
-| `\n`   | Line feed (newline)  | `0x0a` | Yes   |
-| `\r`   | Carriage return      | `0x0d` | Yes   |
-| `\t`   | Horizontal tab       | `0x09` | Yes   |
-| `\v`   | Vertical tab         | `0x0b` | Yes   |
-| `\\`   | Backslash            | `0x5c` | Yes   |
-| `\"`   | Double quote         | `0x22` | Yes   |
-| `\'`   | Apostrophe           | `0x27` | No    |
-| `\?`   | Question mark        | `0x3f` | No    |
-| `\x00` | NUL                  | `0x00` | Yes   |
-| `\x7f` | Delete (DEL)         | `0x7f` | Yes   |
-| `\xhh` | Exactly 2 hex digits | `0xhh` | Yes   |
-| `\nnn` | 1 to 3 octal digits  |        | No    |
-| `\u`   | Exactly 4 hex digits |        | No    |
-| `\U`   | Exactly 8 hex digits |        | No    |
+### Decoding backslash escapes with a policy
 
-`backslash_escape` uses `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, and `\v` for
-the corresponding controls. `\e` represents ESC (`0x1b`); it is an extension to
-the standard C++ escape spellings. It uses `\xhh` with two lowercase hexadecimal
-digits for other ASCII C0 controls and DEL (`0x7f`), including `\x00` for NUL.
-Literal backslashes become `\\` and double quotes become `\"`. Other code units,
-including non-ASCII Latin-1 bytes, are preserved. No surrounding quotes
-are added.
-
-`backslash_unescape` recognizes those forms, plus `\'` for an apostrophe and
-`\?` for a question mark. Ordinary apostrophes and question marks remain
-unchanged when escaping. Hex digits may use either case. The decoder also
-accepts one to three octal digits (`\0` through `\377`). A `\x` escape consumes
-exactly two hex digits, and an octal escape consumes at most three digits.
-Subsequent digits remain ordinary text.
-
-Unicode escapes take exactly four hex digits after `\u` and eight after `\U`.
-For example, `backslash_unescape("\\u754C\\U0001F600")` writes the UTF-8 bytes
-for `界😀`. This narrow decoder produces encoded bytes for Unicode escapes.
-Use Latin-1 input with [`utf_transcode()`](ref/color/utf_transcode.md).
-Wide output uses UTF-16 with 16-bit `wchar_t` and UTF-32 with 32-bit
-`wchar_t`. Use `\U` for a code point above `U+FFFF`.
-
-Unknown or malformed escapes throw `std::invalid_argument`. Examples include
-`\q`, `\xG1`, `\u123`, a trailing backslash, and braced numeric escapes.
-Unicode escapes naming surrogates also throw `std::invalid_argument`.
-Octal values above 255 and Unicode values above `U+10FFFF` throw
-`std::out_of_range`. The decoder preserves
-surrounding quotes and processes each escape once. If `backslash_unescape_to`
-throws, output already written remains in the destination.
-
-To write into an existing destination, use `backslash_escape_to(out, text)` or
-`backslash_unescape_to(out, text)`. Both accept output iterators and return the
-advanced iterator. They support narrow and wide string views, literals, and
-strings without allocating an intermediate string.
+Text may also contain escapes belonging to an application-specific grammar. Use
+[`bs_decode()`](ref/util/bs_decode.md) to obtain an owning string. It
+decodes recognized escapes and retains unknown or malformed ones.
 
 ```cpp
-#include <iterator>
-#include <string>
+#include <tjg/bs_codec.hpp>
 
-std::string log = "Received: ";
-tjg::backslash_escape_to(std::back_inserter(log), "\x1b[31mred\n");
-// log contains: Received: \e[31mred\n
+auto text = tjg::bs_decode(R"(Build\n\_passed\_)");
+// text contains "Build\n\\_passed\\_".
 ```
 
-The iterator functions and functions returning strings support constant
-evaluation when the standard library and output iterator support it. Any
-dynamic storage allocated during constant evaluation must be released within
-that constant evaluation; these functions can produce temporary strings for a
-compile-time check.
+The decoder supports all five standard character types and can convert
+between them. Ordinary `char` input and output use Latin-1 by default.
+Wide and explicitly encoded UTF text use their corresponding UTF encodings.
+For example, converting a UTF-8 string to `char` replaces a code point
+above U+00FF with `?`.
 
-The output must not invalidate or overwrite unread input. In particular, do not
-append to the string supplying the input view, since reallocation can invalidate
-that view.
+```cpp
+auto label = tjg::bs_decode<char>(u8"Caf\u00e9\U0001f600");
+// label contains the Latin-1 bytes "Caf\xe9?".
+```
 
-`backslash_unescape(backslash_escape(text))` recovers the original code units.
-To inspect a styled value's text, pass `text.plain_text()`; to inspect its
-emitted SGR sequences too, pass the formatted string. These functions do not
-interpret ANSI sequences or remove explicit styles.
+[`bs_decode_to()`](ref/util/bs_decode_to.md) writes through an output
+iterator and returns that iterator together with the position of the first
+undecodable escape or input code point. Its default policy stops at that
+position. An application can handle the escape itself and then resume from
+an offset in the original input.
+
+```cpp
+using namespace std::string_view_literals;
+const auto input = R"(Build\n\_passed)"sv;
+auto decoded = std::string{};
+auto [out, pos] = tjg::bs_decode_to<char>(std::back_inserter(decoded), input);
+if (pos != input.npos && input.substr(pos, 2) == R"(\_)") {
+  *out++ = '_';
+  pos = tjg::bs_decode_to<char>(out, input, pos + 2).second;
+}
+// decoded contains "Build\n_passed", and pos == input.npos.
+```
+
+The compile-time [`bs_policy`](ref/util/bs_policy/index.md) selects escape
+kinds, output encoding, and error handling. For instance, to enable Unicode
+escapes and UTF-8 output for `char`, use the default escape kinds together
+with the Unicode flag and explicitly select UTF-8.
+
+```cpp
+using namespace tjg;
+using utf8 = bs_policy<DefaultBsPolicy<char>::kinds | bs_kind::unicode,
+                       bs_encoding::utf8>;
+auto text = bs_decode<char, utf8>(R"(\u{1f600})");
+// text contains the UTF-8 bytes for U+1F600.
+```
+
+The [escape kinds](ref/util/bs_kind.md) reference lists the supported syntax,
+including delimited numeric escapes. See the
+[decoder reference](ref/util/bs_decode_to.md) for error policies, input
+offsets, encoding conversions, and constant evaluation.
+
+### Encoding backslash escapes
+
+Use [`bs_encode()`](ref/util/bs_encode.md) to encode control characters,
+double quotes, and backslashes in an owning string. The encoder chooses
+a supported spelling using the policy's escape kinds. Numeric and Unicode
+escapes use braces to delimit their digits.
+
+```cpp
+auto encoded = tjg::bs_encode("Ready\n\x01" "a");
+// encoded contains the literal text: Ready\n\x{1}a
+```
+
+[`bs_encode_policy`](ref/util/bs_encode_policy/index.md) adds a predicate to
+the common policy. Use the supplied predicates to select controls only,
+single-quoted text, or ASCII-only output, or supply a non-throwing predicate
+that accepts a Unicode code point. A custom predicate controls backslashes
+as well as other representable characters.
+
+```cpp
+using namespace tjg;
+using policy = bs_encode_policy<DefaultBsPolicy<char8_t>, bs_escape_ascii>;
+auto escaped = bs_encode<char8_t, policy>(u8"\u00e9\U0001f600");
+// escaped == u8R"(\u{e9}\u{1f600})"
+```
+
+[`bs_encode_to()`](ref/util/bs_encode_to.md) writes through an output
+iterator and reports the original input position if encoding stops.
 
 ## Individual styled arguments
 

@@ -29,7 +29,7 @@ int main() {
     const auto rendered = std::format("{} world", hello);
     if (rendered != "\x1b[1mhello\x1b[0m world") return 1;
     if (tjg::strip_ansi(rendered) != "hello world") return 2;
-    if (tjg::backslash_unescape(tjg::backslash_escape(rendered)) != rendered)
+    if (tjg::bs_decode(tjg::bs_encode(rendered)) != rendered)
       return 3;
     if (tjg::color::format(tjg::color::underline(), L"{}", L"wide") !=
         L"\x1b[4mwide\x1b[0m")

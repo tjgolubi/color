@@ -243,10 +243,21 @@ nav:
           - ref/util/strutil.md
           - ref/color/utf_transcode.md
           - ref/util/CharType.md
-          - ref/util/backslash_escape.md
-          - ref/util/backslash_escape_to.md
-          - ref/util/backslash_unescape.md
-          - ref/util/backslash_unescape_to.md
+          - Backslash codec:
+              - ref/util/bs_decode.md
+              - ref/util/bs_decode_to.md
+              - ref/util/bs_encode.md
+              - ref/util/bs_encode_to.md
+              - ref/util/bs_kind.md
+              - ref/util/bs_encoding.md
+              - ref/util/bs_error.md
+              - ref/util/bs_policy/index.md
+              - ref/util/DefaultBsPolicy.md
+              - ref/util/BsPolicy.md
+              - ref/util/bs_encode_policy/index.md
+              - ref/util/DefaultBsEncodePolicy.md
+              - ref/util/BsEncodePolicy.md
+              - ref/util/bs-escape-predicates.md
           - basic_inline_buffer:
               - ref/util/basic_inline_buffer/index.md
               - ref/util/basic_inline_buffer/append.md
