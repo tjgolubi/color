@@ -33,12 +33,21 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`704e0db4cfe66554d780ee86e172cecdb9e47109`, which squash-merges
-`ref/CharLatin1` at `5157370171d8b3253763ed73c44b3cf123dabf2d` onto
-`3fa0c46ac168a92773623a967a3f7049f53ae07c` and incorporates the subsequent
-restoration of concrete styled-text aliases. The original integration at
-`5767446` exactly matched the validated candidate. The transcoding
-implementation interprets `char` text as Latin-1 in both directions, and
+`a93d18d6e9ea54245d44f9e84f3473f7baadfb2d`. Three successive squash
+commits integrate the encoding-aware text APIs, the policy-based backslash
+codec, and styled-text span callbacks:
+
+- `704e0db` integrates `ref/CharLatin1` at `5157370`, with the subsequent
+  restoration of concrete styled-text aliases. The initial integration at
+  `5767446` exactly matched the validated candidate.
+- `e990828` integrates rebased `feat/NewBs` at `93d6fd3` with an identical
+  tree.
+- `a93d18d` integrates rebased `feat/TransformSpans` at `c7b236d` with an
+  identical tree.
+
+All nine platform CI jobs and guide publication passed for each integration.
+The transcoding implementation interprets `char` text as Latin-1 in both
+directions, and
 `char8_t` as UTF-8.
 Identical-type copies preserve all code units. Conversions to UTF replace
 malformed UTF input units with U+FFFD. Latin-1 output substitutes `?` for
@@ -117,19 +126,22 @@ The existing screenshots still match.
 See the [candidate validation](BuildAndTest.md#charlatin1-candidate-validation)
 and [integrated CI results](BuildAndTest.md#current-dev-validation).
 The local and pushed `feat/NewBs` tips at
-`93d6fd38c2469b619565e483c28306ed72c67e4b` are rebased onto amended `dev`.
+`93d6fd38c2469b619565e483c28306ed72c67e4b` are based on `704e0db`.
 The original candidate is preserved on `backup/NewBs` at `e0d8aec`.
 The third rebased commit applies the `char32_t` and `invalid_code_point`
 conventions to `bs_codec.hpp`, keeping numeric escape handling intact.
-All nine platform jobs and the guide build passed for this branch. See
+All nine platform jobs and the guide build passed for this branch. Its
+squash into `dev` passed CI and published the guide. See
 [codec validation](BuildAndTest.md#backslash-codec-candidate-validation).
-Integration of NewBs into `dev`, reconciliation of the overlapping styled
-transcoder on `feat/TransformSpans`, and a refreshed Taskwarrior beta are
-pending.
 
-The original `backslash_unescape()` on `dev` still writes UTF-8 bytes
-for Unicode escapes in narrow output. Its documentation records that
-behavior until the backslash codec candidate is integrated.
+The local and pushed `feat/TransformSpans` tips match at
+`c7b236d22992ef6f005ab01e97961769c7324501` based on `e990828`.
+The original candidate is preserved on `backup/TransformSpans` at
+`951232f`. The rebase incorporates the existing styled transcoder from
+`dev` and updates the tests for Latin-1, including substitutions and
+malformed UTF-8 split across spans. The candidate and its squash passed
+all platform tests. See
+[span callback validation](BuildAndTest.md#transformspans-candidate-validation).
 
 The pushed Taskwarrior beta is `beta/TaskWarrior` at
 `c36d8cbc8f4fb108be3f17adf1ac24d4e69110a6`. Terry created it for evaluation by
@@ -146,7 +158,8 @@ into the previous beta at `59ed030`, combining these historical feature tips:
 All nine platform CI jobs and the guide build passed for the combined beta
 commit. The separately recorded component results apply to their exact SHAs.
 See [BuildAndTest.md](BuildAndTest.md#taskwarrior-beta-validation).
-Feedback and integration of the features into `dev` are pending.
+The current `dev` includes both features and the Latin-1 refactor. Feedback
+on the earlier beta and a refreshed Taskwarrior beta are pending.
 
 The previous `dev` commit `3fa0c46` integrated `try/Transform`.
 Its tree matched the tested candidate, and its CI and guide publication
@@ -158,7 +171,7 @@ callback. Both visit code units for `char` and `wchar_t` and span-local
 graphemes for UTF types. Use `text_view()` for algorithms that need
 lookahead or contiguous text.
 
-The TransformSpans candidate adds `transform_spans()` and const
+The TransformSpans integration adds `transform_spans()` and const
 `for_each_span()`. These visit each nonempty text span in text order, passing
 a `std::basic_string_view<Char>` for all five character types. All four
 methods accept an optional second callback argument, `const text_style&`,
@@ -175,18 +188,17 @@ shared storage, and a wholly unchanged transformation preserves cached
 `text_view()` results. Callback or allocation failure preserves the original
 value. Both visitor methods require a void callback.
 
-The second TransformSpans commit adds `tjg::color::utf_transcode<To>()`
-in `<tjg/color/styled_text.hpp>`. It converts each text span independently
+`tjg::color::utf_transcode<To>()` in `<tjg/color/styled_text.hpp>` converts
+each text span independently
 using the existing `tjg::utf_transcode()` string functions and returns an
 owning `basic_styled_text<To>`. It supports every combination of the five
 character types, preserves the complete style structure and embedded nulls,
 and leaves the source unchanged. Identical character types use the normal
 styled-text copy, sharing immutable strings. On the validated beta commit,
 the plain and styled transcoding functions still use the prior UTF-8
-convention for `char`. `dev` now implements this styled
-overload using the Latin-1 string transcoder. Reconcile the overlapping
-implementations, tests, and reference when integrating, preserving the
-Latin-1 rules for raw byte copies and unrepresentable scalars.
+convention for `char`. On current `dev`, the styled overload uses the
+Latin-1 string transcoder. The TransformSpans integration extends test and
+reference coverage without duplicating the implementation.
 
 `9cd26c7` integrates `fix/TextStyle`. `overlay()` applies enclosing
 overrides and `underlay()` applies enclosing defaults. Both leave an absolute receiving style unchanged.
@@ -252,10 +264,11 @@ with nested groups, uses shorter styling expressions, and includes an SGR
 format-and-parse walkthrough. The repository includes nine demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 32 incorporates encoding-aware formatting and
-printing, mixed-character styled text, and the updated demos. It shows a
+Marketing site version 33 incorporates encoding-aware formatting and
+printing, mixed-character styled text, span callbacks, the backslash codec,
+and the updated demos. It shows a
 cyan-padded UTF-8 label above a plain status line. The nine demo downloads
-match `dev` at `704e0db`. The ostream comparison uses
+match `dev` at `a93d18d`. The ostream comparison uses
 `tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.
@@ -296,7 +309,7 @@ See [BuildAndTest.md](BuildAndTest.md#stringutil-candidate-validation).
   owning strings. The guide and reference document the lifetime and
   encoding rules.
 
-### Backslash codec candidate
+### Backslash codec
 
 Taskwarrior's need to decode escaped apostrophes helped motivate a codec
 that also supports parsers with their own escape conventions. The shared
@@ -337,7 +350,7 @@ compile-time configuration for callers that need control.
 The codec is header-only and uses compile-time selection of escape kinds.
 Preserve constexpr operations and consider embedded users when adding
 features. The user guide, API reference under `doc/ref/util/`, and Doxygen
-comments describe the candidate's grammar and policy behavior.
+comments describe the codec's grammar and policy behavior.
 
 ## API reference baseline
 

@@ -236,10 +236,9 @@ the guard. The tests continue running and retain default deduction coverage
 on other compilers. Both Windows configurations passed at `72f6ac0`.
 The amended `dev` restores the concrete aliases and removes these guards.
 
-Styled transcoding now exists on `dev` as well as
-`feat/TransformSpans` and `beta/TaskWarrior`. Reconcile the overlapping
-implementations and tests during integration, preserving the Latin-1 rules,
-then validate the combined tree.
+The TransformSpans integration retains the existing styled transcoding
+implementation from CharLatin1 and adds the reconciled tests and reference.
+The combined branch passed CI with the Latin-1 rules.
 
 ## Taskwarrior beta validation
 
@@ -268,8 +267,37 @@ Taskwarrior refactor team evaluation.
 ## TransformSpans candidate validation
 
 The local and pushed `feat/TransformSpans` tips match at
-`951232fd8877120b2c0578e34e54ec85e0887493`, adding styled UTF transcoding
-since `c728d405d6518b51d8bcce7020e81e599c22a6e9`. The latest committed tree
+`c7b236d22992ef6f005ab01e97961769c7324501`, tree
+`657f57f28d3daeb9e97ba030824f02e4d7cbeab5`, based on `e990828`.
+Its three rebased commits are `705fb14`, `e4b3742`, and `c7b236d`.
+The original candidate is preserved on `backup/TransformSpans` at `951232f`.
+The squash into `dev` at `a93d18d` has the identical tree.
+
+All nine platform jobs and the guide build passed for `c7b236d`.
+
+| Workflow | Configurations | Result |
+| --- | --- | --- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50433910600) | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50433952530) | LLVM 20/libc++ Debug and Release | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50433933902) | MSVC v143 x64 Debug and Release | 2/2 passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50433970812) | Python 3.14 guide build | 1/1 passed |
+
+The manual guide workflow skipped publication. During the first rebase onto
+amended `dev` at `704e0db`, four conflicts in `styled_text.hpp` were resolved
+by retaining the callback changes and the existing CharLatin1 API. Four
+focused CTest entries passed. The second commit retained the existing styled
+transcoder and added the reference and tests. Two transcoding tests failed
+because the fixtures assumed lossless conversion from `char` and treated
+Latin-1 bytes as malformed UTF-8. The test fix accounts for substitution
+in the source encoding, uses `char8_t` for split malformed UTF-8, and checks
+the Latin-1 interpretation of the same byte values. It passed all 27 local
+CTest entries and Clang syntax checking before the rebase onto `e990828`.
+The guide had built successfully before this test-only correction. The CI
+table above applies to the final rebased SHA.
+
+The original `feat/TransformSpans` tip at
+`951232fd8877120b2c0578e34e54ec85e0887493` added styled UTF transcoding
+since `c728d405d6518b51d8bcce7020e81e599c22a6e9`. Its committed tree
 is `18df914626a3e6a221c212a568636ca26286ac4d`. All 25 local CTest entries
 and the guide build passed on its final source tree with `./build.bash`,
 using MSYS2 GCC 16.2 in Debug C++23 mode with warnings treated as errors.
@@ -361,29 +389,45 @@ offsets and resumption, constant evaluation, and iterator exceptions. The
 full suite also checks allocation policies, disabled exceptions, and the
 installed package. The original candidate is included in `beta/TaskWarrior`,
 where the combined tree passed the guide build and platform tests.
-Integration of the rebased NewBs branch into `dev` remains pending.
+The squash into `dev` at `e990828bb4830df814fd9612cdee8913f620e051`
+has the identical candidate tree. Its
+[Linux](https://github.com/tjgolubi/color/actions/runs/50433209165),
+[macOS](https://github.com/tjgolubi/color/actions/runs/50433209202), and
+[Windows](https://github.com/tjgolubi/color/actions/runs/50433209056)
+jobs all passed, including GCC ASan/UBSan. The
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/50433209195)
+built and published the guide.
 
 ## Current `dev` validation
 
-Verified for amended `dev` commit `704e0db4cfe66554d780ee86e172cecdb9e47109`,
-tree `241f115ff1a86b60c87ab325f3ece356b3a36c06`. This is the single squash
-commit integrating `ref/CharLatin1`, with parent
-`3fa0c46ac168a92773623a967a3f7049f53ae07c`. The previous squash `5767446` had
-the exact candidate tree `23a954a21f1bbefb6bef0493e0feb7bd481db320` and
-passed all nine platform jobs and guide publication before Terry amended
-it with the concrete aliases.
+Verified for `dev` commit `a93d18d6e9ea54245d44f9e84f3473f7baadfb2d`,
+tree `657f57f28d3daeb9e97ba030824f02e4d7cbeab5`. It integrates TransformSpans
+as a single squash with parent `e990828bb4830df814fd9612cdee8913f620e051`,
+and exactly matches the tested `c7b236d` candidate tree.
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50429192356)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50429192354)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50429192376)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/50429192333) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50434596272)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50434596381)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50434596296)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50434596271) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
+
+The preceding integrations passed CI at `e990828` (NewBs, see above) and
+`704e0db4cfe66554d780ee86e172cecdb9e47109` (amended CharLatin1, tree
+`241f115ff1a86b60c87ab325f3ece356b3a36c06`). On `704e0db`, all nine
+[Linux](https://github.com/tjgolubi/color/actions/runs/50429192356),
+[macOS](https://github.com/tjgolubi/color/actions/runs/50429192354), and
+[Windows](https://github.com/tjgolubi/color/actions/runs/50429192376)
+jobs passed, and the
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/50429192333)
+built and published. The previous squash `5767446` had the exact candidate
+tree `23a954a21f1bbefb6bef0493e0feb7bd481db320` and passed CI and guide
+publication before the concrete aliases were restored.
 
 The local source tree with restored aliases passed all 27 CTest entries and
 the guide build on MSYS2 GCC 16.2, Debug, C++23 with warnings as errors. The

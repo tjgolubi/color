@@ -5,7 +5,7 @@
 {color} lets callers compose styled text and control how it appears on a
 destination. Keep simple uses concise and let applications choose when to
 pay for Unicode processing. The sections below describe the integrated
-CharLatin1 design and proposed extensions.
+text, encoding, and traversal design and proposed extensions.
 
 ## Text and output on dev
 
@@ -44,6 +44,20 @@ forwards to `+=`. Pass a string view explicitly for a range such as
 `std::vector<char16_t>`. Keep the mixed styled operands of `+` unambiguous
 and preserve the left operand's encoding, including for a plain left
 operand. Latin-1 destinations require explicit conversion from Unicode.
+
+Visit entire styled spans using `for_each_span()` and replace their text
+using `transform_spans()`. Unit traversal through `for_each()` and
+`transform()` works on code units or span-local UTF graphemes, according to
+the character type. All four methods optionally accept the effective style.
+Compute it only for callbacks that accept it. Preserve unchanged shared
+strings and cached text views. Publish replacements only after every
+callback and allocation has succeeded.
+
+The backslash codec separates numeric escapes, which represent output
+code units, from Unicode escapes, which represent scalars. The owning
+operations preserve undecodable text where possible. Iterator operations
+support stop and strict policies and return the offending offset for
+resumption. Keep the codec constexpr-capable, including policy selection.
 
 ### Deferred UTF-8 output option
 
