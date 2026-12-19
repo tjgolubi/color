@@ -69,7 +69,7 @@ struct text_format_spec {
   std::size_t _fill_size = 1;
 
   [[noreturn]] static void fail(const char* message)
-  { TJG_THROW(std::format_error{message}); }
+  { tjg::detail::Throw(std::format_error{message}); }
 
   constexpr auto fill() const noexcept -> std::basic_string_view<Native>
   { return {_fill, _fill_size}; }

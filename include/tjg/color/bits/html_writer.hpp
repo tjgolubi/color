@@ -165,7 +165,7 @@ public:
   {
     if (!write_markup("<div style=\"white-space:pre-wrap;"
                       "font-family:monospace\">"))
-    { TJG_THROW(std::ios_base::failure{"opening HTML output block"}); }
+    { tjg::detail::Throw(std::ios_base::failure{"opening HTML output block"}); }
   } // ctor
 
   /// Attempts to close the block, then restores the previous writer.

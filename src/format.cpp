@@ -79,7 +79,7 @@ void write_file(FILE* fp, const char* data, std::size_t size) {
     return;
   const auto ec = std::make_error_code(std::io_errc::stream);
   const auto x  = std::system_error{ec, "writing SGR"};
-  TJG_THROW(x);
+  tjg::detail::Throw(x);
 }
 
 } // detail

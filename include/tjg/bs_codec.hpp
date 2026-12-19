@@ -402,12 +402,12 @@ constexpr auto bs_read_escape(std::basic_string_view<IChar> text) noexcept
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 [[noreturn]] inline void bs_throw(bs_failure error) {
   if (error == bs_failure::unavailable_escape)
-    TJG_THROW(std::invalid_argument{"no enabled escape for character"});
+    tjg::detail::Throw(std::invalid_argument{"no enabled escape for character"});
   if (error == bs_failure::unrepresentable)
-    TJG_THROW(std::out_of_range{"text is not representable in Latin-1"});
+    tjg::detail::Throw(std::out_of_range{"text is not representable in Latin-1"});
   if (error == bs_failure::out_of_range)
-    TJG_THROW(std::out_of_range{"backslash escape is out of range"});
-  TJG_THROW(std::invalid_argument{
+    tjg::detail::Throw(std::out_of_range{"backslash escape is out of range"});
+  tjg::detail::Throw(std::invalid_argument{
       "unknown or malformed backslash escape or Unicode input"});
 }
 #endif

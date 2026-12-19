@@ -559,7 +559,8 @@ template<TextCodeUnit Char>
 constexpr void validate_pad(strutil_unit<Char> pad) {
   if constexpr (!CharType<Char>) {
     if (!pad_is_valid(pad))
-      TJG_THROW(std::invalid_argument{"padding must be one grapheme of width 1"});
+      tjg::detail::Throw(std::invalid_argument{
+        "padding must be one grapheme of width 1"});
   }
 }
 
@@ -580,7 +581,7 @@ auto padding_text(std::size_t count, strutil_unit<Char> pad)
   else {
     auto result = std::basic_string<Char>{};
     if (count > result.max_size() / pad.size())
-      TJG_THROW(std::length_error{"padding exceeds string capacity"});
+      tjg::detail::Throw(std::length_error{"padding exceeds string capacity"});
     result.reserve(count * pad.size());
     for (auto i = std::size_t{0}; i < count; ++i) result.append(pad);
     return result;
@@ -604,7 +605,7 @@ constexpr auto justify(std::basic_string_view<Char> text, std::size_t width,
     result.append(padding - left, pad);
   } else {
     if (padding > (result.max_size() - text.size()) / pad.size())
-      TJG_THROW(std::length_error{"padding exceeds string capacity"});
+      tjg::detail::Throw(std::length_error{"padding exceeds string capacity"});
     result.reserve(text.size() + padding * pad.size());
     for (auto i = std::size_t{0}; i < left; ++i) result.append(pad);
     result.append(text);

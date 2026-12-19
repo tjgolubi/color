@@ -16,7 +16,7 @@
 namespace tjg::color::detail {
 
 [[noreturn]] inline void standard_format_error(const char* message)
-{ TJG_THROW(std::format_error(message)); }
+{ tjg::detail::Throw(std::format_error(message)); }
 
 template<std::output_iterator<char> OutputIt>
 [[nodiscard]] constexpr

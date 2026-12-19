@@ -2,6 +2,7 @@
 #pragma once
 
 #include <source_location>
+#include <utility>
 
 #include <cstdio>
 #include <cstdlib>
@@ -19,6 +20,19 @@ void assert_fail(const char* message,
   std::fflush(stderr);
   std::abort();
 } // assert_fail
+
+template<typename Exception>
+[[noreturn]] inline
+void Throw(Exception&& exception,
+           [[maybe_unused]] std::source_location location
+             = std::source_location::current())
+{
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+  throw std::forward<Exception>(exception);
+#else
+  assert_fail(std::forward<Exception>(exception).what(), location);
+#endif
+} // Throw
 
 } // tjg::detail
 
@@ -44,14 +58,6 @@ void assert_fail(const char* message,
 
 #ifndef TJG_ENSURES
 #  define TJG_ENSURES(condition, message) TJG_ENFORCE(condition, message)
-#endif
-
-#ifndef TJG_THROW
-#  if defined(__cpp_exceptions) || defined(_CPPUNWIND)
-#    define TJG_THROW(exception) throw exception
-#  else
-#    define TJG_THROW(exception) ::tjg::detail::assert_fail((exception).what())
-#  endif
 #endif
 
 // May be defined as noexcept when allocation failure terminates.

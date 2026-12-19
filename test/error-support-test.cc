@@ -43,6 +43,6 @@ TEST(error_support_test, failure_diagnostics) {
 }
 
 TEST(error_support_test, throws_exception) {
-  EXPECT_THROW(TJG_THROW(std::runtime_error("throw diagnostic")),
+  EXPECT_THROW(tjg::detail::Throw(std::runtime_error("throw diagnostic")),
                std::runtime_error);
 }

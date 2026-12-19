@@ -37,8 +37,8 @@ auto make_print_scope(Destination& dest) {
 
 inline void print_latin1(FILE* file, std::string_view text) {
   if (std::fwrite(text.data(), 1, text.size(), file) != text.size())
-    TJG_THROW(std::system_error(std::make_error_code(std::io_errc::stream),
-                                "writing Latin-1"));
+    tjg::detail::Throw(std::system_error{
+      std::make_error_code(std::io_errc::stream), "writing Latin-1"});
 }
 
 inline void print_latin1(std::ostream& out, std::string_view text)

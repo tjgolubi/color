@@ -38,7 +38,7 @@ inline void write_print_bytes(FILE* fp, std::string_view text)
 
 inline void write_print_bytes(std::ostream& os, std::string_view text) {
   if (!os.write(text.data(), static_cast<std::streamsize>(text.size())))
-    TJG_THROW(std::ios_base::failure{"writing styled output"});
+    tjg::detail::Throw(std::ios_base::failure{"writing styled output"});
 }
 
 template<typename Destination, StyledChar Char, typename... Args>

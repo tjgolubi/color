@@ -26,7 +26,7 @@ template<CharType Char>
 void write_stream(std::basic_ostream<Char>& os, const Char* data,
                   std::size_t size) {
   if (!os.write(data, static_cast<std::streamsize>(size)))
-    TJG_THROW(std::ios_base::failure{"writing styled output"});
+    tjg::detail::Throw(std::ios_base::failure{"writing styled output"});
 }
 
 } // detail

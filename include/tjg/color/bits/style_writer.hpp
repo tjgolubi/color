@@ -48,7 +48,7 @@ public:
   void write(std::basic_string_view<Char> text, std::size_t count = 1) override
   {
     if (!_can_write)
-      TJG_THROW(std::runtime_error{"output iterator unavailable"});
+      tjg::detail::Throw(std::runtime_error{"output iterator unavailable"});
 
     _can_write = false;
     for (std::size_t i = 0; i < count; ++i)
@@ -59,7 +59,7 @@ public:
   /// Writes a repeated character without moving the stored iterator.
   void write(Char ch, std::size_t count = 1) override {
     if (!_can_write)
-      TJG_THROW(std::runtime_error{"output iterator unavailable"});
+      tjg::detail::Throw(std::runtime_error{"output iterator unavailable"});
 
     for (std::size_t i = 0; i < count; ++i)
       *_out++ = ch;

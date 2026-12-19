@@ -462,9 +462,10 @@ struct styled_text_word_wrapper {
 
   static void validate_width(std::size_t width, std::size_t indent) {
     if (width < min_wrap_width)
-      TJG_THROW(std::invalid_argument{"word_wrap: width must be at least 4"});
+      tjg::detail::Throw(std::invalid_argument{
+        "word_wrap: width must be at least 4"});
     if (indent > width - min_wrap_width)
-      TJG_THROW(std::invalid_argument{
+      tjg::detail::Throw(std::invalid_argument{
         "word_wrap: width minus indent must be at least 4"});
   }
 

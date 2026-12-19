@@ -157,8 +157,8 @@ For any valid width large enough for the text:
 Throws `std::invalid_argument` when `width < 4` or `indent > width - 4`, even
 for empty or whitespace-only input. Validate signed widths and indents before
 converting them to `std::size_t`. Allocation can throw. With exceptions
-disabled, invalid widths or indents use the library's `TJG_THROW` failure
-policy.
+disabled, invalid widths or indents report a diagnostic and terminate the
+program.
 
 ## See also
 
