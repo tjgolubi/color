@@ -127,16 +127,19 @@ struct table_specs {
       };
       if (text.front() != '{') {
         const auto size = [&]() -> std::size_t {
-          if constexpr (!UnicodeFill) return 1;
-          const auto cp = [&] {
-            if constexpr (std::same_as<Out, char>)
-              return tjg::detail::unicode::decode_utf8(text);
-            else
-              return tjg::detail::unicode::decode(text);
-          }();
-          if (cp.value == tjg::detail::unicode::invalid_code_point)
-            standard_format_error("invalid table fill");
-          return cp.size;
+          if constexpr (!UnicodeFill) {
+            return 1;
+          } else {
+            const auto cp = [&] {
+              if constexpr (std::same_as<Out, char>)
+                return tjg::detail::unicode::decode_utf8(text);
+              else
+                return tjg::detail::unicode::decode(text);
+            }();
+            if (cp.value == tjg::detail::unicode::invalid_code_point)
+              standard_format_error("invalid table fill");
+            return cp.size;
+          }
         }();
         if (size < text.size() && align(text[size])) {
           result.set_fill(text.substr(0, size));
