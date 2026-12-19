@@ -1,8 +1,8 @@
 /**
  * @file
- * Wraps styled text in a table with independently aligned columns.
+ * Wraps styled text in a styled_table with independently aligned columns.
  *
- * The demo defines its own table layout, including column widths, alignment,
+ * The demo defines its own styled_table layout, including column widths, alignment,
  * borders, and row height. {color} wraps styled cell contents to their
  * estimated Unicode display width and formats each resulting line with the
  * requested alignment. The cell's styles are preserved during both steps.
@@ -35,7 +35,7 @@ enum class alignment {
   right   ///< Place any unused space before the text.
 };
 
-/// Layout and default background for one table column.
+/// Layout and default background for one styled_table column.
 struct column {
   u8styled_text heading; ///< Heading text displayed in the header row.
   std::size_t width;   ///< Content width in display columns, excluding gutters.
@@ -54,7 +54,7 @@ struct column {
 }; // column
 
 /**
- * Prints a table of styled cells to standard output.
+ * Prints a styled_table of styled cells to standard output.
  * @tparam N Number of columns, fixed at compile time.
  *
  * Each row stores one styled value per column. Column settings control width,
@@ -62,7 +62,7 @@ struct column {
  * styling. The caller chooses where to print rules between body rows.
  */
 template<std::size_t N>
-class table {
+class styled_table {
   std::array<column, N> _columns; ///< Settings in left-to-right display order.
 
 public:
@@ -75,15 +75,15 @@ public:
    * @throws std::invalid_argument A column is narrower than 4 display columns,
    * the minimum supported by `tjg::color::word_wrap()`.
    */
-  explicit table(std::array<column, N> columns) : _columns{std::move(columns)} {
+  explicit styled_table(std::array<column, N> columns) : _columns{std::move(columns)} {
     for (const auto& col : _columns) {
       if (col.width < 4)
-        throw std::invalid_argument{"table columns must be at least 4 wide"};
+        throw std::invalid_argument{"styled_table columns must be at least 4 wide"};
     }
   }
 
   /**
-   * Prints a horizontal border across the table.
+   * Prints a horizontal border across the styled_table.
    * @param left Glyph at the left edge.
    * @param joint Glyph between adjacent columns.
    * @param right Glyph at the right edge.
@@ -169,7 +169,7 @@ public:
     }
   } // print_row
 
-}; // table
+}; // styled_table
 
 } // local
 
@@ -184,7 +184,7 @@ int main() {
   using namespace clr;
   using enum term_color;
 
-  const table work{std::array{
+  const styled_table work{std::array{
     column{"Work item / handoff notes", 40, alignment::left,   rgb{30, 42, 54}},
     column{"Status",                    18, alignment::center, rgb{31, 46, 39}},
     column{"Est. effort",               12, alignment::right,  rgb{49, 40, 49}},

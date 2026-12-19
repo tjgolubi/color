@@ -74,6 +74,7 @@ foreach (
   strutil
   styled-text
   styled-text-format
+  table
   word-wrap
   parse-styled-text
   tagged

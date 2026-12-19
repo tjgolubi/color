@@ -22,7 +22,7 @@ struct std::formatter<tjg::color::rgb, Char>;
 | [`styled`](../styled.md) result                                                                                                                                                                                                  | Styled wrapped value                                                                                       | Determined by the wrapped formatter        |
 
 The styled-text specializations use the following format contexts. The same
-mapping applies to the result of [`wrapped()`](../wrapped.md).
+mapping applies to [`wrapped()`](../wrapped.md) and [`table()`](../table.md).
 
 | Source type | Format string | Output code units |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ any of the five format-string character types with any styled-text source
 type. The result uses the format string's character type. The corresponding
 print functions write Latin-1 for `char` format strings and UTF-8 for Unicode
 format strings to narrow destinations, using the selected style writer.
-The same rules apply to `styled()` and `wrapped()` arguments.
+The same rules apply to `styled()`, `wrapped()`, and `table()` arguments.
 
 For detailed format specifications and examples, see
 [Standard formatting](../../../index.md#standard-formatting),

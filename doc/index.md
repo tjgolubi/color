@@ -52,7 +52,7 @@ See [Styled Output](print.md) for details.
 
 ## Demonstration Programs
 
-The [Demos page](demos.md) lists all nine programs and includes walkthroughs
+The [Demos page](demos.md) lists the example programs and includes walkthroughs
 for StyledTextDemo, Tagged, TableDemo, and WrapTable.
 
 ## Headers

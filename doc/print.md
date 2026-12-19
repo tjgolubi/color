@@ -9,7 +9,7 @@ non-terminal destinations. An explicitly installed writer stays selected.
 
 Use a `char` format string for Latin-1 output or any Unicode format-string
 type for UTF-8 output to a narrow destination. `tjg::print()` and
-`tjg::println()` support styled text, `styled()`, and `wrapped()` arguments
+`tjg::println()` support styled text, `styled()`, `wrapped()`, and [`table()`](ref/color/table.md)
 and an optional enclosing `color::text_style` when the color header is
 included.
 

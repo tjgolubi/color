@@ -7,7 +7,7 @@ FMT_LIB   ?= $(FMT_ROOT)/build/libfmtd.a
 CXXFLAGS  += -std=gnu++23 -Wall -Wextra -Werror
 
 TJG_DEMOS := StyledDemo StyledTextDemo
-TJG_DEMOS += TableDemo TableDemoCpp TableDemoOstream WrapTable Tagged
+TJG_DEMOS += TableDemo TableDemoCpp TableDemoOstream WrapTable Tagged AutoTable
 FMT_DEMOS := Result42Compare TableDemoFmt
 DEMOS := $(TJG_DEMOS) $(FMT_DEMOS)
 
@@ -45,6 +45,7 @@ run: all
 	./TableDemoFmt
 	./TableDemoOstream
 	./WrapTable
+	./AutoTable
 
 clean:
 	$(RM) $(DEMOS)
