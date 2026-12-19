@@ -2,7 +2,6 @@
 /// Remove syntactically complete ESC-prefixed ANSI control sequences from
 /// `styled_text`.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-
 #pragma once
 
 #include <tjg/color/styled_text.hpp>
@@ -14,11 +13,11 @@ namespace tjg::color {
 
 namespace detail {
 
-void strip_styled_ansi(styled_text& text);
-void strip_styled_ansi(wstyled_text& text);
-void strip_styled_ansi(u8styled_text& text);
-void strip_styled_ansi(u16styled_text& text);
-void strip_styled_ansi(u32styled_text& text);
+void strip_styled_ansi(   styled_text& text);
+void strip_styled_ansi(  wstyled_text&   text);
+void strip_styled_ansi( u8styled_text&   text);
+void strip_styled_ansi(u16styled_text&   text);
+void strip_styled_ansi(u32styled_text&   text);
 
 } // detail
 

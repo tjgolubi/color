@@ -279,7 +279,8 @@ struct styled_text_word_wrapper {
       const auto source = symbol.text;
       const auto cp = [&] {
         if constexpr (CharType<Char>)
-          return static_cast<std::uint32_t>(static_cast<std::make_unsigned_t<Char>>(source.front()));
+          return static_cast<char32_t>(
+            static_cast<std::make_unsigned_t<Char>>(source.front()));
         else
           return tjg::detail::unicode::decode(source).value;
       }();

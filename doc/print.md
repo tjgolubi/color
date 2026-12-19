@@ -4,8 +4,14 @@ Include `<tjg/color.hpp>` to use these output overloads. See
 [Text style rendering](index.md#TextStyleRendering) for the shared styling rules.
 
 Styled values use the installed writer, initially SGR. When the default
-SGR writer is active, {color}'s print functions use plain text for
+SGR writer is active, `tjg::print()` and `tjg::println()` use plain text for
 non-terminal destinations. An explicitly installed writer stays selected.
+
+Use a `char` format string for Latin-1 output or any Unicode format-string
+type for UTF-8 output to a narrow destination. `tjg::print()` and
+`tjg::println()` support styled text, `styled()`, and `wrapped()` arguments
+and an optional enclosing `color::text_style` when the color header is
+included.
 
 [`format()`](format.md#format) also uses the installed writer. Escape sequences
 already present in a string pass through as text.
@@ -42,15 +48,16 @@ auto markup = std::format("{}", note);
 ## Concurrent output
 
 Writer selection and styled output use one process-wide recursive mutex.
-{color}'s print functions and styled stream insertion hold it through the
+The TJG print functions with styled arguments or an enclosing style, and
+styled stream insertion, hold it through the
 write and style restoration. A writer guard or adapter holds it until
 destruction, so another thread using {color} styled output waits for that
 scope to end.
 
 When you call `std::format` or `std::print` directly, each styled formatter
 takes the lock for its own call. For `std::print`, the standard library writes
-the final message after the formatter returns. Use a {color} print wrapper
-when you want the library's lock to cover that write too.
+the final message after the formatter returns. Use `tjg::print()` or
+`tjg::println()` when you want the library's lock to cover that write too.
 
 ## print to a stream
 
@@ -59,59 +66,48 @@ setting a style for the whole message.
 
 ```cpp
 using namespace tjg::color;
-tjg::color::print(sgr_writer_adapter(stderr), "Status: {}", bold("failed"));
+tjg::print(sgr_writer_adapter(stderr), "Status: {}", bold("failed"));
 ```
 
-::: print(FILE*, const text_style&, std::format_string<T...>, T&&...)
+::: tjg::print(FILE*, const color::text_style&, format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## print to stdout
 
-::: print(const text_style&, std::format_string<T...>, T&&...)
+::: tjg::print(const color::text_style&, format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## println to a stream
 
-::: println(FILE*, const text_style&, std::format_string<T...>, T&&...)
+::: tjg::println(FILE*, const color::text_style&, format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## println to stdout
 
-::: println(const text_style&, std::format_string<T...>, T&&...)
+::: tjg::println(const color::text_style&, format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
 ## Runtime print
 
-The runtime overloads take an argument pack created with
-`std::make_format_args`. The arguments must remain alive while the pack is used.
-The Unicode and non-Unicode overloads use the corresponding standard output
-paths. Overloads without a destination write to stdout.
+The runtime `tjg::vprint()` overloads take an argument store created with
+[`tjg::make_format_args<Char>()`](ref/util/runtime-format.md). The arguments
+and referenced text must remain alive while the store is used.
+The format string must use the same character type as the store. The default
+`char` store produces Latin-1 output, and a Unicode store produces UTF-8.
+The store retains the information needed to select the style writer.
+Overloads without a destination write to stdout.
 
 ```cpp
 int result = 42;
-auto args = std::make_format_args(result);
-tjg::color::vprint_unicode(stdout, tjg::color::fg(tjg::color::rgb::green), "Result: {}", args);
+auto args = tjg::make_format_args<char8_t>(result);
+tjg::vprint(stdout, tjg::color::fg(tjg::color::rgb::green), u8"Result: {}", args);
 ```
 
-::: vprint_unicode(FILE*, const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
-
-::: vprint_unicode(const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
-
-::: vprint_nonunicode(FILE*, const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
-
-::: vprint_nonunicode(const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
+See [`tjg::vprint()`](ref/color/vprint.md) for the destination and style overloads.
 
 ## Styled ostream output
 
@@ -123,12 +119,12 @@ Include `<tjg/color.hpp>` to use the styled `std::ostream` overloads.
 
 namespace clr = tjg::color;
 std::ostringstream os;
-clr::print(os, "Result: {}\n", clr::bold("42"));
-clr::println(os, "Status: {}", clr::bold("failed"));
+tjg::print(os, "Result: {}\n", clr::bold("42"));
+tjg::println(os, "Status: {}", clr::bold("failed"));
 // os.str() contains "Result: 42\nStatus: failed\n".
 ```
 
-Use `clr::print()` and `clr::println()` for these calls. An unqualified call
+Use `tjg::print()` and `tjg::println()` for these calls. An unqualified call
 can be ambiguous because the stream argument also brings the standard
 library's overloads into consideration.
 
@@ -141,21 +137,16 @@ specifications and preserve settings such as field width and numeric base.
 If you write raw SGR directly, use `tjg::color::sgr_reset()` to explicitly
 restore terminal defaults.
 
-::: print(std::ostream&, const text_style&, std::format_string<T...>, T&&...)
+::: tjg::print(std::ostream&, const color::text_style&, format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
-::: println(std::ostream&, const text_style&, std::format_string<T...>, T&&...)
+::: tjg::println(std::ostream&, const color::text_style&, format_string<Args...>, Args&&...)
     options:
       color_reference: true
 
-::: vprint_unicode(std::ostream&, const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
-
-::: vprint_nonunicode(std::ostream&, const text_style&, std::string_view, std::format_args)
-    options:
-      color_reference: true
+Runtime printing to a stream uses the same `tjg::vprint(os, fmt, args)`
+or `tjg::vprint(os, style, fmt, args)` interface.
 
 For wide streams, use styled stream insertion with the selected wide writer.
 

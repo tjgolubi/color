@@ -2,7 +2,7 @@
 
 {color} is a standalone C++23 library for terminal colors and text
 styles. It uses `std::format` and `std::print`. Styling APIs live in
-`tjg::color`, and plain-text utilities live in `tjg`.
+`tjg::color`, and printing and plain-text utilities live in `tjg`.
 
 ## Quick start
 
@@ -16,7 +16,7 @@ with `<format>` and `<print>`.
 int main() {
   const auto green = tjg::color::fg(tjg::color::term_color::green);
   const auto out = tjg::color::sgr_writer_adapter(stdout);
-  tjg::color::println(out, tjg::color::bold(), "Build {}",
+  tjg::println(out, tjg::color::bold(), "Build {}",
                       tjg::color::styled("passed", green));
 }
 ```
@@ -36,10 +36,12 @@ for the full set of examples and the {fmt} comparison builds.
 | `<tjg/color/colors.hpp>`      | Named RGB colors, `term_color`, `cube`, `gray`, and `color_t`         |
 | `<tjg/color/text_style.hpp>`  | Color values, emphasis, `text_style`, and style composition          |
 | `<tjg/color/styled_text.hpp>` | Styled text composition, editing, alignment, and wrapping             |
+| `<tjg/format.hpp>`            | Encoding-aware format strings and formatting                          |
+| `<tjg/print.hpp>`             | Latin-1 and UTF-8 printing                                            |
 | `<tjg/strutil.hpp>`           | Plain-text classification, splitting, trimming, casing, and alignment |
 | `<tjg/display_width.hpp>`     | Plain-text display width and display-symbol iteration                 |
 | `<tjg/word_wrap.hpp>`         | Plain-text wrap measurement and wrapping                             |
-| `<tjg/utf_transcode.hpp>`     | Conversion between UTF encodings                                    |
+| `<tjg/utf_transcode.hpp>`     | Conversion between Latin-1 and UTF encodings                         |
 | `<tjg/backslash.hpp>`         | Backslash escaping and unescaping                                    |
 | `<tjg/strip_ansi.hpp>`        | ANSI escape sequence removal from strings                            |
 
@@ -51,6 +53,15 @@ and `wchar_t` and Unicode rules for UTF-8, UTF-16, and UTF-32. The
 [styled overloads](doc/ref/color/styled_text/string-utilities.md) retain
 styles through editing and alignment. Headers in `tjg/bits/` and
 `tjg/color/bits/` are implementation headers.
+
+Use `char` text for Latin-1 and `char8_t` text for UTF-8. See the
+[Unicode guide](doc/unicode.md) for encoding and display-width rules.
+
+`tjg::format()` accepts format strings of all five character types and
+returns the corresponding string type. `tjg::print()` and `tjg::println()`
+write Latin-1 for `char` format strings or UTF-8 for Unicode format strings
+to narrow destinations. With `<tjg/color.hpp>`, these functions also accept
+styled text, `styled()`, and `wrapped()` in any of the five encodings.
 
 ## CMake
 

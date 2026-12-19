@@ -18,7 +18,10 @@ constexpr auto backslash_unescape_to(OutputIt out, std::wstring_view input) -> O
 
 Decodes escapes in one pass and returns the advanced iterator. Recognizes `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`, `\\`, `\"`, `\'`, and `\?`. `\x` takes exactly two hexadecimal digits. Octal escapes take one to three digits and must fit in `0..255`.
 
-`\u` and `\U` take four and eight hex digits, respectively. A valid scalar is emitted as UTF-8 for `char`, UTF-16 for 16-bit `wchar_t`, or UTF-32 for 32-bit `wchar_t`.
+`\u` and `\U` take four and eight hex digits, respectively. The narrow
+decoder writes a valid scalar as UTF-8 bytes. Wide output uses UTF-16 for
+16-bit `wchar_t` or UTF-32 for 32-bit `wchar_t`. Use Latin-1 text as the
+`char` input to [`tjg::utf_transcode()`](../color/utf_transcode.md).
 
 The output must preserve unread input. See [`backslash_unescape`](backslash_unescape.md) for the string-returning overloads.
 

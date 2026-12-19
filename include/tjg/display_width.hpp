@@ -35,7 +35,7 @@ constexpr auto sgr_prefix(std::basic_string_view<Char> text) noexcept
   while (pos < text.size() && text[pos] >= Char{'0'} && text[pos] <= Char{';'})
     ++pos;
   return pos < text.size() && text[pos] == Char{'m'} ? pos + 1 : 0;
-}
+} // sgr_prefix
 
 } // detail
 
@@ -102,7 +102,7 @@ public:
         const auto [size, width] = detail::grapheme_prefix(_rest);
         _symbol = {_rest.substr(0, size), width};
       }
-    }
+    } // read
 
   public:
     using iterator_concept  = std::forward_iterator_tag; ///< Ranges category.

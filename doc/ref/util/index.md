@@ -15,9 +15,14 @@ Use the headers listed below for the shared utilities.
 
 - [`tjg::display_width` and display-symbol iteration](../color/display_width.md)
 
+## `<tjg/format.hpp>`
+
+- [`tjg::make_format_args` and `tjg::vformat`](runtime-format.md)
+
 ## `<tjg/utf_transcode.hpp>`
 
 - [`tjg::utf_transcode`](../color/utf_transcode.md)
+- [`tjg::append`](append.md)
 
 ## `<tjg/word_wrap.hpp>`
 

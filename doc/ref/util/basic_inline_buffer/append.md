@@ -28,7 +28,9 @@ constexpr void append(std::string_view text) noexcept
 
 ## Description
 
-Appends characters within the remaining capacity. Character types must match, except that a wide buffer also accepts narrow input and widens each unsigned byte value. This does not decode UTF-8.
+Appends characters within the remaining capacity. Character types must match,
+except that a wide buffer also accepts narrow input and widens each unsigned
+byte value. For Latin-1 input, these are the corresponding code-point values.
 
 ### Pointer range: `append(const C* first, const C* last)`
 

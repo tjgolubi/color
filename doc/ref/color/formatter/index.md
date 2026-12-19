@@ -26,10 +26,20 @@ mapping applies to the result of [`wrapped()`](../wrapped.md).
 
 | Source type | Format string | Output code units |
 | --- | --- | --- |
-| `styled_text` | `char` | Source bytes |
+| `styled_text` | `char` | Source Latin-1 bytes |
 | `u8styled_text` | `char` | UTF-8 bytes |
 | `wstyled_text` | `wchar_t` | Source wide code units |
 | `u16styled_text`, `u32styled_text` | `wchar_t` | UTF-16 for 16-bit `wchar_t` or UTF-32 for 32-bit `wchar_t` |
+
+Narrow formatted output is a sequence of the bytes emitted by the writer.
+Use `u8styled_text` for UTF-8 text input and `styled_text` for Latin-1.
+
+The encoding-aware `tjg::format()` and `tjg::color::format()` APIs accept
+any of the five format-string character types with any styled-text source
+type. The result uses the format string's character type. The corresponding
+print functions write Latin-1 for `char` format strings and UTF-8 for Unicode
+format strings to narrow destinations, using the selected style writer.
+The same rules apply to `styled()` and `wrapped()` arguments.
 
 For detailed format specifications and examples, see
 [Standard formatting](../../../index.md#standard-formatting),

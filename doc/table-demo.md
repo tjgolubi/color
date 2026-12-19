@@ -1,4 +1,4 @@
-# [TableDemo](https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemo.cpp)
+# [TableDemo](https://github.com/tjgolubi/color/blob/dev/demo/TableDemo.cpp)
 
 This demo builds a dashboard with colored columns, emphasis across a row,
 and a warning that uses its own style. Each row fits on one terminal line.
@@ -24,20 +24,29 @@ with foreground and background colors. The Notes column uses
 [`rgb::indigo`](ref/color/colors/rgb/rgb-constants.md). The cell helper uses
 [`underlay()`](ref/color/styled_text/underlay.md) so explicit colors in a
 `u8styled_text` cell take precedence. Both dashboard demos use UTF-8 styled
-text so column padding follows display width.
+text so column padding follows display width. ASCII cell arguments convert
+to UTF-8 when passed to the row helper.
 
 ```cpp
-using namespace tjg::color;
+namespace clr = tjg::color;
+using clr::styled_text;
+using clr::u8styled_text;
+using clr::text_style;
+using clr::fg;
+using clr::bg;
+using tc = clr::term_color;
+using clr::rgb;
+using clr::styled;
 
-constexpr auto notes_color = fg(term_color::white).bg(rgb::indigo);
+constexpr auto notes_color = fg(tc::white).bg(rgb::indigo);
 
 auto cell(u8styled_text text, text_style column) -> u8styled_text {
   return underlay(column, text);
 }
 
-auto nas_note = u8styled_text{u8"All", fg(term_color::red).bg(term_color::cyan)}
-              + u8" volumes "
-              + u8styled_text{u8"healthy", fg(term_color::green)};
+const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
+              + " volumes "
+              + styled_text{"healthy", fg(tc::green)};
 ```
 
 With `cell(nas_note, notes_color)`, `All` keeps its red foreground and cyan
@@ -50,14 +59,15 @@ colors throughout the relative cell contents.
 ## Combine row emphasis with fixed-width fields
 
 The demo's `print_row` function passes the row style to
-[`tjg::color::println()`](ref/color/println.md) and formats four cells.
+[`tjg::println()`](ref/color/println.md) and formats four cells.
+The `u8` format string selects UTF-8 output.
 
 ```cpp
-tjg::color::println(row, "{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
-                         cell(std::move(service), service_color),
-                         cell(std::move(status),  status_color),
-                         cell(std::move(latency), latency_color),
-                         cell(std::move(notes),   notes_color));
+tjg::println(row, u8"{:<16.16} {:^12.12} {:>12.12} {:<30.30}",
+             cell(std::move(service), service_color),
+             cell(std::move(status),  status_color),
+             cell(std::move(latency), latency_color),
+             cell(std::move(notes),   notes_color));
 ```
 
 Service and Notes are left-aligned, Status is centered, and Latency is
@@ -78,12 +88,11 @@ for a red-on-white warning. Its emphasis includes
 [`blink()`](ref/color/text_style/text_style/blink.md).
 
 ```cpp
-using namespace tjg::color;
 constexpr auto critical_style =
-                          fg(rgb::red).bg(rgb::white).bold().blink().absolute();
-auto db_note = u8"Connection refused: "
-             + u8styled_text{u8"CRITICAL!", critical_style}
-             + u8" Database service is unavailable";
+    fg(rgb::red).bg(rgb::white).bold().blink().absolute();
+const styled_text db_note = "Connection refused: "
+             + styled_text{"CRITICAL!", critical_style}
+             + " Database service is unavailable";
 ```
 
 `CRITICAL!` uses its own foreground, background, and emphasis. The column style
@@ -95,6 +104,15 @@ explanation.
 `東京` occupies six UTF-8 bytes and `Café` occupies five. Both have an estimated
 display width of four columns. An ANSI-capable terminal shows the native
 styling, including blink where supported.
+
+The title and final request ID use `tjg::println()` from
+`<tjg/print.hpp>`. The request ID's own style is supplied through
+`styled()`, and its UTF-8 format string preserves the em dash.
+
+```cpp
+tjg::println(u8"\nRequest ID: {:04x} — completed",
+             styled(42, fg(tc::bright_cyan)));
+```
 
 ## Center a cell with stream insertion
 
@@ -108,7 +126,7 @@ right. The status keeps its original styles.
 ```cpp
 out        << std::left << std::setw(16)
            << cell(std::move(service), service_color, row)
-    << ' ' << cell(tjg::color::center(status, 12), status_color, row)
+    << ' ' << cell(clr::center(status, 12), status_color, row)
     << ' ' << std::right << std::setw(12)
            << cell(std::move(latency), latency_color, row)
     << ' ' << std::left << std::setw(30)

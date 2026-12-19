@@ -6,7 +6,7 @@
 
 namespace tjg::detail::unicode {
 
-struct wrap_range { std::uint32_t first, last; };
+struct wrap_range { char32_t first, last; };
 
 inline constexpr wrap_range wrap_spaces[] = {
   {0x0009, 0x000d},

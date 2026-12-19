@@ -285,18 +285,18 @@ auto parse_colors(std::basic_string_view<Char> text, bool named) noexcept
   return style;
 } // parse_colors
 
-constexpr auto word_character(std::uint32_t cp) noexcept -> bool {
+constexpr auto word_character(char32_t cp) noexcept -> bool {
   using tjg::detail::unicode::word_characters;
   if (cp < 0x80)
     return ascii_letter(cp) || (cp >= '0' && cp <= '9');
   return tjg::detail::unicode::contains(word_characters, cp);
 }
 
-inline void append_scalar(std::u8string& text, std::uint32_t cp)
+inline void append_scalar(std::u8string& text, char32_t cp)
 { tjg::detail::unicode::write_utf8_scalar<char8_t>(cp, std::back_inserter(text)); }
 
 template<typename Char>
-void append_scalar(std::basic_string<Char>& text, std::uint32_t cp)
+void append_scalar(std::basic_string<Char>& text, char32_t cp)
 { tjg::detail::unicode::write_wide_scalar<Char>(cp, std::back_inserter(text)); }
 
 } // tagged_detail

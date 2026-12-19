@@ -35,7 +35,8 @@ template<StyledChar Char>
 ## Description
 
 Parses inline markup into styled text with the same code-unit type as the
-input. The template also lets you specify the type explicitly.
+input. Use `char` for Latin-1 markup and `char8_t` for UTF-8 markup.
+The template also lets you specify the type explicitly.
 
 Use [`tagged_writer`](../style-writers.md#tagged_writer) to generate markup
 that this function can parse.
@@ -100,7 +101,7 @@ after the input string is changed or destroyed.
 
 int main() {
   using namespace tjg::color;
-  tjg::color::println(stdout, "{}", tagged("<cyan>Build **passed**.</>"));
+  tjg::println(stdout, "{}", tagged("<cyan>Build **passed**.</>"));
 }
 ```
 

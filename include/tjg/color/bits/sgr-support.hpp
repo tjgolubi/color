@@ -334,7 +334,8 @@ void append_sgr_transition(Buffer& buf,
  */
 [[nodiscard]] inline
 auto to_sgr(const text_style& target, const text_style& initial)
-  TJG_NOEXCEPT_UNLESS_BAD_ALLOC -> std::string
+  TJG_NOEXCEPT_UNLESS_BAD_ALLOC
+  -> std::string
 { return detail::make_sgr(target, initial); }
 
 /**

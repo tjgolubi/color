@@ -8,11 +8,11 @@
 namespace tjg::detail::unicode {
 
 template<typename Range, std::size_t N>
-constexpr auto contains(const Range (&ranges)[N], std::uint32_t value)
+constexpr auto contains(const Range (&ranges)[N], char32_t value)
   noexcept -> bool
 {
   const auto it = std::lower_bound(std::begin(ranges), std::end(ranges), value,
-    [](const Range& range, std::uint32_t cp) { return range.last < cp; });
+    [](const Range& range, char32_t cp) { return range.last < cp; });
   return it != std::end(ranges) && it->first <= value;
 }
 

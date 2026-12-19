@@ -7,7 +7,7 @@ arrange it into nested groups. Grouping works like parentheses: a style applied
 to a group provides the surrounding style for its contents. Include
 `<tjg/color/styled_text.hpp>` to create and combine text that keeps its own
 contents. Include `<tjg/color.hpp>` to use it with `std::format`,
-`std::format_to`, or [`tjg::color::println()`](print.md). Use `{:?}` to
+`std::format_to`, or [`tjg::println()`](print.md). Use `{:?}` to
 inspect the text and its
 groups.
 
@@ -15,10 +15,40 @@ Styled text keeps its own text, so the original strings need not remain alive.
 Copies can be styled and regrouped independently; their unchanged text is
 shared. Moves leave the source empty and unstyled.
 
-You can also construct `styled_text` from a `std::string_view` or
-`wstyled_text` from a `std::wstring_view`. The
+The `styled_text` alias represents Latin-1 text. The aliases `wstyled_text`,
+`u8styled_text`, `u16styled_text`, and `u32styled_text` represent the other
+four character types. Use `basic_styled_text` to deduce the character type
+from the supplied text.
+
+```cpp
+using namespace tjg::color;
+
+styled_text empty;                       // Latin-1
+styled_text narrow{"Hello"};             // Latin-1
+basic_styled_text utf8{u8"東京"};         // UTF-8
+basic_styled_text utf16{u"東京"};          // UTF-16
+u32styled_text utf32 = utf8;              // UTF-32
+```
+
+You can also construct `styled_text` from a string view. The
 [constructor](ref/color/styled_text/basic_styled_text/constructor.md) copies
 the characters in the view, including any embedded nulls.
+
+Unicode styled text can be constructed or assigned from text in any of
+the five encodings. The destination determines the character type and
+conversion of a styled value preserves its styles and groups.
+
+```cpp
+using namespace tjg::color;
+
+u8styled_text a{u"東京", bold()};
+u16styled_text b = a;
+u32styled_text c;
+c = b;
+c = "Caf\xe9";
+```
+
+Use explicit transcoding for a Unicode source and Latin-1 destination.
 
 ### Concatenation preserves each part's style
 
@@ -32,7 +62,7 @@ using namespace tjg::color;
 auto red_text = underlay(fg(rgb::red),
     "red text with " + bold("nested bold") + " still red");
 auto line = styled_text{"plain | "} + red_text + " | plain again";
-tjg::color::println(stdout, "{}", line);
+tjg::println(stdout, "{}", line);
 ```
 
 Expected output (followed by a newline):
@@ -52,6 +82,22 @@ The appended text is outside the red span. A plain string has no style of its
 own; it inherits a surrounding group style only when you apply one to the
 combined text. Empty text adds nothing.
 
+When the left operand of `+` or `+=` uses a Unicode character type, the right
+operand can use any of the five character types. The result retains the
+left operand's encoding. Styled operands retain their styles and groups
+during transcoding.
+
+```cpp
+auto line = bold(u8"Status: ");
+line += underline(u"東京");
+tjg::append(line, " Caf\xe9");
+```
+
+Here `line` remains a `u8styled_text`. A Latin-1 left operand requires
+explicit conversion of Unicode text before concatenation.
+[`tjg::append()`](ref/util/append.md) accepts a mutable styled-text or
+ordinary string destination and returns a reference to it.
+
 ### Use `underlay` to supply group defaults
 
 Concatenate the parts first, then use `underlay(style, text)` to supply
@@ -68,7 +114,7 @@ auto words =       styled_text{"red",   fg(rgb::red)}
            + " " + styled_text{"blue",  fg(rgb::blue)};
 auto defaults = fg(rgb::black).bg(rgb::light_gray);
 auto group = underlay(defaults, words);
-tjg::color::println(stdout, "{}", group);
+tjg::println(stdout, "{}", group);
 ```
 
 Expected output (followed by a newline):
@@ -99,7 +145,7 @@ replace explicit choices:
 ```cpp
 using namespace tjg::color;
 auto all_red = overlay(fg(rgb::red), words);
-tjg::color::println(stdout, "{}", all_red);
+tjg::println(stdout, "{}", all_red);
 ```
 
 Expected output (followed by a newline):
@@ -156,7 +202,7 @@ using namespace tjg::color;
 auto underline_only = absolute(underline("underline only"));
 auto sentence = styled_text{"before "} + underline_only + " after";
 auto decorated = strike(underlay(bg(rgb::gray), sentence));
-tjg::color::println(stdout, "{}", decorated);
+tjg::println(stdout, "{}", decorated);
 ```
 
 Expected output (followed by a newline):
@@ -185,7 +231,7 @@ styles. At field completion, it restores the enclosing style.
 
 ```cpp
 using namespace tjg::color;
-print(underline(), "The result is {} after rounding.",
+tjg::print(underline(), "The result is {} after rounding.",
                     styled_text{"42", fg(term_color::bright_red)});
 ```
 
@@ -203,7 +249,7 @@ presentation described below.
 
 ```cpp
 using namespace tjg::color;
-tjg::color::println(stdout, "{:*>13.9}", bold("hello " + styled_text{"world", fg(rgb::blue)}));
+tjg::println(stdout, "{:*>13.9}", bold("hello " + styled_text{"world", fg(rgb::blue)}));
 // Four '*' characters followed by "hello wor", all bold; "wor" is blue.
 ```
 
@@ -238,7 +284,7 @@ removed and can interfere
 with the expected appearance. Express styling through the API when composing
 styled text. Terminal support and themes can affect the displayed appearance.
 
-Use a narrow format string for `styled_text` and `u8styled_text`. Use a wide
+Use a narrow standard format string for `styled_text` and `u8styled_text`. Use a wide
 format string for `wstyled_text`, `u16styled_text`, and `u32styled_text`.
 The same composition and grouping rules apply to all five types.
 
@@ -270,10 +316,11 @@ when the groups and their stored styles must match at every level.
 ### Measuring text width
 
 See the [Unicode guide](unicode.md) for character types, grapheme iteration,
-and conversions between UTF encodings.
+and conversions between Latin-1 and UTF encodings.
 
-`styled_text` and `wstyled_text` count one column per code unit and pass
-their text units through unchanged. Use `u8styled_text`, `u16styled_text`,
+Use `styled_text` for Latin-1 text. Both `styled_text` and `wstyled_text`
+count one column per code unit and pass their text units through unchanged.
+Use `u8styled_text`, `u16styled_text`,
 or `u32styled_text` to measure UTF-8, UTF-16, or UTF-32 by grapheme.
 `u8styled_text` writes UTF-8 to narrow output. The UTF-16 and UTF-32 types
 write to wide output, emitting UTF-16 for 16-bit `wchar_t` and UTF-32 for
@@ -336,7 +383,7 @@ auto label = styled_text{"  "} + styled_text{"Ready", bold()}
            + styled_text{"  "};
 label.style(bg(term_color::blue));
 const auto cell = center(trim(label), 12);
-clr::println("{}", cell);
+tjg::println("{}", cell);
 ```
 
 The blue background fills the 12-column cell, including the padding.
@@ -352,7 +399,7 @@ styles. A word can cross a style change, so `don't` stays together when
 const auto message = styled_text{"don", bold()}
                    + styled_text{"'t", underline()} + " stop";
 for (const auto& word : split_words(capitalize(message)))
-  clr::println("{}", word);
+  tjg::println("{}", word);
 // Don't
 // Stop
 ```
@@ -418,7 +465,7 @@ using namespace tjg::color;
 auto message = bold(styled_text{"Build completed; "}
                   + styled_text{"all checks passed", fg(term_color::green)});
 for (const auto& line : word_wrap(message, 20))
-  tjg::color::println(stdout, "{}", line);
+  tjg::println(stdout, "{}", line);
 // Build completed; all
 // checks passed
 ```
@@ -464,18 +511,18 @@ a dynamic field width. Format precision sets the hanging indent. Use `<`,
 indent. In a stream, set the width with `std::setw()`.
 
 ```cpp
-tjg::color::print(stdout, "{:{}}", wrapped(message), column_width);
+tjg::print(stdout, "{:{}}", wrapped(message), column_width);
 std::cout << std::setw(20) << wrapped(message);
 ```
 
 ```cpp
 auto item = styled_text{"- Build finished with warnings."};
-tjg::color::println(stdout, "{:20.2}", wrapped(item));
+tjg::println(stdout, "{:20.2}", wrapped(item));
 // - Build finished
 //   with warnings.
 ```
 
-`wrapped()` writes newlines between the lines. Use `tjg::color::println()` or insert
+`wrapped()` writes newlines between the lines. Use `tjg::println()` or insert
 `'\n'` yourself when you want a final newline.
 
 ### Debug output
@@ -493,7 +540,7 @@ characters.
 using namespace tjg::color;
 auto text = bold(styled_text{"hello\n", fg(term_color::red)}
                       + (underline("world") + "!"));
-tjg::color::print(stdout, "{:?}", text);
+tjg::print(stdout, "{:?}", text);
 ```
 
 Output:
@@ -564,7 +611,7 @@ using namespace tjg::color;
 
 auto note = tagged("<cyan>Task reports now wrap "
                    "<yellow>**long notes**</> within each column.</>");
-tjg::color::println(stdout, "{:<40}", wrapped(note));
+tjg::println(stdout, "{:<40}", wrapped(note));
 ```
 
 The outer tag sets cyan. The inner tag makes “long notes” yellow, and
@@ -601,11 +648,11 @@ escape bytes visible as `\e`. Parse the original string and print the parsed
 value with `{:?}` as well.
 
 ```cpp
-tjg::color::println(stdout, "{:?}", group);
+tjg::println(stdout, "{:?}", group);
 auto encoded = std::format("{}", group);
-tjg::color::println(stdout, "{}", tjg::backslash_escape(encoded));
+tjg::println(stdout, "{}", tjg::backslash_escape(encoded));
 auto parsed = tjg::color::parse_styled_text(encoded);
-tjg::color::println(stdout, "{:?}", parsed);
+tjg::println(stdout, "{:?}", parsed);
 ```
 
 ```text
@@ -649,7 +696,7 @@ text, even when that text enables another attribute:
 
 ```cpp
 auto parsed = tjg::color::parse_styled_text("\x1b[1mA\x1b[mB\x1b[1mC");
-tjg::color::println(tjg::color::underline(), "{}", parsed);
+tjg::println(tjg::color::underline(), "{}", parsed);
 ```
 
 Expected output (followed by a newline):
@@ -778,7 +825,7 @@ the corresponding controls. `\e` represents ESC (`0x1b`); it is an extension to
 the standard C++ escape spellings. It uses `\xhh` with two lowercase hexadecimal
 digits for other ASCII C0 controls and DEL (`0x7f`), including `\x00` for NUL.
 Literal backslashes become `\\` and double quotes become `\"`. Other code units,
-including non-ASCII text and UTF-8 bytes, are preserved. No surrounding quotes
+including non-ASCII Latin-1 bytes, are preserved. No surrounding quotes
 are added.
 
 `backslash_unescape` recognizes those forms, plus `\'` for an apostrophe and
@@ -789,8 +836,10 @@ exactly two hex digits, and an octal escape consumes at most three digits.
 Subsequent digits remain ordinary text.
 
 Unicode escapes take exactly four hex digits after `\u` and eight after `\U`.
-For example, `backslash_unescape("\\u754C\\U0001F600")` produces the UTF-8 string
-`界😀`. Wide output uses UTF-16 with 16-bit `wchar_t` and UTF-32 with 32-bit
+For example, `backslash_unescape("\\u754C\\U0001F600")` writes the UTF-8 bytes
+for `界😀`. This narrow decoder produces encoded bytes for Unicode escapes.
+Use Latin-1 input with [`utf_transcode()`](ref/color/utf_transcode.md).
+Wide output uses UTF-16 with 16-bit `wchar_t` and UTF-32 with 32-bit
 `wchar_t`. Use `\U` for a code point above `U+FFFF`.
 
 Unknown or malformed escapes throw `std::invalid_argument`. Examples include
@@ -845,7 +894,7 @@ Expected output for the example above (without a trailing newline):
 
 ```cpp
 using namespace tjg::color;
-tjg::color::println(stdout, "Amount: {:>8.2f}", styled(1.23, fg(rgb::green)));
+tjg::println(stdout, "Amount: {:>8.2f}", styled(1.23, fg(rgb::green)));
 ```
 
 Expected output (followed by a newline):

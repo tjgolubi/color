@@ -6,13 +6,15 @@ In this document, "text-style" means foreground and background color, together
 with emphasis attributes.  "Styled-text", means text along with its associated
 text-style.
 
-The {color} library is enabled by using `#include <tjg/color.hpp>`.  The library
-API lives in namespace `tjg::color` and targets C++23.  Formatting and printing
-use `std::format` and `std::print`.  Color and styling APIs live in
-`tjg::color`.  Use `using namespace tjg::color;` locally for concise styled-text
+The {color} library is enabled by using `#include <tjg/color.hpp>` and targets
+C++23. Formatting and printing use `std::format` and `std::print`.
+Color and styling APIs live in `tjg::color`. The printing functions live in
+`tjg` and accept styles and styled arguments. Use `using namespace tjg::color;` locally for concise styled-text
 expressions.  The repository's root CMake project provides the installable
 `tjg::tjg` target. The library supports styled-text format specs, width
 measurement and wrapping for UTF-8, UTF-16, and UTF-32, and debug escaping.
+Use `char` text for Latin-1 and `char8_t` text for UTF-8. The
+[Unicode guide](unicode.md) describes encoding, transcoding, and display width.
 The [string utilities](styled.md#editing-and-aligning-plain-text) split,
 trim, compare, case-convert, and align plain and styled text.
 `tjg::color::color_t` stores an
@@ -35,8 +37,8 @@ int main() {
   auto result = 42;
   auto style = fg(rgb::forest_green).bold();
   const auto out = sgr_writer_adapter(stdout);
-  println(out, style, "The result is {} bytes.", result);
-  tjg::color::println(out, "The result is {} bytes.", styled(result, fg(red)));
+  tjg::println(out, style, "The result is {} bytes.", result);
+  tjg::println(out, "The result is {} bytes.", styled(result, fg(red)));
 }
 ```
 
@@ -77,7 +79,7 @@ independently. The `tjg/color/bits/` directory holds implementation headers.
 | [Emphasis](emphasis.md)        | Text attributes and their combination                                                                                              |
 | [Text styles](text-style.md)   | `text_style`, named style operations, and `fg`/`bg`                                                                                |
 | [Styled arguments](styled.md)  | Structured styled text, SGR parsing, ANSI stripping, backslash escaping/unescaping, `styled`, format specifications, and lifetimes |
-| [Styled output](print.md)      | `print`, `println`, `vprint_unicode`, and `vprint_nonunicode`                                                                                    |
+| [Styled output](print.md)      | `print`, `println`, and `vprint`                                                                                                             |
 | [Styled formatting](format.md) | `format`, `format_to`, and their `v` variants                                                                                      |
 
 ## Choosing and combining styles
@@ -161,7 +163,7 @@ emphasis with that style. Each field restores the enclosing style afterward:
 
 ```cpp
 using namespace tjg::color;
-print(emphasis::underline, "The result is {} after rounding.",
+tjg::print(emphasis::underline, "The result is {} after rounding.",
                            styled(42, fg(term_color::bright_red)));
 ```
 

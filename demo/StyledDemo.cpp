@@ -1,12 +1,12 @@
 #include <tjg/color.hpp>
-
-#include <print>
+#include <tjg/print.hpp>
 
 int main() {
-  using namespace tjg::color;
-  using enum tjg::color::term_color;
+  namespace clr = tjg::color;
+  using namespace clr;
+  using enum clr::term_color;
 
-  println("{} {} {} | {} | {} | {}",
+  tjg::println("{} {} {} | {} | {} | {}",
             styled("red text with", fg(red)),
             styled("nested bold", fg(red).bold()),
             styled("still red", fg(red)),
@@ -16,7 +16,7 @@ int main() {
 
   constexpr auto surrounding = fg(white).bg(gray).strike();
 
-  println(surrounding, "{} {} {} | {} | {} | {}",
+  tjg::println(surrounding, "{} {} {} | {} | {} | {}",
             styled("red text with", fg(red)),
             styled("nested bold", fg(red).bold()),
             styled("still red", fg(red)),

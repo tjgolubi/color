@@ -14,14 +14,14 @@ enum class incb { none, consonant, extend, linker };
 
 template<typename T>
 struct property_range {
-  std::uint32_t first, last;
+  char32_t first, last;
   T value;
 };
 
 #include "GraphemeData.hpp"
 
 template<typename T, std::size_t N>
-auto property(const property_range<T> (&ranges)[N], std::uint32_t cp) noexcept -> T {
+auto property(const property_range<T> (&ranges)[N], char32_t cp) noexcept -> T {
   const auto it = std::lower_bound(std::begin(ranges), std::end(ranges), cp,
     [](const auto& range, auto value) { return range.last < value; });
   return it != std::end(ranges) && it->first <= cp ? it->value : T{};
@@ -33,10 +33,10 @@ struct properties {
   bool pictograph;
 };
 
-auto classify(std::uint32_t cp) noexcept -> properties {
+auto classify(char32_t cp) noexcept -> properties {
   if (cp >= 0x20 && cp < 0x7f)
     return {gcb::other, incb::none, false};
-  if (cp == 0xffffffffu)
+  if (cp == unicode::invalid_code_point)
     return {gcb::control, incb::none, false};
   return {property(grapheme_breaks, cp), property(indic_conjuncts, cp),
           property(extended_pictographs, cp)};
@@ -100,7 +100,7 @@ auto prefix(std::basic_string_view<Char> text) noexcept
   state.append(p);
   // Estimate a cluster using its first code point. Standalone combining
   // marks and controls occupy zero columns. Malformed units occupy one.
-  const auto width = first.value != 0xffffffffu
+  const auto width = first.value != unicode::invalid_code_point
                   && (is_control(p.boundary) || p.boundary == gcb::extend
                       || p.boundary == gcb::zwj) ? 0
                   : p.boundary == gcb::regional_indicator ? 2

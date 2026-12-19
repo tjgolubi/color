@@ -24,6 +24,11 @@ basic_styled_text(basic_styled_text&& other) noexcept;
 
 Constructs styled text.
 
+Class template argument deduction infers the character type from a string,
+string view, null-terminated string, or another styled-text value. Use an
+explicit specialization or a concrete alias such as `u8styled_text` to
+select a destination encoding for mixed-character construction.
+
 ### Default construction: `basic_styled_text()`
 
 Produces empty styled text.
@@ -48,6 +53,25 @@ construction.
 ### Copy construction: `basic_styled_text(const basic_styled_text& other)`
 
 Preserves the source text, grouping, and styles.
+
+### Mixed-character construction
+
+A Unicode specialization (`wchar_t`, `char8_t`, `char16_t`, or `char32_t`)
+can be constructed from a string, string view, null-terminated string, or
+styled-text value of any of the five character types. The text is
+transcoded to the destination encoding. Plain text accepts the optional
+style, and styled-text input preserves its complete stored style tree.
+The converting constructors also support copy initialization.
+
+```cpp
+using namespace tjg::color;
+u8styled_text a{u"東京", bold()};
+u16styled_text b = a;
+wstyled_text c = "Caf\xe9";
+```
+
+A Latin-1 styled-text destination requires explicit transcoding of
+Unicode input.
 
 ### Move construction: `basic_styled_text(basic_styled_text&& other)`
 

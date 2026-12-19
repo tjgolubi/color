@@ -54,24 +54,26 @@ class html_writer : public detail::style_writer<Char> {
       html.append(fallback);
       html.push_back(Char{';'});
     }
-  }
+  } // append_color
 
   static void append_style(buffer& html, const text_style& style) {
     const auto has = [attributes = std::to_underlying(style.emph())]
-                     (emphasis flag) {
+                     (emphasis flag)
+    {
       return (attributes & std::to_underlying(flag)) != 0;
-    };
+    }; // has
 
     const bool reverse = has(emphasis::reverse);
-    if (has(emphasis::conceal))
+    if (has(emphasis::conceal)) {
       html.append("color:transparent;");
-    else
+    } else {
       append_color(html, "color:", reverse ? style.bg() : style.fg(),
-                   reverse ? "Canvas" : "");
-    append_color(html, "background-color:", reverse ? style.fg() : style.bg(),
-                 reverse ? "CanvasText" : "");
-    if (has(emphasis::bold)) html.append("font-weight:bold;");
-    if (has(emphasis::faint)) html.append("opacity:0.65;");
+                                   reverse ? "Canvas"   : "");
+    }
+    append_color(html, "background-color:", reverse ? style.fg()   : style.bg(),
+                                            reverse ? "CanvasText" : "");
+    if (has(emphasis::bold  )) html.append("font-weight:bold;");
+    if (has(emphasis::faint )) html.append("opacity:0.65;");
     if (has(emphasis::italic)) html.append("font-style:italic;");
     if (has(emphasis::underline) || has(emphasis::strike)) {
       html.append("text-decoration:");
@@ -81,7 +83,7 @@ class html_writer : public detail::style_writer<Char> {
       if (has(emphasis::strike)) html.append("line-through");
       html.push_back(Char{';'});
     }
-  }
+  } // append
 
   void transition_style(detail::render_context<Char>& out,
                         const text_style& style) const override
@@ -94,23 +96,23 @@ class html_writer : public detail::style_writer<Char> {
       html.append("\">");
     }
     if (!html.empty()) out.write(html.view());
-  }
+  } // transition_style
 
   auto escaped(Char ch) const noexcept -> std::string_view {
     switch (ch) {
-    case Char{'&'}:  return "&amp;";
-    case Char{'<'}:  return "&lt;";
-    case Char{'>'}:  return "&gt;";
-    case Char{'\n'}: return _preserve_newlines ? std::string_view{} : "<br>";
-    default:        return {};
+      case Char{'&'}:  return "&amp;";
+      case Char{'<'}:  return "&lt;";
+      case Char{'>'}:  return "&gt;";
+      case Char{'\n'}: return _preserve_newlines ? std::string_view{} : "<br>";
+      default:         return {};
     }
-  }
+  } // escaped
 
   void write_text(detail::render_context<Char>& out,
                   std::basic_string_view<Char> text,
                   std::size_t count) const override
   {
-    auto html = std::basic_string<Char>{};
+    auto html  = std::basic_string<Char>{};
     auto start = std::size_t{0};
     for (std::size_t i = 0; i < text.size(); ++i) {
       const auto entity = escaped(text[i]);
@@ -124,7 +126,7 @@ class html_writer : public detail::style_writer<Char> {
       text = html;
     }
     out.write(text, count);
-  }
+  } // write_text
 
 public:
   /// Preserves literal newlines when the destination uses pre-wrapped layout.
@@ -142,8 +144,8 @@ template<typename Destination>
   requires (std::same_as<Destination, std::ostream&>
          || std::same_as<Destination, std::FILE*>)
 class html_writer_adapter {
-  Destination _destination;
-  html_writer<char> _writer{true};
+  Destination               _destination;
+  html_writer<char>         _writer{true};
   scoped_style_writer<char> _scope;
 
   auto write_markup(std::string_view html) const -> bool {
@@ -154,7 +156,7 @@ class html_writer_adapter {
       return static_cast<bool>(_destination.write(
           html.data(), static_cast<std::streamsize>(html.size())));
     }
-  }
+  } // write_markup
 
 public:
   /// Opens the HTML block and borrows `destination`, which must outlive it.
@@ -163,8 +165,8 @@ public:
   {
     if (!write_markup("<div style=\"white-space:pre-wrap;"
                       "font-family:monospace\">"))
-      TJG_THROW(std::ios_base::failure{"opening HTML output block"});
-  }
+    { TJG_THROW(std::ios_base::failure{"opening HTML output block"}); }
+  } // ctor
 
   /// Attempts to close the block, then restores the previous writer.
   ~html_writer_adapter() {
@@ -177,13 +179,13 @@ public:
       // Leave any write failure recorded on the destination.
     }
 #endif
-  }
+  } // dtor
 
   /// Returns the borrowed stream or file to the output function.
   operator Destination() const noexcept { return _destination; }
 }; // html_writer_adapter
 
 html_writer_adapter(std::ostream&) -> html_writer_adapter<std::ostream&>;
-html_writer_adapter(std::FILE*) -> html_writer_adapter<std::FILE*>;
+html_writer_adapter(std::FILE*)    -> html_writer_adapter<std::FILE*>;
 
 } // tjg::color

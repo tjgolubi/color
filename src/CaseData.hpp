@@ -7,12 +7,12 @@
 namespace tjg::detail::unicode {
 
 struct case_mapping {
-  std::uint32_t cp;
+  char32_t cp;
   std::uint16_t offset;
   std::uint8_t size;
 };
 
-inline constexpr std::uint32_t case_units[] = {
+inline constexpr char32_t case_units[] = {
   0x0041, 0x0042, 0x0043, 0x0044, 0x0045, 0x0046, 0x0047, 0x0048,
   0x0049, 0x004A, 0x004B, 0x004C, 0x004D, 0x004E, 0x004F, 0x0050,
   0x0051, 0x0052, 0x0053, 0x0054, 0x0055, 0x0056, 0x0057, 0x0058,
@@ -7791,7 +7791,7 @@ inline constexpr case_mapping canonical_decomposition[] = {
   {0x2FA1D, 6625, 1},
 };
 
-struct case_range { std::uint32_t first, last; };
+struct case_range { char32_t first, last; };
 
 inline constexpr case_range cased[] = {
   {0x0041, 0x005A},
@@ -8431,7 +8431,7 @@ inline constexpr case_range case_ignorable[] = {
 };
 
 struct combining_range {
-  std::uint32_t first, last;
+  char32_t first, last;
   std::uint8_t value;
 };
 

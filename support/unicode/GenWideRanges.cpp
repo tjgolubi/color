@@ -11,8 +11,8 @@
 #include <vector>
 
 struct wide_cp_range {
-  std::uint32_t first;
-  std::uint32_t last;
+  char32_t first;
+  char32_t last;
 };
 
 auto trim(std::string_view text) -> std::string_view {
@@ -22,7 +22,7 @@ auto trim(std::string_view text) -> std::string_view {
   return text.substr(first, text.find_last_not_of(whitespace) - first + 1);
 }
 
-auto parse_code_point(std::string_view text) -> std::uint32_t {
+auto parse_code_point(std::string_view text) -> char32_t {
   text = trim(text);
   if (text.empty())
     throw std::runtime_error{"missing code point"};
@@ -106,14 +106,15 @@ int main(int argc, char** argv) try {
 namespace tjg::detail::unicode::detail {
 
 struct wide_cp_range {
-  std::uint32_t first;
-  std::uint32_t last;
+  char32_t first;
+  char32_t last;
 };
 
 inline constexpr wide_cp_range wide_ranges[] = {
 )");
   for (const auto& [first, last] : merged)
-    std::println("  {{0x{:x}, 0x{:x}}},", first, last);
+    std::println("  {{0x{:x}, 0x{:x}}},", static_cast<std::uint32_t>(first),
+                 static_cast<std::uint32_t>(last));
   std::println("}};\n\n}} // tjg::detail::unicode");
 } catch (const std::exception& error) {
   std::println(stderr, "{}", error.what());

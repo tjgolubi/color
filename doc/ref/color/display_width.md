@@ -47,10 +47,10 @@ auto display_width(const basic_styled_text<Char>& text) noexcept -> std::size_t;
 
 ## Description
 
-Returns the estimated number of display columns. For `char` and `wchar_t`,
-each code unit counts as one column. Strings and string views of those types
-use their stored size. For `char8_t`, `char16_t`, and `char32_t`, the function
-sums the widths of the Unicode grapheme clusters.
+Returns the estimated number of display columns. For Latin-1 `char` text and
+`wchar_t` text, each code unit counts as one column. Strings and string views
+of those types use their stored size. For `char8_t`, `char16_t`, and
+`char32_t`, the function sums the widths of the Unicode grapheme clusters.
 
 Strings and string views measure their entire range, including any embedded
 NULs. The pointer overload requires a NUL-terminated string. Use this

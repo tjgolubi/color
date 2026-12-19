@@ -1,22 +1,22 @@
-# [`tjg::color::print`](https://github.com/tjgolubi/color/blob/92039b88e7f226935de41ed533b8601ddeff5517/include/tjg/color.hpp)
+# [`tjg::print`](https://github.com/tjgolubi/color/blob/dev/include/tjg/print.hpp)
 
-Header: [`<tjg/color.hpp>`](index.md).
+Headers: `<tjg/print.hpp>` and [`<tjg/color.hpp>`](index.md).
 
 ## Synopsis
 
 ```cpp
 template<typename... T>
-void print(FILE* f, std::format_string<T...> fmt, T&&... args);
+void print(FILE* f, tjg::format_string<T...> fmt, T&&... args);
 template<typename... T>
-void print(FILE* f, const text_style& style, std::format_string<T...> fmt, T&&... args);
+void print(FILE* f, const color::text_style& style, tjg::format_string<T...> fmt, T&&... args);
 template<typename... T>
-void print(std::format_string<T...> fmt, T&&... args);
+void print(tjg::format_string<T...> fmt, T&&... args);
 template<typename... T>
-void print(const text_style& style, std::format_string<T...> fmt, T&&... args);
+void print(const color::text_style& style, tjg::format_string<T...> fmt, T&&... args);
 template<typename... T>
-void print(std::ostream& os, std::format_string<T...> fmt, T&&... args);
+void print(std::ostream& os, tjg::format_string<T...> fmt, T&&... args);
 template<typename... T>
-void print(std::ostream& os, const text_style& style, std::format_string<T...> fmt, T&&... args);
+void print(std::ostream& os, const color::text_style& style, tjg::format_string<T...> fmt, T&&... args);
 ```
 
 ## Description
@@ -26,6 +26,10 @@ Formats arguments and writes to the supplied `FILE*` or narrow
 supplies any desired trailing newline. The overloads with
 `style` apply it to the message and restore the enclosing style afterward.
 The overloads without `style` still honor styles on individual arguments.
+
+All six overloads also accept `wformat_string`, `u8format_string`,
+`u16format_string`, and `u32format_string`. The `char` format string selects
+Latin-1 output and the four Unicode format strings select UTF-8 output.
 
 ### File output: `FILE* f`
 
@@ -38,8 +42,8 @@ Writes the formatted result to `stdout`.
 ### Stream output: `std::ostream& os`
 
 Writes the formatted result to the supplied narrow C++ output stream `os`.
-Use a qualified call such as `clr::print(os, fmt, args...)` with
-`namespace clr = tjg::color;` to avoid ambiguity with `std::print`.
+Use a qualified call such as `tjg::print(os, fmt, args...)` to avoid
+ambiguity with `std::print`.
 
 ### Writer selection
 
@@ -67,6 +71,6 @@ See [Concurrent output](../../print.md#concurrent-output) for the lock scope.
 
 ## See also
 
-For runtime formatting, see [`vprint_unicode`](vprint_unicode.md) and [`vprint_nonunicode`](vprint_nonunicode.md). See the [styled output guide](../../print.md) for stream examples.
+For runtime formatting, see [`tjg::vprint`](vprint.md). See the [styled output guide](../../print.md) for stream examples.
 
 [`std::print`](https://en.cppreference.com/w/cpp/io/print.html).

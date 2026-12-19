@@ -11,14 +11,13 @@ Provides formatting, printing, styled-argument wrappers, stream insertion, and t
 - [`tjg::color::format_to`](format_to.md)
 - [`std::formatter` specializations](formatter/index.md)
 - [`tjg::color::operator<<`](operator-insertion.md)
-- [`tjg::color::print`](print.md)
-- [`tjg::color::println`](println.md)
+- [`tjg::print`](print.md)
+- [`tjg::println`](println.md)
 - [Style writers and adapters](style-writers.md)
 - [`tjg::color::styled`](styled.md)
 - [`tjg::color::vformat`](vformat.md)
 - [`tjg::color::vformat_to`](vformat_to.md)
-- [`tjg::color::vprint_nonunicode`](vprint_nonunicode.md)
-- [`tjg::color::vprint_unicode`](vprint_unicode.md)
+- [`tjg::vprint`](vprint.md)
 - [`tjg::color::wrapped`](wrapped.md)
 
 ## SGR and ANSI helpers

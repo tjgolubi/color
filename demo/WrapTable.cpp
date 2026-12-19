@@ -8,8 +8,8 @@
  * requested alignment. The cell's styles are preserved during both steps.
  */
 #include <tjg/color.hpp>
+#include <tjg/print.hpp>
 
-#include <print>
 #include <string_view>
 #include <array>
 #include <vector>
@@ -19,11 +19,14 @@
 
 #include <cstddef>
 
+namespace clr = tjg::color;
+
 namespace {
 
-using tjg::color::rgb;
-using tjg::color::u8styled_text;
-using tjg::color::text_style;
+using clr::rgb;
+using clr::styled_text;
+using clr::u8styled_text;
+using clr::text_style;
 
 /// Where to place a cell's text within its column width.
 enum class alignment {
@@ -34,7 +37,7 @@ enum class alignment {
 
 /// Layout and default background for one table column.
 struct column {
-  const char8_t* heading; ///< Heading text displayed in the header row.
+  u8styled_text heading; ///< Heading text displayed in the header row.
   std::size_t width;   ///< Content width in display columns, excluding gutters.
   alignment align;     ///< Alignment of the heading and each wrapped cell line.
   rgb background;      ///< Default background for body text and padding.
@@ -89,16 +92,16 @@ public:
    * either side. Use different edge and joint glyphs for the top, middle,
    * and bottom rules.
    */
-  void print_rule(std::string_view left, std::string_view joint,
-                  std::string_view right, bool inner=true) const
+  void print_rule(std::u8string_view left, std::u8string_view joint,
+                  std::u8string_view right, bool inner=true) const
   {
     for (std::size_t i = 0; i < N; ++i) {
       const auto width = _columns[i].width + 2;
       auto style = inner ? bg(_columns[i].background) : text_style{};
-      tjg::color::print("{}{:─<{}}",
-                            (i == 0) ? left : joint, styled("", style), width);
+      tjg::print(u8"{}{:─<{}}",
+                 (i == 0) ? left : joint, styled("", style), width);
     }
-    tjg::color::println("{}", right);
+    tjg::println(u8"{}", right);
   } // print_rule
 
   /// Prints the top rule, bold column headings, and the rule below them.
@@ -106,10 +109,10 @@ public:
   void print_header() const {
     auto headings = row{};
     for (std::size_t i = 0; i < N; ++i)
-      headings[i] = tjg::color::bold(_columns[i].heading);
-    print_rule("┌", "┬", "┐", false);
+      headings[i] = clr::bold(_columns[i].heading);
+    print_rule(u8"┌", u8"┬", u8"┐", false);
     print_row(headings, /*header=*/true);
-    print_rule("├", "┼", "┤");
+    print_rule(u8"├", u8"┼", u8"┤");
   } // print_header
 
   /**
@@ -128,19 +131,17 @@ public:
    * override those defaults. The demo prints the gutters and vertical borders.
    */
   void print_row(const row& cells, bool header = false) const {
-    using tjg::color::print;
-    using tjg::color::println;
     auto wrapped = std::array<std::vector<u8styled_text>, N>{};
     auto height = std::size_t{1}; // Even an entirely empty row has a line.
     for (std::size_t i = 0; i < N; ++i) {
       auto indent = (i == 0) ? 4 : 0;
-      wrapped[i] = tjg::color::word_wrap(cells[i], _columns[i].width, indent);
+      wrapped[i] = clr::word_wrap(cells[i], _columns[i].width, indent);
       height = std::max(height, wrapped[i].size());
     }
 
     const auto blank = u8styled_text{};
     for (std::size_t line = 0; line < height; ++line) {
-      print("│");
+      tjg::print(u8"│");
       for (std::size_t i = 0; i < N; ++i) {
         const auto& value = (line < wrapped[i].size())
                           ? wrapped[i][line] : blank;
@@ -153,18 +154,18 @@ public:
         // bytes, and formatting a rendered ANSI string would count escapes.
         switch (col.align) {
           case alignment::left:
-            print(style, " {:<{}} ", value, col.width);
+            tjg::print(style, u8" {:<{}} ", value, col.width);
             break;
           case alignment::center:
-            print(style, " {:^{}} ", value, col.width);
+            tjg::print(style, u8" {:^{}} ", value, col.width);
             break;
           case alignment::right:
-            print(style, " {:>{}} ", value, col.width);
+            tjg::print(style, u8" {:>{}} ", value, col.width);
             break;
         }
-        print("│");
+        tjg::print(u8"│");
       }
-      println();
+      tjg::println();
     }
   } // print_row
 
@@ -180,62 +181,60 @@ public:
  * and a highlighted word retain their styles when the cells wrap.
  */
 int main() {
-  using namespace tjg::color;
+  using namespace clr;
   using enum term_color;
-  using tjg::color::print;
-  using tjg::color::println;
 
-  const auto work = table<3>{{{
-    {u8"Work item / handoff notes", 40, alignment::left,   rgb{30, 42, 54}},
-    {u8"Status",                    18, alignment::center, rgb{31, 46, 39}},
-    {u8"Est. effort",               12, alignment::right,  rgb{49, 40, 49}},
-  }}};
+  const table work{std::array{
+    column{"Work item / handoff notes", 40, alignment::left,   rgb{30, 42, 54}},
+    column{"Status",                    18, alignment::center, rgb{31, 46, 39}},
+    column{"Est. effort",               12, alignment::right,  rgb{49, 40, 49}},
+  }};
 
-  using em = tjg::color::emphasis;
-  println(em::bold | em::reverse, "{:^80}\n",
-          "PLATFORM MAINTENANCE — weekly work queue");
+  using em = clr::emphasis;
+  tjg::println(em::bold | em::reverse, u8"{:^80}\n",
+          u8"PLATFORM MAINTENANCE — weekly work queue");
 
   work.print_header();
 
   work.print_row({
-    underline(bold(u8"Rotate production credentials"))
-      + u8"\nUpdate the API workers first, then verify that scheduled exports "
-        u8"can still read the reporting database.",
-    u8"Ready\nApproved by security",
-    u8"3.5 h\n2 engineers",
+    underline(bold("Rotate production credentials"))
+      + "\nUpdate the API workers first, then verify that scheduled exports "
+        "can still read the reporting database.",
+    "Ready\nApproved by security",
+    "3.5 h\n2 engineers",
   });
-  work.print_rule("├", "┼", "┤");
+  work.print_rule(u8"├", u8"┼", u8"┤");
 
   work.print_row({
     underline(bold(u8"Restore rehearsal — 東京"))
-      + u8"\nRecover last night's backup into an isolated instance. "
-        u8"Compare row counts before deleting the rehearsal environment.",
-    u8styled_text{u8"Blocked", fg(yellow).reverse()}
-      + u8"\nWaiting for temporary storage allocation",
-    u8"6.0 h\n1 engineer",
+      + "\nRecover last night's backup into an isolated instance. "
+        "Compare row counts before deleting the rehearsal environment.",
+    styled_text{"Blocked", fg(yellow).reverse()}
+      + "\nWaiting for temporary storage allocation",
+    "6.0 h\n1 engineer",
   });
-  work.print_rule("├", "┼", "┤");
+  work.print_rule(u8"├", u8"┼", u8"┤");
 
   work.print_row({
     underline(bold(u8"Café office network"))
-      + u8"\nReplace the " + u8styled_text{u8"lobby", fg(bright_magenta)}
-      + u8" access point after closing. "
-        u8"Keep the guest network available during the change.",
-    u8"Scheduled\nAfter 18:00",
-    u8"1.5 h",
+      + "\nReplace the " + styled_text{"lobby", fg(bright_magenta)}
+      + " access point after closing. "
+        "Keep the guest network available during the change.",
+    "Scheduled\nAfter 18:00",
+    "1.5 h",
   });
-  work.print_rule("├", "┼", "┤");
+  work.print_rule(u8"├", u8"┼", u8"┤");
 
   work.print_row({
-    underline(bold(u8"Retire the legacy export job"))
-      + u8"\nFinance has confirmed the new reports. "
-        u8"Keep the old configuration for one billing cycle.",
-    u8styled_text{u8"Complete", fg(green)},
-    u8"2.0 h",
+    underline(bold("Retire the legacy export job"))
+      + "\nFinance has confirmed the new reports. "
+        "Keep the old configuration for one billing cycle.",
+    styled_text{"Complete", fg(green)},
+    "2.0 h",
   });
-  work.print_rule("└", "┴", "┘", false);
+  work.print_rule(u8"└", u8"┴", u8"┘", false);
 
-  println("{}\n", wrapped(tagged(
+  tjg::println(u8"{}\n", wrapped(tagged(
       "Effort estimates are _person_-hours; descriptions and status notes wrap "
       "independently.")));
 } // main

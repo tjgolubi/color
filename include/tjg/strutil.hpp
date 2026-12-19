@@ -4,6 +4,7 @@
 #pragma once
 
 #include <tjg/display_width.hpp>
+#include <tjg/utf_transcode.hpp>
 #include <tjg/bits/unicode.hpp>
 #include <tjg/color/bits/error-support.hpp>
 
@@ -30,7 +31,7 @@ namespace detail {
 
 template<typename Text>
 using strutil_view =
-  decltype(std::basic_string_view{std::declval<const Text&>()});
+                  decltype(std::basic_string_view{std::declval<const Text&>()});
 
 template<typename Text>
 concept StringInput = requires(const Text& text) {
@@ -39,9 +40,9 @@ concept StringInput = requires(const Text& text) {
 };
 
 template<typename Text>
-concept BorrowableString = StringInput<Text> &&
-  (std::is_lvalue_reference_v<Text> || std::ranges::borrowed_range<Text>
-                                    || std::is_pointer_v<Text>);
+concept BorrowableString = StringInput<Text>
+      && (std::is_lvalue_reference_v<Text> || std::ranges::borrowed_range<Text>
+                                           || std::is_pointer_v<Text>);
 
 template<StringInput Text>
 using strutil_char = typename strutil_view<Text>::value_type;
@@ -50,8 +51,8 @@ template<typename Text>
 concept UtfString = StringInput<Text> && !CharType<strutil_char<Text>>;
 
 template<TextCodeUnit Char>
-using strutil_unit = std::conditional_t<CharType<Char>, Char,
-                                       std::basic_string_view<Char>>;
+using strutil_unit =
+        std::conditional_t<CharType<Char>, Char, std::basic_string_view<Char>>;
 
 enum class cluster_property { printable, graph, whitespace, punct };
 
@@ -60,7 +61,7 @@ template<TextCodeUnit Char>
 auto cluster_has(std::basic_string_view<Char> cluster,
                  cluster_property property) noexcept -> bool;
 
-auto unicode_letter(std::uint32_t cp) noexcept -> bool;
+auto unicode_letter(char32_t cp) noexcept -> bool;
 
 template<CharType Char>
 constexpr auto unsigned_value(Char c) noexcept
@@ -88,9 +89,7 @@ constexpr auto predicate_unit(display_symbol<Char> symbol) noexcept
 }
 
 template<TextCodeUnit Char>
-constexpr auto first_scalar(display_symbol<Char> symbol) noexcept
-  -> std::uint32_t
-{
+constexpr auto first_scalar(display_symbol<Char> symbol) noexcept -> char32_t {
   if constexpr (CharType<Char>) return unsigned_value(symbol.text.front());
   else return unicode::decode(symbol.text).value;
 }
@@ -274,8 +273,9 @@ template<detail::BorrowableString Text, typename Predicate>
  * borrow `text`.
  */
 template<detail::BorrowableString Text>
-[[nodiscard]] constexpr auto split(
-  Text&& text, detail::strutil_unit<detail::strutil_char<Text>> delimiter)
+[[nodiscard]] constexpr
+auto split(Text&& text,
+           detail::strutil_unit<detail::strutil_char<Text>> delimiter)
 {
   return detail::split_at(std::basic_string_view{text},
         [=](auto it, auto) { return detail::predicate_unit(*it) == delimiter; },
@@ -547,7 +547,7 @@ constexpr auto pad_is_valid(std::basic_string_view<Char> pad) noexcept -> bool {
   if (units != pad.size() || columns != 1) return false;
   while (!pad.empty()) {
     const auto scalar = unicode::decode(pad);
-    if (scalar.value == 0xffffffffu) return false;
+    if (scalar.value == unicode::invalid_code_point) return false;
     pad.remove_prefix(scalar.size);
   }
   return true;

@@ -51,7 +51,7 @@ int main() {
   const auto select_plain = tjg::color::scoped_style_writer{plain};
   const auto select_wide_plain = tjg::color::scoped_style_writer{wide_plain};
   std::ostringstream stream;
-  tjg::color::println(stream, red, "{}", value);
+  tjg::println(stream, red, "{}", value);
   check(stream.str() == "42\n");
   std::wostringstream wide_stream;
   wide_stream << tjg::color::format(red, L"{}", value);
@@ -61,8 +61,8 @@ int main() {
   check(stream.str() == "hello");
   auto file = std::tmpfile();
   check(file);
-  tjg::color::println(file, red, "{}", value);
-  tjg::color::print(file, "{}{}{}{}", bold, hello,
+  tjg::println(file, red, "{}", value);
+  tjg::print(file, "{}{}{}{}", bold, hello,
                     tjg::color::bold("x"),
                     tjg::color::wrapped(tjg::color::bold("y")));
   std::rewind(file);

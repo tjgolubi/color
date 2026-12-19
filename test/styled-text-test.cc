@@ -413,6 +413,161 @@ TEST(styled_text_test, wide_string_concatenation) {
 }
 
 namespace {
+
+template<typename Lhs, typename Rhs>
+concept CanConcat = requires(Lhs& lhs, const Rhs& rhs) {
+  lhs + rhs;
+  lhs += rhs;
+  tjg::append(lhs, rhs);
+};
+
+static_assert(!CanConcat<tjg::color::styled_text, tjg::color::u8styled_text>);
+static_assert(!CanConcat<tjg::color::styled_text, std::u16string>);
+
+template<typename Lhs, typename Rhs>
+concept CanAdd = requires(const Lhs& lhs, const Rhs& rhs) { lhs + rhs; };
+
+static_assert(!CanAdd<tjg::color::styled_text, tjg::color::u8styled_text>);
+static_assert(!CanAdd<std::string, tjg::color::u8styled_text>);
+static_assert(!std::is_constructible_v<tjg::color::styled_text, std::u8string>);
+static_assert(!std::is_convertible_v<tjg::color::u8styled_text, tjg::color::styled_text>);
+static_assert(!std::is_assignable_v<tjg::color::styled_text&, tjg::color::u8styled_text>);
+
+template<typename Text>
+concept CanAddAssign = requires(tjg::color::u8styled_text& lhs,
+                                const Text& rhs) {
+  lhs += rhs;
+};
+
+template<typename Text>
+concept CanAppendStyled = requires(tjg::color::u8styled_text& lhs,
+                                   const Text& rhs) {
+  tjg::append(lhs, rhs);
+};
+
+static_assert(!CanAddAssign<std::vector<char16_t>>);
+static_assert(!CanAppendStyled<std::vector<char16_t>>);
+static_assert(!CanAdd<tjg::color::u8styled_text, std::vector<char16_t>>);
+
+template<tjg::TextCodeUnit To, tjg::TextCodeUnit From>
+void check_mixed_concatenation() {
+  using namespace tjg::color;
+  using Destination = basic_styled_text<To>;
+  using Source = basic_styled_text<From>;
+
+  const auto units = tjg::utf_transcode<From>(
+    std::u8string_view{u8"\u00e9\0\u6771", 6});
+  const auto converted = tjg::utf_transcode<To>(units);
+  const auto base = Destination{tjg::utf_transcode<To>("start"), bold()};
+  const auto source = underlay(fg(term_color::red),
+       Source{units, underline()} + absolute(Source{units, reverse()}));
+  const auto original = source;
+  const auto cached = source.text_view();
+  const auto expected_rhs = underlay(fg(term_color::red),
+       Destination{converted, underline()} + absolute(Destination{converted, reverse()}));
+  const auto expected = base + expected_rhs;
+
+  static_assert(std::is_convertible_v<Source, Destination>);
+  static_assert(std::is_convertible_v<std::basic_string<From>, Destination>);
+  static_assert(std::is_convertible_v<std::basic_string_view<From>, Destination>);
+  static_assert(std::is_convertible_v<const From*, Destination>);
+  static_assert(std::is_assignable_v<Destination&, Source>);
+  static_assert(std::is_assignable_v<Destination&, std::basic_string<From>>);
+  const Destination constructed{source};
+  const Destination copied = source;
+  auto assigned = base;
+  EXPECT_EQ(&(assigned = source), &assigned);
+  EXPECT_TRUE(strictly_equal(constructed, expected_rhs));
+  EXPECT_TRUE(strictly_equal(copied, expected_rhs));
+  EXPECT_TRUE(strictly_equal(assigned, expected_rhs));
+  EXPECT_TRUE(strictly_equal(Destination{units, bold()}, Destination{converted, bold()}));
+  const Destination copied_plain = units;
+  const Destination copied_view = std::basic_string_view<From>{units};
+  const Destination copied_ptr = units.c_str();
+  EXPECT_TRUE(strictly_equal(copied_plain, Destination{converted}));
+  EXPECT_TRUE(strictly_equal(copied_view, Destination{converted}));
+  EXPECT_TRUE(strictly_equal(copied_ptr,
+    Destination{tjg::utf_transcode<To>(units.c_str())}));
+  EXPECT_EQ(&(assigned = units), &assigned);
+  EXPECT_TRUE(strictly_equal(assigned, Destination{converted}));
+  assigned = base;
+  assigned = std::basic_string_view<From>{units};
+  EXPECT_TRUE(strictly_equal(assigned, Destination{converted}));
+  assigned = base;
+  assigned = units.c_str();
+  EXPECT_TRUE(strictly_equal(assigned, copied_ptr));
+
+  static_assert(std::same_as<decltype(base + source), Destination>);
+  EXPECT_TRUE(strictly_equal(base + source, expected));
+  auto result = base;
+  EXPECT_EQ(&(result += source), &result);
+  EXPECT_TRUE(strictly_equal(result, expected));
+  EXPECT_TRUE(strictly_equal(source, original));
+  EXPECT_EQ(source.text_view().data(), cached.data());
+  result = base;
+  EXPECT_EQ(&tjg::append(result, source), &result);
+  EXPECT_TRUE(strictly_equal(result, expected));
+
+  const auto expected_plain = base + Destination{converted};
+  EXPECT_TRUE(strictly_equal(base + units, expected_plain));
+  EXPECT_TRUE(strictly_equal(base + std::basic_string_view<From>{units}, expected_plain));
+  result = base;
+  EXPECT_EQ(&tjg::append(result, units), &result);
+  EXPECT_TRUE(strictly_equal(result, expected_plain));
+  const auto c_string = tjg::utf_transcode<To>(units.c_str());
+  EXPECT_TRUE(strictly_equal(base + units.c_str(), base + Destination{c_string}));
+
+  const auto prefix = tjg::utf_transcode<To>("prefix");
+  static_assert(std::same_as<decltype(prefix + source), Destination>);
+  EXPECT_TRUE(strictly_equal(prefix + source, Destination{prefix} + expected_rhs));
+  EXPECT_TRUE(strictly_equal(std::basic_string_view<To>{prefix} + source,
+                             Destination{prefix} + expected_rhs));
+  EXPECT_TRUE(strictly_equal(prefix.c_str() + source, Destination{prefix} + expected_rhs));
+}
+
+} // namespace
+
+TEST(styled_text_test, append_explicit_range_view) {
+  using namespace tjg::color;
+  const std::vector<char16_t> units{u'A', u'\0', u'\u6771'};
+  const auto view = std::u16string_view{units};
+  const auto expected = std::u8string{u8"A\0\u6771", 5};
+  auto text = u8styled_text{};
+  EXPECT_EQ((text + view).plain_text(), expected);
+  text += view;
+  EXPECT_EQ(text.plain_text(), expected);
+  tjg::append(text, view);
+  EXPECT_EQ(text.plain_text(), expected + expected);
+}
+
+TEST(styled_text_test, mixed_encoding_concatenation) {
+  const auto check = []<tjg::TextCodeUnit To> {
+    check_mixed_concatenation<To, char>();
+    check_mixed_concatenation<To, wchar_t>();
+    check_mixed_concatenation<To, char8_t>();
+    check_mixed_concatenation<To, char16_t>();
+    check_mixed_concatenation<To, char32_t>();
+  };
+  check.template operator()<wchar_t>();
+  check.template operator()<char8_t>();
+  check.template operator()<char16_t>();
+  check.template operator()<char32_t>();
+
+  using namespace tjg::color;
+  auto value = u8styled_text{u8"A", bold()};
+  tjg::append(value, u"\u20ac");
+  EXPECT_EQ(value.plain_text(), u8"A\u20ac");
+  const auto malformed = u8styled_text{std::u8string{char8_t{0xff}}, underline()};
+  auto wide = u16styled_text{u"x"};
+  wide += malformed;
+  EXPECT_TRUE(strictly_equal(wide, u16styled_text{u"x"} + underline(u"\ufffd")));
+  const u16styled_text converted = malformed;
+  EXPECT_TRUE(strictly_equal(converted, underline(u"\ufffd")));
+  wide = malformed;
+  EXPECT_TRUE(strictly_equal(wide, converted));
+}
+
+namespace {
 template<typename Char>
 void check_overlay() {
   using node = tjg::color::basic_styled_text<Char>;
@@ -569,6 +724,42 @@ TEST(styled_text_test, aliases_and_literals) {
   EXPECT_EQ("a" + narrow, tjg::color::styled_text("a") + narrow);
   EXPECT_EQ(wide + L"\u03b2", wide + std::wstring(L"\u03b2"));
   EXPECT_EQ((wide + L"\u03b2").plain_text(), std::wstring{L"\u03b1\u03b2"});
+}
+
+TEST(styled_text_test, class_template_deduction) {
+  using namespace tjg::color;
+  basic_styled_text empty{};
+  basic_styled_text narrow = "text";
+  basic_styled_text wide{L"text"};
+  basic_styled_text utf8{u8"text", bold()};
+  basic_styled_text utf16 = u"text";
+  basic_styled_text utf32{U"text"};
+  static_assert(std::same_as<decltype(empty), styled_text>);
+  static_assert(std::same_as<decltype(narrow), styled_text>);
+  static_assert(std::same_as<decltype(wide), wstyled_text>);
+  static_assert(std::same_as<decltype(utf8), u8styled_text>);
+  static_assert(std::same_as<decltype(utf16), u16styled_text>);
+  static_assert(std::same_as<decltype(utf32), u32styled_text>);
+  EXPECT_TRUE(empty.empty());
+  EXPECT_EQ(utf8.style(), bold());
+
+  const auto check = []<tjg::TextCodeUnit Char>() {
+    const auto str = tjg::utf_transcode<Char>("text");
+    basic_styled_text owned{str};
+    basic_styled_text borrowed{std::basic_string_view<Char>{str}};
+    basic_styled_text copy = owned;
+    static_assert(std::same_as<decltype(owned), basic_styled_text<Char>>);
+    static_assert(std::same_as<decltype(borrowed), basic_styled_text<Char>>);
+    static_assert(std::same_as<decltype(copy), basic_styled_text<Char>>);
+    EXPECT_EQ(owned.plain_text(), str);
+    EXPECT_EQ(borrowed, owned);
+    EXPECT_EQ(copy, owned);
+  };
+  check.template operator()<char>();
+  check.template operator()<wchar_t>();
+  check.template operator()<char8_t>();
+  check.template operator()<char16_t>();
+  check.template operator()<char32_t>();
 }
 
 namespace {

@@ -6,14 +6,17 @@
 #include <utility>
 #include <cstddef>
 
-using tjg::color::u8styled_text;
-using tjg::color::text_style;
-using tjg::color::fg;
-using tjg::color::bg;
-using tc = tjg::color::term_color;
-using tjg::color::rgb;
-using tjg::color::bold;
-using tjg::color::faint;
+namespace clr = tjg::color;
+
+using clr::styled_text;
+using clr::u8styled_text;
+using clr::text_style;
+using clr::fg;
+using clr::bg;
+using tc = clr::term_color;
+using clr::rgb;
+using clr::bold;
+using clr::faint;
 
 namespace {
 
@@ -47,7 +50,7 @@ void print_row(std::ostream& out,
   // setw() applies to one cell. Width is a minimum, so use notes that fit.
   out        << std::left << std::setw(16)
              << cell(std::move(service), service_color, row)
-      << ' ' << cell(tjg::color::center(status, 12), status_color, row)
+      << ' ' << cell(clr::center(status, 12), status_color, row)
       << ' ' << std::right << std::setw(12)
              << cell(std::move(latency), latency_color, row)
       << ' ' << std::left << std::setw(30)
@@ -61,41 +64,41 @@ int main() {
   out << "SYSTEM HEALTH DASHBOARD\n\n";
 
   // Column headings inherit bold and underline from the row.
-  print_row(out, u8"Service", u8"Status", u8"Latency", u8"Notes", bold().underline());
+  print_row(out, "Service", "Status", "Latency", "Notes", bold().underline());
 
   // Normal row.
-  const auto ok = u8styled_text{u8"OK", fg(tc::bright_green)};
-  const auto nas_note = u8styled_text{u8"All", fg(tc::red).bg(tc::cyan)}
-                    + u8" volumes " + u8styled_text{u8"healthy", fg(tc::green)};
-  print_row(out, u8"NAS", ok, u8"12 ms", nas_note);
+  const styled_text ok{"OK", fg(tc::bright_green)};
+  const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
+                    + " volumes " + styled_text{"healthy", fg(tc::green)};
+  print_row(out, "NAS", ok, "12 ms", nas_note);
 
   // UTF-8 display widths: "東京" is 6 bytes but 4 terminal columns.
   // "Café" is 5 bytes but 4 terminal columns.
-  print_row(out, u8"東京 NAS", ok, u8"9 ms", u8"Café 東京: all systems normal");
+  print_row(out, u8"東京 NAS", ok, "9 ms", u8"Café 東京: all systems normal");
 
   // Two fragments with different foreground colors.
-  const auto vpn_note = u8"Encrypted "
-                      + u8styled_text{u8"connection", fg(rgb::aquamarine)};
-  print_row(out, u8"VPN", ok, u8"38 ms", vpn_note);
+  const styled_text vpn_note = "Encrypted "
+                      + styled_text{"connection", fg(rgb::aquamarine)};
+  print_row(out, "VPN", ok, "38 ms", vpn_note);
 
   // Bold row with an independently colored warning.
-  const auto warn = u8styled_text{u8"WARN", fg(tc::yellow)};
-  const auto backup_note = u8styled_text{u8"Slow", fg(rgb::yellow)}
-                         + u8" - retry scheduled";
-  print_row(out, u8"Backup", warn, u8"215 ms", backup_note, bold());
+  const styled_text warn{"WARN", fg(tc::yellow)};
+  const styled_text backup_note = styled_text{"Slow", fg(rgb::yellow)}
+                         + " - retry scheduled";
+  print_row(out, "Backup", warn, "215 ms", backup_note, bold());
 
   // An absolute red-on-white fragment within the Notes column.
-  const auto fail = u8styled_text{u8"FAIL", fg(tc::bright_red)};
-  const auto db_note = u8"Connection refused: "
-                     + u8styled_text{u8"CRITICAL!", critical_style};
-  print_row(out, u8"Database", fail, u8"--", db_note, bold());
+  const styled_text fail{"FAIL", fg(tc::bright_red)};
+  const styled_text db_note = "Connection refused: "
+                     + styled_text{"CRITICAL!", critical_style};
+  print_row(out, "Database", fail, "--", db_note, bold());
 
   // Faint row emphasis, retaining the column backgrounds.
-  print_row(out, u8"Old server", u8"OFFLINE", u8"--", u8"Maintenance mode", faint());
+  print_row(out, "Old server", "OFFLINE", "--", "Maintenance mode", faint());
 
   // Style only the hexadecimal ID; the suffix uses the surrounding style.
   // The underlying integer inserter handles the base, fill, and field width.
   out << "\nRequest ID: " << std::hex << std::right << std::setfill('0')
       << std::setw(4) << styled(42, fg(tc::bright_cyan))
-      << std::dec << std::setfill(' ') << " — completed\n";
+      << std::dec << std::setfill(' ') << u8styled_text{u8" — completed\n"};
 } // main

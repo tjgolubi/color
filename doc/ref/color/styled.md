@@ -38,5 +38,5 @@ or stream insertion completes. Temporaries are valid within an immediate call.
 ```cpp
 using namespace tjg::color;
 using enum term_color;
-tjg::color::println(stdout, "The result is {} bytes.", styled(42, fg(red)));
+tjg::println(stdout, "The result is {} bytes.", styled(42, fg(red)));
 ```

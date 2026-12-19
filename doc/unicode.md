@@ -13,25 +13,31 @@ See the Unicode definitions of [code unit](https://www.unicode.org/glossary/#cod
 and [code point](https://www.unicode.org/glossary/#code_point), and the
 [UTF-8, UTF-16, and UTF-32 FAQ](https://www.unicode.org/faq/utf_bom.html).
 
-| Literal | Code-unit type | Styled type | Layout |
-| --- | --- | --- | --- |
-| `"text"` | `char` | `styled_text` | One column per code unit |
-| `L"text"` | `wchar_t` | `wstyled_text` | One column per code unit |
-| `u8"text"` | `char8_t` | `u8styled_text` | UTF-8 grapheme widths |
-| `u"text"` | `char16_t` | `u16styled_text` | UTF-16 grapheme widths |
-| `U"text"` | `char32_t` | `u32styled_text` | UTF-32 grapheme widths |
+| Literal    | Code-unit type | Styled type      | Encoding         | Layout                   |
+| ---------- | -------------- | ---------------- | ---------------- | ------------------------ |
+| `"text"`   | `char`         | `styled_text`  | Latin-1          | One column per code unit |
+| `L"text"`  | `wchar_t`      | `wstyled_text`   | UTF-16 or UTF-32 | One column per code unit |
+| `u8"text"` | `char8_t`      | `u8styled_text`  | UTF-8            | Grapheme widths          |
+| `u"text"`  | `char16_t`     | `u16styled_text` | UTF-16           | Grapheme widths          |
+| `U"text"`  | `char32_t`     | `u32styled_text` | UTF-32           | Grapheme widths          |
 
-A `std::string` can carry UTF-8 bytes. To measure those bytes as Unicode,
-copy them to a `std::u8string` with `tjg::utf_transcode<char8_t>()` first.
-Likewise, a `std::wstring` can carry UTF-16 or UTF-32. The library treats
-its units individually during layout and decodes them when explicitly asked
-to transcode.
+Use `std::u8string` for UTF-8 text. To convert Latin-1 text in a `std::string`
+to UTF-8, use `tjg::utf_transcode<char8_t>()`. A `std::wstring` carries
+UTF-16 or UTF-32 during transcoding. The library treats its units individually
+during layout.
+Ordinary C++ string literals depend on the compiler's execution encoding.
+Use explicit byte escapes, such as `"Caf\xe9"`, for non-ASCII Latin-1 text.
 
-Use narrow format strings and streams with `styled_text` and
+The `basic_styled_text` class template can deduce `Char` from any of
+the literals in the table, including `basic_styled_text{u8"text"}`.
+
+Use narrow standard format strings and streams with `styled_text` and
 `u8styled_text`. Use wide format strings and streams with `wstyled_text`,
 `u16styled_text`, and `u32styled_text`. UTF-8 styled text writes UTF-8 bytes
 to narrow output. UTF-16 and UTF-32 styled text write UTF-16 to 16-bit wide
 output or UTF-32 to 32-bit wide output.
+The bytes produced by a narrow formatter carry the encoding of the text it
+renders. `utf_transcode()` interprets plain `char` input as Latin-1.
 
 ## Grapheme clusters and columns
 
@@ -88,12 +94,13 @@ slices. To measure text that already contains SGR escapes, use
 `tjg::make_display_symbols<true>(text)` to skip complete SGR sequences
 between symbols.
 
-## Convert between UTF encodings
+## Convert between Latin-1 and UTF encodings
 
 `tjg::utf_transcode<To>()` from `<tjg/utf_transcode.hpp>` returns an
 owning `std::basic_string<To>`. Its argument supplies the source code-unit
-type. Inside this function, `char` and `char8_t` carry UTF-8. A 16-bit
-`wchar_t` carries UTF-16, and a 32-bit `wchar_t` carries UTF-32.
+type. Inside this function, `char` carries Latin-1 and `char8_t` carries
+UTF-8. A 16-bit `wchar_t` carries UTF-16, and a 32-bit `wchar_t` carries
+UTF-32.
 
 ```cpp
 #include <tjg/utf_transcode.hpp>
@@ -105,19 +112,40 @@ int main() {
   const std::wstring wide = L"\u754c\U0001f600";
   const auto utf8 = tjg::utf_transcode<char8_t>(wide);
   const auto utf16 = tjg::utf_transcode<char16_t>(utf8);
-  const auto bytes = tjg::utf_transcode<char>(utf8);
+  const auto latin1 = tjg::utf_transcode<char>(u8"Caf\u00e9");
 
   assert(utf8 == u8"\u754c\U0001f600");
   assert(utf16 == u"\u754c\U0001f600");
   assert(tjg::utf_transcode<wchar_t>(utf16) == wide);
-  assert(tjg::utf_transcode<char8_t>(bytes) == utf8);
+  assert(latin1 == "Caf\xe9");
+  assert(tjg::utf_transcode<char8_t>(latin1) == u8"Caf\u00e9");
+  assert(tjg::utf_transcode<char>(utf8) == "??");
 }
 ```
 
-Use the `std::u8string` result for Unicode-aware layout or the
-`std::string` result to pass UTF-8 bytes to a narrow formatter. Conversions
-between `char` and `char8_t` and copies between identical types preserve
-the input units. Other conversions replace malformed input units with
-U+FFFD. See the Unicode definition of the
+Use the `std::u8string` result for Unicode-aware layout and the `std::string`
+result for Latin-1 text. Each Latin-1 byte represents a code point in
+U+0000 through U+00FF. Converting to Latin-1 replaces unrepresentable scalars
+and malformed UTF input units with `?`. Converting to a UTF encoding replaces
+malformed UTF input units with U+FFFD. Copies between identical types
+preserve the input code units. For an escaped representation of Unicode
+scalars outside the Latin-1 range, use backslash escapes.
+See the Unicode definition of the
 [replacement character](https://www.unicode.org/glossary/#replacement_character)
 and the [`utf_transcode()` reference](ref/color/utf_transcode.md).
+
+## Append in the destination encoding
+
+Use [`tjg::append()`](ref/util/append.md) to append text of another
+character type to a Unicode string. The destination is passed by reference
+and retains its character type.
+
+```cpp
+std::u8string text = u8"Caf\u00e9 ";
+tjg::append(text, u"東京");
+tjg::append(text, L"!");
+```
+
+All well-formed Unicode scalars survive the conversion. For a Latin-1
+destination, explicitly transcode a Unicode source before appending it.
+The same append function also accepts styled-text destinations.

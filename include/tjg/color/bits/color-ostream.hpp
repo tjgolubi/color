@@ -110,77 +110,13 @@ auto operator<<(std::wostream& os, const wrapped_arg<char32_t>& arg)
 } // detail
 
 /**
- * Prints styled text using the standard non-Unicode stream output path.
- * Restores the enclosing style after the formatted text.
- */
-void vprint_nonunicode(std::ostream& os, const text_style& style,
-                              std::string_view fmt, std::format_args args);
-
-/// Prints styled text using the standard Unicode stream output path.
-/// Restores the enclosing style after the formatted text.
-void vprint_unicode(std::ostream& os, const text_style& style,
-                           std::string_view fmt, std::format_args args);
-
-/**
- * Prints formatted text to `os` using `style`, then restores the enclosing
- * style.
- *
- * **Example**:
- *
- *     tjg::color::print(os, tjg::color::text_style{tjg::color::emphasis::bold}, "Result: {}", 42);
- */
-template<typename... T>
-void print(std::ostream& os, const text_style& style,
-           std::format_string<T...> fmt, T&&... args)
-{
-  const auto writer_scope = detail::print_writer_scope{os};
-  auto writer = [&](const char* data, std::size_t size)
-    { detail::write_stream(os, data, size); };
-  const auto reset_scope = detail::reset_style_scope<char>{};
-  auto scope = detail::styled_output_scope{writer, style};
-  std::print(os, fmt, std::forward<T>(args)...);
-  scope.finish();
-}
-
-template<typename... T>
-void print(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
-  const auto writer_scope = detail::print_writer_scope{os};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::print(os, fmt, std::forward<T>(args)...);
-}
-
-/**
- * Prints formatted text to `os` using `style`, then restores the enclosing
- * style.
- */
-template<typename... T>
-void println(std::ostream& os, const text_style& style,
-             std::format_string<T...> fmt, T&&... args)
-{
-  const auto writer_scope = detail::print_writer_scope{os};
-  auto writer = [&](const char* data, std::size_t size)
-    { detail::write_stream(os, data, size); };
-  const auto reset_scope = detail::reset_style_scope<char>{};
-  auto scope = detail::styled_output_scope{writer, style};
-  std::println(os, fmt, std::forward<T>(args)...);
-  scope.finish();
-}
-
-template<typename... T>
-void println(std::ostream& os, std::format_string<T...> fmt, T&&... args) {
-  const auto writer_scope = detail::print_writer_scope{os};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::println(os, fmt, std::forward<T>(args)...);
-}
-
-/**
  * Inserts styled text using the formatter's ANSI rendering machinery.
  * Stream width, fill, and alignment control padding. Stream precision is
  * ignored, as for string insertion. Internal alignment behaves as right
  * alignment; only left places padding after text.
  * Field width is consumed; other stream settings are preserved.
  */
-auto operator<<(std::ostream&  os, const styled_text&  value) -> std::ostream&;
+auto operator<<(std::ostream&  os, const styled_text& value) -> std::ostream&;
 auto operator<<(std::ostream& os, const u8styled_text& value) -> std::ostream&;
 auto operator<<(std::wostream& os, const wstyled_text& value) -> std::wostream&;
 auto operator<<(std::wostream& os, const u16styled_text& value) -> std::wostream&;
@@ -193,3 +129,5 @@ auto operator<<(std::basic_ostream<Char>& os,
 { return operator<<(os, value); }
 
 } // tjg::color
+
+#include "format-print.hpp"

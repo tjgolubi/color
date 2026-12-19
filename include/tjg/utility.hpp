@@ -1,6 +1,6 @@
+/// @file
 /// Utilities for {color} support.
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
-
 #pragma once
 
 #include <concepts>

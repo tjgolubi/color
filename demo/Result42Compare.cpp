@@ -1,7 +1,6 @@
 #include <fmt/color.h>
 #include <tjg/color.hpp>
-
-#include <print>
+#include <tjg/print.hpp>
 
 int main() {
   auto result = 42;
@@ -26,23 +25,24 @@ int main() {
   {
     using namespace fmt;
     const auto line = emphasis::underline;
-    print(line, "The result is {} bytes.\n",
-                styled(result, fg(terminal_color::red)));
+    fmt::print(line, "The result is {} bytes.\n",
+                     styled(result, fg(terminal_color::red)));
   }
 
   // {fmt}: explicitly reapply the underline to the suffix.
   {
     using namespace fmt;
     const auto line = emphasis::underline;
-    print(line, "The result is {}{}\n",
-                styled(result, fg(terminal_color::red)),
-                styled(" bytes.", line));
+    fmt::print(line, "The result is {}{}\n",
+                     styled(result, fg(terminal_color::red)),
+                     styled(" bytes.", line));
   }
 
   // {color}: the enclosing underline resumes after the red argument.
   {
-    using namespace tjg::color;
-    println(underline(), "The result is {} bytes.",
-                         styled(result, fg(term_color::red)));
+    namespace clr = tjg::color;
+    using namespace clr;
+    tjg::println(underline(), "The result is {} bytes.",
+                              styled(result, fg(term_color::red)));
   }
 } // main

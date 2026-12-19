@@ -52,13 +52,17 @@ The free styled-text helpers accept matching text inputs and styled-text values.
 They copy styled lvalues and can move styled rvalues. The result owns its text.
 See the [constructor page](constructor.md) for accepted constructor inputs.
 
+Unicode specializations also support mixed-character construction, copy
+initialization, and [assignment](operator-assignment.md). The destination
+determines the encoding, and styled input retains its stored style tree.
+
 The style mutators and `operator+=` return `*this`. For rendering, include [`<tjg/color.hpp>`](../../index.md). See the [structured text guide](../../../../styled.md#structured-styled-text).
 
 ## Type definitions
 
 | Name                                 | Description                   |
 | ---                                  | ---                           |
-| [`styled_text`](../styled_text.md)   | `basic_styled_text<char>`.    |
+| [`styled_text`](../styled_text.md)   | `basic_styled_text<char>` for Latin-1. |
 | [`wstyled_text`](../wstyled_text.md) | `basic_styled_text<wchar_t>`. |
 | `u8styled_text` | `basic_styled_text<char8_t>` for UTF-8. |
 | `u16styled_text` | `basic_styled_text<char16_t>` for UTF-16. |
@@ -143,10 +147,10 @@ int main() {
 
   auto message1 = underlay(fg(rgb::green), "Build " + bold("passed"))
                 + " (9 jobs on 3 platforms)";
-  println(default_style, "{}", message1);
+  tjg::println(default_style, "{}", message1);
 
   auto message2 = tagged("<green>Build **passed**</> (9 jobs on 3 platforms)");
-  println(default_style, "{}", message2);
+  tjg::println(default_style, "{}", message2);
 } // main
 ```
 

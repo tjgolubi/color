@@ -25,25 +25,51 @@ and bold shorthand highlight the same phrase. Cyan resumes when that tag
 closes, and `_stays visible_` adds underline to a second phrase.
 
 ```cpp
-auto note = tagged(
-    u8"<bold white on dark_blue>Release highlights</>\n\n"
-    u8"<cyan>Task reports now wrap <yellow>**long descriptions and notes**</> "
-    u8"to fit the report. The full note _stays visible_ in a narrow column.</>");
+namespace clr = tjg::color;
+using em = clr::emphasis;
+using namespace clr;
+
+constexpr std::basic_string_view prose =
+  "<bold white on dark_blue>Release highlights</>\n\n"
+  "<cyan>Task reports now wrap <yellow>**long descriptions and notes**</> "
+  "to fit the report. The full note _stays visible_ in a narrow column.</>\n"
+  "\n"
+  u8"**👉 Tip 👈** Open a task to read its full history. 🙂";
+
+const basic_styled_text note = tagged(prose);
 ```
+
+The adjacent string literals form one UTF-8 string because the final literal
+has a `u8` prefix. Both the string view and the styled note deduce their
+character type.
 
 ## Wrap and align the same text
 
 The demo passes the parsed note to [`wrapped()`](ref/color/wrapped.md) in
-three format fields. Width sets the line limit in display columns. `<` aligns
-each line to the left and `>` aligns it to the right. The colors and emphasis
-stay with their text, including where the yellow phrase spans two lines.
+three format fields. Each heading is centered in an 80-column field with
+reverse and bold emphasis. Width sets the note's line limit in display
+columns. `<` aligns each line to the left and `>` aligns it to the right.
+The colors and emphasis stay with their text, including where the yellow
+phrase spans two lines.
 
 ```cpp
-tjg::color::println(stdout, "{:<40}", wrapped(note));
-tjg::color::println(stdout, "{:>40}", wrapped(note));
-tjg::color::println(stdout, "{:<64}", wrapped(note));
+auto heading_emphasis = em::reverse | em::bold;
+
+tjg::println(u8"{:^80}\n\n{:<40}\n",
+             styled(">>> 40 columns, left aligned <<<", heading_emphasis),
+             wrapped(note));
+
+tjg::println(u8"{:^80}\n\n{:>40}\n",
+             styled(">>> 40 columns, right aligned <<<", heading_emphasis),
+             wrapped(note));
+
+tjg::println(u8"{:^80}\n\n{:<64}\n",
+             styled(">>> 64 columns, left aligned <<<", heading_emphasis),
+             wrapped(note));
 ```
 
-The demo uses fixed field widths so you can compare the results in any terminal.
+The demo includes `<tjg/print.hpp>` and uses `u8` format strings so
+`tjg::println()` emits UTF-8, preserving the emoji in the tip. The fixed
+field widths make the three layouts directly comparable.
 For wrapped text in table cells, see [WrapTable](wrap-table.md), or return to
 the [Demos page](demos.md).

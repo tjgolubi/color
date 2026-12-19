@@ -12,6 +12,7 @@
 #include <tjg/inline_buffer.hpp>
 #include "error-support.hpp"
 #include <tjg/utility.hpp>
+#include <tjg/print.hpp>
 
 #include <print>
 #include <format>
@@ -33,16 +34,79 @@
 
 namespace tjg::color::detail {
 
+// A narrow destination may have an explicitly selected writer even when
+// the formatting context is wide. Adapt that writer's UTF-8 transport.
+class wide_print_writer : public style_writer<wchar_t> {
+  style_writer<char>& _narrow;
+  const text_style    _saved;
+
+  class buffer_output : public render_context<char> {
+  public:
+    std::string text;
+    void write(std::string_view value, std::size_t count) override {
+      for (std::size_t i = 0; i < count; ++i)
+        text.append(value);
+    }
+  }; // buffer_output
+
+  template<typename Function>
+  void emit(render_context<wchar_t>& output, Function function) const {
+    buffer_output buffer;
+    function(buffer);
+    if (buffer.text.empty()) return;
+    const auto utf8 = std::u8string{buffer.text.begin(), buffer.text.end()};
+    const auto wide = tjg::utf_transcode<wchar_t>(utf8);
+    output.write(wide);
+  } // emit
+
+  void write_style(render_context<wchar_t>& output,
+                   const text_style& style) const override {
+    emit(output, [&](auto& sink) { _narrow.write(sink, style); });
+  }
+
+  void transition_style(render_context<wchar_t>& output,
+                        const text_style& style) const override {
+    emit(output, [&](auto& sink) { _narrow.flush(sink, style); });
+  }
+
+  void write_text(render_context<wchar_t>& output, std::wstring_view text,
+                  std::size_t count) const override {
+    const auto native = tjg::detail::native_format_text<char>(text);
+    emit(output, [&](auto& sink) { _narrow.write(sink, this->style(), native, count); });
+  }
+
+public:
+  explicit wide_print_writer(style_writer<char>& narrow)
+    : _narrow{narrow}, _saved{narrow.style()} { reset(_saved); }
+  ~wide_print_writer() override { _narrow.reset(_saved); }
+}; // wide_print_writer
+
 // Preserve an explicit selection. For the default SGR writer, use plain
 // output for the duration of a print call to a non-terminal.
 class print_writer_scope {
-  std::lock_guard<std::recursive_mutex> _lock{style_writer_mutex()};
-  std::optional<scoped_style_writer<char>> _selection;
+  std::lock_guard<std::recursive_mutex>       _lock{style_writer_mutex()};
+  std::optional<scoped_style_writer<char>>    _selection;
+  std::optional<wide_print_writer>            _wide_bridge;
+  std::optional<scoped_style_writer<wchar_t>> _wide_selection;
 
 public:
-  explicit print_writer_scope(FILE* fp);
-  explicit print_writer_scope(std::ostream& os);
-};
+  explicit print_writer_scope(FILE* fp        , bool wide = false);
+  explicit print_writer_scope(std::ostream& os, bool wide = false);
+}; // print_writer_scope
+
+template<StyledChar Char>
+class encoded_print_scope {
+  using Native = tjg::detail::native_format_char<Char>;
+  print_writer_scope    _selection;
+  style_writer<Native>& _writer = get_style_writer<Native>();
+  const text_style      _saved  = _writer.style();
+
+public:
+  template<typename Destination>
+  explicit encoded_print_scope(Destination& dest)
+    : _selection{dest, std::same_as<Native, wchar_t>} {}
+  ~encoded_print_scope() { _writer.reset(_saved); }
+}; // encoded_print_scope
 
 template<CharType Char>
 class reset_style_scope {
@@ -63,7 +127,7 @@ public:
 
   reset_style_scope(const reset_style_scope&) = delete;
   void operator=(const reset_style_scope&) = delete;
-};
+}; // reset_style_scope
 
 template<std::output_iterator<char> OutputIt> inline
 auto write_reset(OutputIt out) -> OutputIt
@@ -110,10 +174,10 @@ struct formatter<tjg::color::text_style, Char>
 
     const auto lock = std::lock_guard{tjg::color::detail::style_writer_mutex()};
     auto out = tjg::color::detail::iterator_output<Char, decltype(ctx.out())>{
-      ctx.out()};
+                                                                    ctx.out()};
     tjg::color::detail::get_style_writer<Char>().write(out, value);
     return std::move(out).take_iterator();
-  }
+  } // format
 }; // text_style formatter
 
 } // std
@@ -126,9 +190,9 @@ template<typename Fn, CharType Char = char>
 class styled_output_scope : private render_context<Char> {
   Fn _writer;
   style_writer<Char>& _active;
-  const text_style _saved;
-  int _exceptions = std::uncaught_exceptions();
-  bool _finished = false;
+  const text_style    _saved;
+  int                 _exceptions = std::uncaught_exceptions();
+  bool                _finished   = false;
 
   void write(std::basic_string_view<Char> text, std::size_t count) override {
     for (std::size_t i = 0; i < count; ++i)
@@ -139,7 +203,7 @@ class styled_output_scope : private render_context<Char> {
 
  public:
   styled_output_scope(Fn writer_, text_style style,
-            style_writer<Char>& active = get_style_writer<Char>())
+                      style_writer<Char>& active = get_style_writer<Char>())
     : _writer{std::move(writer_)}
     , _active{active}
     , _saved{_active.style()}
@@ -153,7 +217,7 @@ class styled_output_scope : private render_context<Char> {
     : _writer{std::move(writer_)}
     , _active{active}
     , _saved{_active.style()}
-  { }
+    { }
 
   void finish() {
     transition(_saved);
@@ -182,8 +246,8 @@ class styled_output_scope : private render_context<Char> {
 
 template<CharType Char>
 using format_context =
-    std::conditional_t<std::same_as<Char, char>, std::format_context,
-                                                 std::wformat_context>;
+            std::conditional_t<std::same_as<Char, char>, std::format_context,
+                                                         std::wformat_context>;
 template<CharType Char>
 using format_args = std::basic_format_args<format_context<Char>>;
 
@@ -200,14 +264,12 @@ auto vformat_to(OutputIt out, text_style style,
   style.underlay(saved_style);
   writer.flush(out, style);
 
-  if (locale)
-    out = std::vformat_to(std::move(out), *locale, fmt, args);
-  else
-    out = std::vformat_to(std::move(out), fmt, args);
+  if (locale) out = std::vformat_to(std::move(out), *locale, fmt, args);
+  else        out = std::vformat_to(std::move(out), fmt, args);
 
   writer.flush(out, saved_style);
   return out;
-}  // vformat_to
+} // vformat_to
 
 } // detail
 
@@ -250,178 +312,6 @@ void write_file(FILE* fp, const char* data, std::size_t size);
 
 /**
  * The colored analog of
- * [std::vprint_nonunicode()](https://en.cppreference.com/w/cpp/io/vprint_nonunicode.html).
- *
- * Prints the formatted text with `style`, then restores the enclosing style.
- */
-void vprint_nonunicode(FILE* fp, std::string_view fmt, std::format_args args);
-
-/// Prints a styled message to stdout without Unicode-specific handling.
-inline void vprint_nonunicode(std::string_view fmt, std::format_args args)
-{ tjg::color::vprint_nonunicode(stdout, fmt, args); }
-
-/// Prints a styled message using the standard Unicode output path.
-void vprint_unicode(FILE* fp, std::string_view fmt, std::format_args args);
-
-/// Prints a styled message to stdout using the standard Unicode output path.
-inline void vprint_unicode(std::string_view fmt, std::format_args args)
-{ tjg::color::vprint_unicode(stdout, fmt, args); }
-
-/**
- * The colored analog of
- * [std::vprint_nonunicode()](https://en.cppreference.com/w/cpp/io/vprint_nonunicode.html).
- *
- * Prints the formatted text with `style`, then restores the enclosing style.
- */
-void vprint_nonunicode(FILE* fp, const text_style& style,
-                       std::string_view fmt, std::format_args args);
-
-/// Prints a styled message to stdout without Unicode-specific handling.
-inline void vprint_nonunicode(const text_style& style,
-                              std::string_view fmt, std::format_args args)
-{ vprint_nonunicode(stdout, style, fmt, args); }
-
-/// Prints a styled message using the standard Unicode output path.
-void vprint_unicode(FILE* fp, const text_style& style,
-                    std::string_view fmt, std::format_args args);
-
-/// Prints a styled message to stdout using the standard Unicode output path.
-inline void vprint_unicode(const text_style& style,
-                           std::string_view fmt, std::format_args args)
-{ vprint_unicode(stdout, style, fmt, args); }
-
-/**
- * The colored analog of
- * [std::print()](https://en.cppreference.com/w/cpp/io/print.html).
- *
- * that restores the enclosing style.
- *
- * **Example**:
- *
- *     tjg::color::print(stderr, "Elapsed time: {0:.2f} seconds", 1.23);
- */
-template<typename... T>
-void print(FILE* fp, std::format_string<T...> fmt, T&&... args) {
-  const auto writer_scope = detail::print_writer_scope{fp};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::print(fp, fmt, std::forward<T>(args)...);
-}
-
-template<typename... T>
-void print(std::format_string<T...> fmt, T&&... args)
-{ tjg::color::print(stdout, fmt, std::forward<T>(args)...); }
-
-/**
- * The colored analog of
- * [std::print(ln)](https://en.cppreference.com/w/cpp/io/println.html).
- *
- * that restores the enclosing style.
- *
- * **Example**:
- *
- *     tjg::color::println(stderr, "Elapsed time: {0:.2f} seconds", 1.23);
- */
-template<typename... T>
-void println(FILE* fp, std::format_string<T...> fmt, T&&... args) {
-  const auto writer_scope = detail::print_writer_scope{fp};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::println(fp, fmt, std::forward<T>(args)...);
-}
-
-template<typename... T>
-void println(std::format_string<T...> fmt, T&&... args)
-{ tjg::color::println(stdout, fmt, std::forward<T>(args)...); }
-
-inline void println(FILE* fp = stdout) {
-  const auto writer_scope = detail::print_writer_scope{fp};
-  const auto scope = detail::reset_style_scope<char>{};
-  std::println(fp);
-}
-
-/**
- * The colored analog of
- * [std::print()](https://en.cppreference.com/w/cpp/io/print.html).
- *
- * Prints the formatted text with `style`, then restores the enclosing style.
- *
- * **Example**:
- *
- *     tjg::color::print(stderr, tjg::color::bold().fg(tjg::color::rgb::red),
- *                "Elapsed time: {0:.2f} seconds", 1.23);
- */
-template<typename... T>
-void print(FILE* fp, const text_style& style,
-           std::format_string<T...> fmt, T&&... args)
-{
-  const auto writer_scope = detail::print_writer_scope{fp};
-  auto writer = [&](const char* data, std::size_t size)
-                { detail::write_file(fp, data, size); };
-
-  const auto reset_scope = detail::reset_style_scope<char>{};
-  auto scope = detail::styled_output_scope{writer, style};
-  std::print(fp, fmt, std::forward<T>(args)...);
-  scope.finish();
-}
-
-/**
- * The colored analog of
- * [std::print()](https://en.cppreference.com/w/cpp/io/print.html).
- *
- * Prints the formatted text with `style`, then restores the enclosing style.
- *
- * **Example**:
- *
- *     tjg::color::print(tjg::color::bold().fg(tjg::color::rgb::red),
- *                "Elapsed time: {0:.2f} seconds", 1.23);
- */
-template<typename... T>
-void print(const text_style& style, std::format_string<T...> fmt, T&&... args)
-{ print(stdout, style, fmt, std::forward<T>(args)...); }
-
-/**
- * The colored analog of
- * [std::println()](https://en.cppreference.com/w/cpp/io/println.html).
- *
- * Prints the formatted text and a newline with `style`, then restores the
- * enclosing style.
- *
- * **Example**:
- *
- *     tjg::color::println(stderr, tjg::color::bold().fg(tjg::color::rgb::red),
- *                  "Elapsed time: {0:.2f} seconds", 1.23);
- */
-template<typename... T>
-void println(FILE* fp, const text_style& style,
-             std::format_string<T...> fmt, T&&... args)
-{
-  const auto writer_scope = detail::print_writer_scope{fp};
-  auto writer = [&](const char* data, std::size_t size)
-                { detail::write_file(fp, data, size); };
-
-  const auto reset_scope = detail::reset_style_scope<char>{};
-  auto scope = detail::styled_output_scope{writer, style};
-  std::println(fp, fmt, std::forward<T>(args)...);
-  scope.finish();
-}
-
-/**
- * The colored analog of
- * [std::println()](https://en.cppreference.com/w/cpp/io/println.html).
- *
- * Prints the formatted text and a newline with `style`, then restores the
- * enclosing style.
- *
- * **Example**:
- *
- *     tjg::color::println(tjg::color::bold().fg(tjg::color::rgb::red),
- *                  "Elapsed time: {0:.2f} seconds", 1.23);
- */
-template<typename... T>
-void println(const text_style& style, std::format_string<T...> fmt, T&&... args)
-{ println(stdout, style, fmt, std::forward<T>(args)...); }
-
-/**
- * The colored analog of
  * [std::vformat()](https://en.cppreference.com/w/cpp/utility/format/vformat.html).
  *
  * Returns the formatted text with SGR sequences to apply `style` and restore
@@ -446,8 +336,9 @@ auto vformat(const text_style& style,
  *                                   "The answer is {}", 42);
  * ```
  */
-template<typename... T>
-auto format(const text_style& style, std::format_string<T...> fmt, T&&... args)
+template<typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::format_string<T...>>
+auto format(const text_style& style, F&& fmt, T&&... args)
   -> std::string
 { return vformat(style, fmt.get(), std::make_format_args(args...)); }
 
@@ -464,9 +355,10 @@ auto format(const text_style& style, std::format_string<T...> fmt, T&&... args)
  *     tjg::color::format_to(std::back_inserter(out),
  *                    tjg::color::bold().fg(tjg::color::rgb::red), "{}", 42);
  */
-template<std::output_iterator<const char&> OutputIt, typename... T>
+template<std::output_iterator<const char&> OutputIt, typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::format_string<T...>>
 auto format_to(OutputIt out, const text_style& style,
-               std::format_string<T...> fmt, T&&... args)
+               F&& fmt, T&&... args)
   -> OutputIt
 {
   return vformat_to(std::move(out), style, fmt.get(),
@@ -477,15 +369,15 @@ auto vformat(const text_style& style,
              std::wstring_view pattern, std::wformat_args args)
   -> std::wstring;
 
-template<typename... T>
-auto format(const text_style& style,
-            std::wformat_string<T...> pattern, T&&... args)
+template<typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::wformat_string<T...>>
+auto format(const text_style& style, F&& pattern, T&&... args)
   -> std::wstring
 { return vformat(style, pattern.get(), std::make_wformat_args(args...)); }
 
-template<std::output_iterator<const wchar_t&> OutputIt, typename... T>
-auto format_to(OutputIt out, const text_style& style,
-               std::wformat_string<T...> pattern, T&&... args)
+template<std::output_iterator<const wchar_t&> OutputIt, typename F, typename... T>
+  requires std::same_as<std::remove_cvref_t<F>, std::wformat_string<T...>>
+auto format_to(OutputIt out, const text_style& style, F&& pattern, T&&... args)
   -> OutputIt
 {
   return vformat_to(std::move(out), style, pattern.get(),
@@ -499,7 +391,13 @@ struct styled_arg {
   const T& value;
   const text_style& style;
   constexpr styled_arg(const T& v, const text_style& s) : value{v}, style{s} {}
-};  // styled_arg
+}; // styled_arg
+
+template<typename T, StyledChar To>
+struct encoded_styled_arg {
+  tjg::detail::adapted_format_arg<To, const T&> value;
+  const text_style& style;
+}; // encoded_styled_arg
 
 /// Formats a styled argument using the underlying type's format specifications.
 template<typename T, CharType Char, typename Formatter>
@@ -520,7 +418,7 @@ struct basic_styled_arg_formatter : Formatter {
     out = Formatter::format(arg.value, ctx);
     writer.flush(out, saved_style);
     return out;
-  }
+  } // format
 };  // basic_styled_arg_formatter
 
 } // detail
@@ -538,7 +436,7 @@ struct basic_styled_arg_formatter : Formatter {
  * **Example**:
  *
  *     using namespace tjg::color;
- *     tjg::color::print(stdout, "Elapsed time: {:.2f} seconds",
+ *     tjg::print(stdout, "Elapsed time: {:.2f} seconds",
  *                       styled(1.23, fg(rgb::green).bg(rgb::midnight_blue)));
  */
 template<typename T>
@@ -548,13 +446,63 @@ constexpr auto styled(const T& value, const text_style& style)
 
 } // tjg::color
 
+namespace tjg::detail {
+
+template<StyledChar To>
+struct print_scope_for<To, color::text_style> {
+  using type = color::detail::encoded_print_scope<To>;
+};
+
+template<StyledChar To, typename T>
+struct format_arg_adapter<To, color::detail::styled_arg<T>> {
+  static auto adapt(const color::detail::styled_arg<T>& arg) {
+    return color::detail::encoded_styled_arg<T, To>{
+      format_arg<To>(arg.value), arg.style};
+  }
+};
+
+template<StyledChar To, typename T>
+struct print_scope_for<To, color::detail::styled_arg<T>> {
+  using type = color::detail::encoded_print_scope<To>;
+};
+
+} // tjg::detail
+
 namespace std {
+
+template<typename T, tjg::StyledChar To>
+struct formatter<tjg::color::detail::encoded_styled_arg<T, To>,
+                 tjg::detail::native_format_char<To>>
+  : formatter<remove_cvref_t<tjg::detail::adapted_format_arg<To, const T&>>,
+              tjg::detail::native_format_char<To>>
+{
+  using Native = tjg::detail::native_format_char<To>;
+  using Base = formatter<
+        remove_cvref_t<tjg::detail::adapted_format_arg<To, const T&>>, Native>;
+
+  template<typename Context>
+  auto format(const tjg::color::detail::encoded_styled_arg<T, To>& arg,
+              Context& ctx) const
+  {
+    const auto lock = std::lock_guard{tjg::color::detail::style_writer_mutex()};
+    auto& writer = tjg::color::detail::get_style_writer<Native>();
+    const auto saved = writer.style();
+    auto effective = arg.style;
+    effective.underlay(saved);
+    auto out = ctx.out();
+    writer.flush(out, effective);
+    ctx.advance_to(std::move(out));
+    out = Base::format(arg.value, ctx);
+    writer.flush(out, saved);
+    return out;
+  } // format
+}; // formatter
 
 template<typename T, tjg::CharType Char>
   requires formattable<decay_t<const T>, Char>
 struct formatter<tjg::color::detail::styled_arg<T>, Char>
   : tjg::color::detail::basic_styled_arg_formatter<
                                     T, Char, formatter<decay_t<const T>, Char>>
-{};
+  {};
 
 } // std

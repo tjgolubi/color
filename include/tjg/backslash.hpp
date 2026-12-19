@@ -29,7 +29,7 @@ constexpr auto backslash_hex_digit(Char c) -> int {
 
 // The caller has already validated the scalar value.
 template<CharType Char, std::output_iterator<Char> OutputIt>
-constexpr void write_backslash_scalar(OutputIt& out, std::uint32_t value) {
+constexpr void write_backslash_scalar(OutputIt& out, char32_t value) {
   if constexpr (std::same_as<Char, char>) {
     auto continuation = [&](std::uint32_t bits) {
       *out++ = static_cast<char>(0x80u | (bits & 0x3fu));
@@ -184,7 +184,7 @@ auto backslash_unescape_to(OutputIt out, std::basic_string_view<Char> input)
         length = input[1] == Char{'u'} ? 6 : 10;
         if (input.size() < length)
           TJG_THROW(std::invalid_argument("incomplete Unicode escape"));
-        auto value = std::uint32_t{0};
+        auto value = char32_t{0};
         for (std::size_t i = 2; i < length; ++i) {
           const auto digit = detail::backslash_hex_digit(input[i]);
           if (digit < 0)
