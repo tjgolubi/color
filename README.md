@@ -32,14 +32,19 @@ in styled UTF text must fit entirely within one text span.
 
 ## Current handoff
 
-The pushed feature branch `feat/Table` at `c310a0e` adds `table(data)` for
-styled cells. It is based on `fe45dce` and remains separate from `dev`.
-See the [table design](Design.md#table-formatter-on-feattable) and
-[local validation](BuildAndTest.md#table-formatter-validation). The branch
-includes `demo/AutoTable.cpp` and the reference in `doc/ref/color/table.md`.
-
 The local and pushed `dev` tips match at
-`fe45dcee555721990677701383c9054ad0c8cb0a`. It replaces `TJG_THROW` with
+`5dabf330443952b976039e7d3a68249f11e78cc8`. It integrates `feat/Table`
+at `7026fbc` as one squash with an identical tree. All nine platform
+jobs and guide publication passed. The formatter provides automatic and
+fixed widths, alignment, wrapping, hanging indents, configurable spacing,
+and ASCII or Unicode borders. See the [table design](Design.md#table-formatter)
+and [candidate validation](BuildAndTest.md#table-formatter-validation).
+
+The preceding fast-forward integration of `fix/Tagged` at `c6f8ff1`
+allows emphasis-only tags such as `<bold italic>`. Its tests cover all five
+character types. The rebased table candidate incorporates this fix.
+
+The earlier commit `fe45dce` replaces `TJG_THROW` with
 the inline function template `tjg::detail::Throw()`, preserving the thrown
 exception type and, with exceptions disabled, the diagnostic and original
 call-site location before aborting. All 28 local tests and the guide build
@@ -128,7 +133,7 @@ It also incorporates the formatting review and removes three redundant
 append and concatenation overloads. For a vector on the right of styled
 text, pass an explicit string view. See [Design.md](Design.md) for the
 conversion rules, embedded footprint goal, deferred UTF-8 output option,
-and table format specification on `feat/Table`.
+and the integrated table format specification.
 
 All 27 local CTest entries, all nine demo syntax checks, and the guide build
 passed with the restored aliases. All nine platform CI jobs passed on amended
@@ -273,14 +278,16 @@ overloads and the indexed `cube` and `gray` types. `term_color::gray` is the
 preferred name for terminal palette slot 8, with `term_color::bright_black`
 available as an alias. The user guide explains styling
 with nested groups, uses shorter styling expressions, and includes an SGR
-format-and-parse walkthrough. The repository includes nine demos.
+format-and-parse walkthrough. The repository includes ten demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 33 incorporates encoding-aware formatting and
+Marketing site version 34 incorporates encoding-aware formatting and
 printing, mixed-character styled text, span callbacks, the backslash codec,
 and the updated demos. It shows a
-cyan-padded UTF-8 label above a plain status line. The nine demo downloads
-match `dev` at `a93d18d`. The ostream comparison uses
+cyan-padded UTF-8 label above a plain status line. The AutoTable section
+shows automatic column layout, and the Tagged section explains combined
+emphasis tags. The ten demo downloads match `dev` at `5dabf33`.
+The ostream comparison uses
 `tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`
 commit on GitHub Pages.

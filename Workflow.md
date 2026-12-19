@@ -2,7 +2,7 @@
 
 [Document map](README.md)
 
-Updated December 18, 2026.
+Updated December 19, 2026.
 
 ## Authorization and scope
 
@@ -167,6 +167,11 @@ exceptions are enabled. With exceptions disabled, it reports `what()` and
 the original call-site source location through `assert_fail()` before
 aborting. The function replaces the former `TJG_THROW` macro and supports
 braced exception constructors with multiple arguments.
+
+Use Unicode escapes for box-drawing literals in the table formatter and
+its tests to avoid MSVC source-encoding diagnostics. When a compile-time
+branch returns unconditionally, put the alternate implementation in an
+explicit `else` block where needed to avoid MSVC C4702.
 
 Mark non-throwing operations `noexcept`. Use the existing
 `TJG_NOEXCEPT_UNLESS_BAD_ALLOC` policy where allocation failure is the sole

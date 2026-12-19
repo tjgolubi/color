@@ -59,6 +59,10 @@ operations preserve undecodable text where possible. Iterator operations
 support stop and strict policies and return the offending offset for
 resumption. Keep the codec constexpr-capable, including policy selection.
 
+Inline markup parsed by `tagged()` accepts space-separated emphasis names
+with or without colors. For example, `<bold italic>text</>` applies both
+attributes. Explicit `<color=...>` tags still require a color.
+
 ### Deferred UTF-8 output option
 
 Consider an opt-in build policy (working name `TJG_UTF8_OUTPUT`) for
@@ -70,7 +74,7 @@ Account for typed runtime argument stores and styled writers. Keep
 `format()` unchanged and apply any build policy consistently to the library
 and consumers. This option is deferred.
 
-## Table formatter on feat/Table
+## Table formatter
 
 `tjg::color::table(data)` borrows a multipass range of rows of styled
 text. Keep the data alive through rendering. The longest row determines
@@ -80,15 +84,15 @@ nothing. Callers style headings and cell backgrounds themselves.
 ### Format specification
 
 ```text
-table-spec  ::= ['#' | '='] [width] {'|' column-spec}
+table-spec  ::= ['#' | '='] [width] ['.' spacing] {'|' column-spec}
 column-spec ::= [[fill] align] [width] ['.' indent]
 align       ::= '<' | '>' | '^'
 ```
 
 ```cpp
 tjg::println("{}", table(data));
-tjg::println("{:#80|<20|^12|>8}", table(data));
-tjg::println(u8"{:=80|<20|^12|>8}", table(data));
+tjg::println("{:#80.3|<20|^12|>8}", table(data));
+tjg::println(u8"{:=80.3|<20|^12|>8}", table(data));
 ```
 
 | Flag   | Effect                                                         |
@@ -117,19 +121,24 @@ automatic sizing. Positive widths request cell space in display columns.
 Use ordinary string alignment and fill syntax. For example, `.<20` pads on
 the right with dots and `0>8` pads on the left with zeros.
 
-Widths and hanging indents accept nested replacement fields. The parser
-reserves `|` as a separator. It validates surplus specifications and ignores
-them during layout. Unspecified columns use automatic width, left alignment,
-space fill and no indent. The constexpr parser caches eight specifications
-without allocation and reparses only the overflow. Rendering allocates
-temporary vectors for column layout and the current row's lines.
+Widths, spacing, and hanging indents accept nested replacement fields.
+The parser reserves `|` as a separator. It validates surplus specifications
+and ignores them during layout. Unspecified columns use automatic width,
+left alignment, space fill and no indent. The constexpr parser caches eight
+specifications without allocation and reparses only the overflow.
+Rendering allocates temporary vectors for column layout and the current
+row's lines.
 
 ### Layout
 
 The default soft limit is 80 display columns. Stream insertion accepts a
-positive `std::setw()` as the limit. Columns have three spaces between them.
-Borders replace the middle space with a vertical line and add a line and
-one space at each outer edge.
+positive `std::setw()` as the limit. The overall `.N` selects the column
+spacing, including the vertical border when present. The default is two
+spaces without borders and one column with borders. Borderless spacing
+may be zero. Bordered spacing must be positive. Split the spaces remaining
+after the border into left and right cell padding, giving any extra space
+to the left. Apply the same padding at the outer borders. Borderless
+tables have no outer spacing.
 
 Start each automatic column at its longest explicit line from
 `measure_wrap()`. Preserve empty columns and their separators even at zero

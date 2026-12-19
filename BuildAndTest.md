@@ -409,28 +409,60 @@ Run the focused target with `ctest --test-dir build -R '^table-test$' -V`.
 The guide built locally and the examples matched their documented output.
 The link map for the narrow-only demo showed only the format, table and
 narrow word-wrap objects from the library. No Unicode tables were linked.
-Platform CI and guide publication are unverified for this feature branch.
+The final rebased candidate at
+`7026fbc9bbcd90d7bbc456a4ca6a421b52a9833a` is based on `c6f8ff1`.
+All nine platform jobs passed, including GCC ASan/UBSan.
+
+| Workflow | Configurations | Result |
+| --- | --- | --- |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50503215771) | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan | 5/5 passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50503233726) | LLVM 20/libc++ Debug and Release | 2/2 passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50503196231) | MSVC v143 x64 Debug and Release | 2/2 passed |
+
+The [guide build](https://github.com/tjgolubi/color/actions/runs/50501992368)
+passed on the earlier candidate `a197f3e` with publication skipped as
+configured. Its [Windows workflow](https://github.com/tjgolubi/color/actions/runs/50501964805)
+reported C2015 for a box-drawing character literal. Commit `825e244`
+uses Unicode escapes in the formatter and tests. The next
+[Windows workflow](https://github.com/tjgolubi/color/actions/runs/50502582186)
+reported C4702 in the fill parser with warnings treated as errors.
+Commit `7026fbc` places Unicode decoding in the explicit `else` branch
+of `if constexpr`, resolving both Windows configurations. The nine table
+regression cases passed locally after each fix.
+
+A focused footprint comparison on the developing table feature used
+MSYS2 GCC 16.2 and the unoptimized Debug archive. Stripped AutoTable
+variants occupied 656,896 bytes with Latin-1 and 752,640 bytes with UTF-8.
+The narrow link map excluded the Unicode grapheme and wrapping objects.
+These measurements depend on the compiler, build flags, and demo source.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `fe45dcee555721990677701383c9054ad0c8cb0a`,
-tree `1bfc5c40740c553699ac3054c61124fe92b7006d`. It replaces `TJG_THROW`
-with the inline function template `tjg::detail::Throw()`.
+Verified for `dev` commit `5dabf330443952b976039e7d3a68249f11e78cc8`,
+tree `953d277746f4548b1549e9905942eda829f90fe9`. It is the squash of
+`feat/Table` at `7026fbc` with the identical tested tree and parent
+`c6f8ff139322186f31db57d4f6e7c49294ac9374` (`fix/Tagged`).
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50436411071)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50436411052)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50436411062)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/50436411070) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50503875755)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50503875640)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50503875684)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50503875724) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
 
-The local refactor passed all 28 CTest entries and the guide build using
-`build.bash` on MSYS2 GCC 16.2. An isolated `-fno-exceptions` probe verified
+The preceding `fix/Tagged` change passed the local tagged regression
+suite and guide build. It allows emphasis-only shorthand tags and
+preserves validation for color tags.
+
+The earlier Throw refactor at `fe45dce` passed all nine platform jobs
+and guide publication. The local refactor passed all 28 CTest entries and
+the guide build using `build.bash` on MSYS2 GCC 16.2. An isolated
+`-fno-exceptions` probe verified
 that `Throw()` emits the caller's file and line and the exception message
 before terminating.
 
@@ -622,7 +654,7 @@ workflow for that branch. GitHub Pages publishes from pushes to `dev`.
 
 From the library checkout root, `make -C demo WrapTable && ./demo/WrapTable`
 builds and runs the wrapping demo. `make -C demo run` builds and runs all
-nine demos. `make -C demo Tagged && ./demo/Tagged` runs the tagged-prose
+ten demos. `make -C demo Tagged && ./demo/Tagged` runs the tagged-prose
 demo. `Result42Compare`
 and `TableDemoFmt` require a built copy of {fmt}. The Makefile builds and links the
 color archive, using `TJG_BUILD=../build` and `TJG_LIB=$(TJG_BUILD)/libcolor.a`

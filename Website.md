@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md) · [Build and test](BuildAndTest.md)
 
-Updated December 18, 2026.
+Updated December 19, 2026.
 
 ## Purpose and audience
 
@@ -33,7 +33,11 @@ leading with CI status, implementation details, or long feature inventories.
 The homepage quickly shows a small complete program printing "The result is
 42 bytes." with an underlined sentence and red number; expected output is
 immediately below the code. It also shows simple status and emphasis examples.
-The homepage shows the dashboard and WrapTable screenshots. At `#wrap-table`,
+The homepage shows the dashboard and WrapTable screenshots. At `#auto-table`,
+the AutoTable example shows automatic sizing, Unicode borders, a double
+heading rule, alignment, and a hanging indent. Its complete runnable source
+is downloadable. Links lead to the table guide and API reference.
+At `#wrap-table`,
 visitors can download `WrapTable.cpp`, read its GitHub source, or follow the
 guide walkthrough. The demo shows multiline styled cells and Unicode display
 width in a layout defined by the example program, four-column hanging indents
@@ -44,7 +48,8 @@ links to the `wrapped()` and Xterm palette references. At `#tagged-demo`,
 the terminal screenshot and full `Tagged.cpp` code block each use the section
 width, with the screenshot first. The code block has a copy button. Links lead
 to the walkthrough, source download, GitHub source, and the `tagged()` API
-reference. Keep the marketing copy focused on visible results and examples.
+reference. The section also explains combined emphasis tags such as
+`<bold italic>`. Keep the marketing copy focused on visible results and examples.
 At `#span-callbacks`, a runnable example uses `transform_spans()` with the
 effective style to uppercase only the bold word, and links to read-only
 span traversal. At `#backslash-codec`, an example uses `bs_encode()` and
@@ -109,8 +114,8 @@ cropped terminal screenshot with `Request ID: 002a — completed`.
 `dist/assets/wrap-table.png` matches `demo/WrapTable.png` (1040 × 651).
 `dist/assets/tagged-demo.png` matches `demo/Tagged.png` (1040 × 698).
 
-All nine demo downloads in `dist/examples/` match `dev` at
-`a93d18d6e9ea54245d44f9e84f3473f7baadfb2d`. That directory also contains
+All ten demo downloads in `dist/examples/` match `dev` at
+`5dabf330443952b976039e7d3a68249f11e78cc8`. That directory also contains
 the site's quick-start program. The result page displays excerpts
 from `Result42Compare.cpp`. The three dashboard pages show complete sources
 using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`, or
@@ -119,7 +124,7 @@ downloads, and source links together after an accepted demo update.
 
 ## Last recorded public deployment
 
-Sites confirmed that version 33 succeeded on December 18, 2026 at 9:04 p.m.
+Sites confirmed that version 34 succeeded on December 19, 2026 at 9:38 a.m.
 CST. The source commit was pushed and the matching archive was saved before
 deployment. Sites metadata confirmed the public audience.
 
@@ -127,19 +132,24 @@ deployment. Sites metadata confirmed the public audience.
 | ---------------- | ----------------------------------------------------------------------------------- |
 | Site URL         | https://color-kit-cpp23.tjgolubi.chatgpt.site                                       |
 | Project ID       | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02`                                          |
-| Version          | 33                                                                                  |
-| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_5378305743b48191bd250d6b9b11c05f` |
-| Deployment ID    | `appgdep_6b25f450dea0819195d345688b7e49c0`                                          |
-| Source commit    | `6112a218d90163c28d91b9dd62732d9131865192`                                          |
+| Version          | 34                                                                                  |
+| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_1e789dbdc190819193f3c985eb143f26` |
+| Deployment ID    | `appgdep_6b26a4fd69d08191b214be92f32cbde3`                                          |
+| Source commit    | `8e6665cab1d867a1d40867e0050a5321e5b321c4`                                          |
 | Audience         | Public                                                                              |
 
 ## Verification and current handoff
 
-The version 33 website update verified all nine downloads byte for byte
-against `a93d18d` and checked all 66 table comparison excerpts and their
+The version 34 website update verified all ten downloads byte for byte
+against `5dabf33` and checked all 66 table comparison excerpts and their
 line ranges. The pinned source links reference the integrated `dev` commit.
-The demo sources and screenshots match version 32. The five pages passed
-checks of 87 local links and assets.
+AutoTable is the new demo, and WrapTable's local class was renamed
+`styled_table` to avoid a name collision. Existing comparison sources
+and screenshots remain current. The five pages passed checks of 89 local
+links and assets. AutoTable compiled and ran against the integrated
+archive, and its displayed output follows the program's actual result.
+The table guide and API reference targets existed in the freshly generated
+guide. The local preview returned HTTP 200 with the new section present.
 
 The two new homepage examples compiled and ran with MSYS2 GCC and the
 integrated archive. The span callback example produced `READY / Set`.
@@ -154,17 +164,16 @@ centers it in a 10-column cyan field, and prints plain `Ready` on the next
 line. It uses `u8styled_text` for the UTF-8 label and a UTF-8 format
 string. For version 32, both it and the quick-start program compiled and
 ran with MSYS2 GCC against the integrated archive, producing byte-for-byte
-identical output to version 31. These examples are unchanged in version 33.
+identical output to version 31. These examples are unchanged in version 34.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/50436411070)
-for `dev` commit `fe45dce`. The publication includes the encoding-aware
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/50503875724)
+for `dev` commit `5dabf33`. The publication includes the encoding-aware
 formatting and printing, mixed-character construction, append, transcoding,
 concrete aliases, backslash codec, and styled-text span callback documentation.
-It also updates the word-wrap failure description for the `Throw()`
-refactor. Showcase version 33 and its pinned comparison sources remain
-appropriate because the refactor leaves the public examples unchanged.
+It also includes the `Throw()` refactor, combined emphasis in shorthand
+tags, automatic styled tables, and configurable table spacing.
 
 The [beta guide build](https://github.com/tjgolubi/color/actions/runs/50060183935)
 passed at `beta/TaskWarrior` commit `c36d8cb`. It includes span traversal,
@@ -214,7 +223,7 @@ The guide has six tabs named Overview, Text Styles, Styled Text, Styled
 Formatting, Unicode, and API Reference.
 The published [Styled Formatting page](https://tjgolubi.github.io/color/format.html#low-level-sgr-formatting)
 ends with Low-level SGR formatting and links its first mention of SGR in the
-section text to the Select Graphic Rendition reference. Showcase version 33
+section text to the Select Graphic Rendition reference. Showcase version 34
 remains current. See [BuildAndTest.md](BuildAndTest.md#current-dev-validation)
 for the guide and CI results.
 
