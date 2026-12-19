@@ -89,6 +89,13 @@ TYPED_TEST(Tagged, NamedAndShorthandStyles) {
     + T::leaf("x", underline()) + T::leaf("x", strike()));
   T::check("<emphasis=blink|reverse, conceal>x</emphasis>",
     T::leaf("x", blink(reverse(conceal()))));
+  T::check("<bold italic>x</>",
+    T::leaf("x", bold(italic())));
+  T::check("<underline bold italic>x</>",
+    T::leaf("x", underline(bold(italic()))));
+  auto red = T::leaf("a") + T::leaf("b", bold(italic())) + T::leaf("c");
+  red.style(fg(rgb::red));
+  T::check("<red>a<bold italic>b</>c</>", red);
   T::check("<bold red underline on dark_blue>x</>",
     T::leaf("x", bold(underline(text_style{rgb::red, rgb::dark_blue}))));
   T::check("<color = bold red on underline dark_blue >x</color>",
@@ -135,6 +142,8 @@ TYPED_TEST(Tagged, LiteralAndMalformedMarkup) {
        "<color=redd>hello</color>", "<red bold underine>warning</>",
        "<color=red on>x</color>", "<red blue>x</>", "<red on blue on cyan>x</>",
        "<red>warn</red>", "<emphasis=bold unknown>x</emphasis>",
+       "<bold italic unknown>x</>", "<bold italic on>x</>",
+       "<color=bold italic>x</color>",
        "<b>unmatched", "</>", "</br>", "<i x>x</i>"})
     T::check(markup, T::leaf(markup));
   T::check("<b>bad</i>good</b>", T::leaf("bad</i>good", bold()));
@@ -244,6 +253,13 @@ TEST(TaggedOverloads, StringLiteralsAndStrings) {
   EXPECT_EQ(tagged(L"<b>text</b>"), wide);
   EXPECT_EQ(tagged(std::string{"<b>text</b>"}), narrow);
   EXPECT_EQ(tagged(std::wstring{L"<b>text</b>"}), wide);
+}
+
+TEST(TaggedOverloads, UnicodeEmphasisOnlyTags) {
+  const auto style = bold(italic());
+  EXPECT_EQ(tagged(u8"<bold italic>x</>"), (u8styled_text{u8"x", style}));
+  EXPECT_EQ(tagged(u"<bold italic>x</>"), (u16styled_text{u"x", style}));
+  EXPECT_EQ(tagged(U"<bold italic>x</>"), (u32styled_text{U"x", style}));
 }
 
 TEST(TaggedNarrow, WrappedProse) {

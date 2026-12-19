@@ -652,6 +652,7 @@ The outer tag sets cyan. The inner tag makes “long notes” yellow, and
 `**` makes it bold. Each closer restores the enclosing style.
 
 - `<bold white on dark_blue>Heading</>` sets both colors and adds bold.
+- `<bold italic>Text</>` adds both bold and italic.
   Start with `on` to set only the background, as in `<on dark_blue>text</>`.
 - `<color=white on dark_blue>text</color>` uses the same color syntax. Use
   `</color>` or `</>` to close an explicit color tag. Close a shorthand

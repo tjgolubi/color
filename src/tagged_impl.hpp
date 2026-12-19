@@ -280,7 +280,7 @@ auto parse_colors(std::basic_string_view<Char> text, bool named) noexcept
     }
   }
   if (seen_on && !style.has_bg()) return std::nullopt;
-  if (!seen_on && !style.has_fg() && (named || !style.is_absolute()))
+  if (named && !seen_on && !style.has_fg())
     return std::nullopt;
   return style;
 } // parse_colors

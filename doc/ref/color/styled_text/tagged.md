@@ -53,6 +53,7 @@ style. Closing a tag restores the enclosing style.
 | `<color=cyan>text</color>`          | Sets the foreground.              |
 | `<on dark_blue>text</>`             | Sets the background.              |
 | `<b>text</b>`                       | Adds bold.                        |
+| `<bold italic>text</>`             | Adds bold and italic.             |
 | `<emphasis=bold, underline>text</>` | Combines emphasis attributes.     |
 | `<absolute blue>text</>`            | Sets blue on a fresh style scope. |
 
@@ -64,8 +65,9 @@ The `term_` names use [terminal palette slots](../colors/term_color.md).
 Fixed Xterm RGB names use `xterm_`, as in `xterm_red`. Close shorthand color
 tags with `</>`. Explicit `<color=…>` tags accept `</color>` or `</>`.
 
-Use the names in [`emphasis`](../text_style/emphasis.md) as standalone tags
-or in an `<emphasis=…>` list separated by `,` or `|`. The short tags `<b>`,
+Use the names in [`emphasis`](../text_style/emphasis.md) as standalone tags,
+as space-separated names in a single tag, or in an `<emphasis=…>` list
+separated by `,` or `|`. The short tags `<b>`,
 `<i>`, `<u>`, and `<s>` mean bold, italic, underline, and strike.
 `<absolute>text</absolute>` starts from terminal defaults. The `absolute`
 keyword can also appear alongside colors or emphasis.
