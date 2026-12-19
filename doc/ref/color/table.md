@@ -88,6 +88,15 @@ Extra specifications must parse but do not add columns. The separator
   indexing.
   Invalid syntax and invalid dynamic dimensions produce `std::format_error`.
 
+For example, all five dimensions in the following format string are dynamic.
+
+```cpp
+tjg::println(u8"{:#{}.{}|>{}|<{}.{}}", table(data), 42, 3, 4, 0, 2);
+```
+
+The overall width is 42, spacing is 3, the first column is four columns
+wide, and the second uses automatic width with a two-column hanging indent.
+
 Cells start at the top of their row. Shorter cells receive padding up to
 the height of the tallest cell. Formatting includes the final column's
 padding and omits the final newline. Stream insertion consumes a positive

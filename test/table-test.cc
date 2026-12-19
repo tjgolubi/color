@@ -63,6 +63,8 @@ TEST(table_test, dynamic_and_uncached_columns) {
                         report, 80, 1, 3, 4, 0, "!"), expected);
   EXPECT_EQ(std::format("{0:{1}|{2}||||||||.>{3}|_<{4}.{5}}!",
                         report, 80, 1, 3, 4, 0), expected);
+  EXPECT_EQ(tjg::format("{:{}.{}|{}||||||||.>{}|_<{}.{}}{}",
+                        report, 80, 2, 1, 3, 4, 0, "!"), expected);
   EXPECT_THROW((void)std::vformat("{:|?}", std::make_format_args(report)),
                std::format_error);
   EXPECT_THROW(tjg::format("{:|{}}", report, -1), std::format_error);
@@ -147,6 +149,8 @@ TEST(table_test, column_spacing) {
   const styled_text words[][2] = {{"abcd efgh", "X"}};
   EXPECT_EQ(tjg::format("{:#12.3}", table(words)),
             "+------+---+\n| abcd | X |\n| efgh |   |\n+------+---+");
+  EXPECT_EQ(tjg::format("{:#{}.{}|<{}.{}}", table(words), 14, 3, 6, 2),
+            "+--------+---+\n| abcd   | X |\n|   efgh |   |\n+--------+---+");
   const styled_text single[][1] = {{"X"}};
   EXPECT_EQ(tjg::format("{:#.2}", table(single)),
             "+--+\n| X|\n+--+");
