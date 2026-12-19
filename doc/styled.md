@@ -559,6 +559,38 @@ tjg::println(stdout, "{:20.2}", wrapped(item));
 `wrapped()` writes newlines between the lines. Use `tjg::println()` or insert
 `'\n'` yourself when you want a final newline.
 
+### Tables
+
+Pass a two-dimensional array of styled cells to [`table()`](ref/color/table.md).
+The `=` flag draws a double rule under the headings. Here `>3` right-aligns
+the ID, `^` centers the team name, and `<0.2` gives the task an automatic
+width and a two-column hanging indent.
+
+```cpp
+using namespace tjg::color;
+const u8styled_text tasks[][3] = {
+  {bold("ID"), bold("Team"), bold("Task")},
+  {"17", u8"東京", "Check the packaging instructions on a clean machine."},
+  {"42", "Paris", underline("Publish the guide.")}
+};
+tjg::println(u8"{:={}|>3|^|<0.2}", table(tasks), 42);
+```
+
+```text
+┌─────┬───────┬──────────────────────────┐
+│  ID │ Team  │ Task                     │
+╞═════╪═══════╪══════════════════════════╡
+│  17 │ 東京  │ Check the packaging      │
+│     │       │   instructions on a      │
+│     │       │   clean machine.         │
+├─────┼───────┼──────────────────────────┤
+│  42 │ Paris │ Publish the guide.       │
+└─────┴───────┴──────────────────────────┘
+```
+
+Use `#` for single rules throughout or omit the flag for a borderless table.
+Run the [AutoTable demo](demos.md) to see the styles.
+
 ### Debug output
 
 Use `{:?}` to inspect stored styles and nested groups without rendering SGR.

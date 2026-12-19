@@ -1,4 +1,5 @@
 /// @copyright 2026 Terry Golubiewski, all rights reserved.
+#include <tjg/color/bits/table-layout.hpp>
 #include "word_wrap_impl.hpp"
 
 namespace tjg::color::detail {
@@ -15,6 +16,14 @@ auto wrap_for_formatting(const wstyled_text& text, std::size_t width,
 {
   return styled_text_word_wrapper::wrap(text, width, indent, false);
 }
+
+template auto truncate_table_lines(
+    const basic_styled_text<char>&, std::size_t)
+  -> std::vector<basic_styled_text<char>>;
+
+template auto truncate_table_lines(
+    const basic_styled_text<wchar_t>&, std::size_t)
+  -> std::vector<basic_styled_text<wchar_t>>;
 
 } // tjg::color::detail
 

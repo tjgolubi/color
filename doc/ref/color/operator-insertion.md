@@ -51,6 +51,12 @@ Inserts the result of [`wrapped()`](wrapped.md) into a narrow or wide stream. A 
 width set with `std::setw()` supplies the wrap width and is consumed by the
 insertion. The default is 80 display columns.
 
+### Tables
+
+Inserting [`table(rows)`](table.md) consumes a positive `std::setw()` as
+the table width. The default is 80 columns. Use a format string to
+select borders and per-column alignment.
+
 ### Operand summary
 
 | Right operand                                                 | Output                                                                                                          |

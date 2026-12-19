@@ -1,6 +1,7 @@
 #pragma once
 
 #include <tjg/color/bits/color-ostream.hpp>
+#include <tjg/color/bits/table-format.hpp>
 #include <tjg/color/bits/style_writer.hpp>
 #include <tjg/color/bits/sgr_writer.hpp>
 #include <tjg/color/bits/html_writer.hpp>

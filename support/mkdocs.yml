@@ -84,6 +84,7 @@ nav:
           - ref/color/vformat_to.md
           - ref/color/vprint.md
           - ref/color/wrapped.md
+          - ref/color/table.md
           - Colors:
               - Overview: ref/color/colors/index.md
               - Xterm-default palette: ref/color/colors/xterm-palette.md

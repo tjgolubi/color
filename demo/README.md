@@ -34,6 +34,7 @@ Use an ANSI-capable terminal to see the styling.
 | [TableDemoFmt](TableDemoFmt.cpp)         | The dashboard with {fmt}.                                         |
 | [TableDemoOstream](TableDemoOstream.cpp) | Stream insertion with a [centered Status column](../doc/table-demo.md#center-a-cell-with-stream-insertion). |
 | [Tagged](Tagged.cpp)                    | Inline tags, Markdown-like emphasis, and wrapped alignment.       |
+| [AutoTable](AutoTable.cpp)             | Automatic widths, a heading rule, and a hanging indent.           |
 | [WrapTable](WrapTable.cpp)             | Wrapped cells with left, center, and right alignment.             |
 
 `StyledTextDemo` prints the same styled line with underlay first and overlay

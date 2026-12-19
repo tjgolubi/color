@@ -522,4 +522,29 @@ struct styled_text_word_wrapper {
   }
 }; // styled_text_word_wrapper
 
+// Narrow cells keep explicit line breaks. Consume the rest of each line
+// after the first symbol that doesn't fit, even if later symbols would.
+template<StyledChar Char>
+auto truncate_table_lines(const basic_styled_text<Char>& cell, std::size_t width)
+  -> std::vector<basic_styled_text<Char>>
+{
+  using wrapper = styled_text_word_wrapper;
+  auto tokens = std::vector<token>{};
+  const auto records = wrapper::collect(cell, tokens);
+  auto lines = std::vector<basic_styled_text<Char>>{};
+  for (std::size_t first = 0; first < tokens.size();) {
+    auto last = first;
+    auto remaining = width;
+    while (last < tokens.size() && tokens[last].kind != token_kind::newline
+           && tokens[last].columns <= remaining) {
+      remaining -= tokens[last++].columns;
+    }
+    lines.push_back(wrapper::reconstruct(records, tokens, {first, last}, 0));
+    while (last < tokens.size() && tokens[last].kind != token_kind::newline)
+      ++last;
+    first = last + 1;
+  }
+  return lines;
+}
+
 } // tjg::color::detail
