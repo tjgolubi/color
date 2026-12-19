@@ -33,6 +33,10 @@ public:
   auto transform(F&& function) -> basic_styled_text&;
   template<typename F>
   void for_each(F&& function) const;
+  template<typename F>
+  auto transform_spans(F&& function) -> basic_styled_text&;
+  template<typename F>
+  void for_each_span(F&& function) const;
   auto operator+=(basic_styled_text rhs) -> basic_styled_text&;
 
   friend bool operator==(const basic_styled_text&, const basic_styled_text&);
@@ -97,6 +101,8 @@ The style mutators and `operator+=` return `*this`. For rendering, include [`<tj
 | [`plain_text`](plain_text.md)                   | Returns an independent string containing the text in order.                         |
 | [`transform`](transform.md)                     | Replaces text in place with a callable while preserving styles.                    |
 | [`for_each`](for-each.md)                       | Visits each text unit with a read-only callback.                                     |
+| [`transform_spans`](transform-spans.md)          | Replaces complete text spans while preserving their styles.                         |
+| [`for_each_span`](for-each-span.md)              | Visits complete text spans with a read-only callback.                                |
 | [`operator+=`](operator-addition-assignment.md) | Appends `rhs`, preserving the styles of the original pieces, and returns `*this`.   |
 
 ## Non-member functions
@@ -125,6 +131,7 @@ outermost style stays unchanged.
 | [`strike`](../strike.md)                    | Applies crossed-out text.                                               |
 | [`strip_ansi`](../../sgr/strip_ansi.md)     | Removes escape sequences while preserving styles and grouping.          |
 | [`display_width`](../../display_width.md) | Measures columns for field padding.                                    |
+| [`utf_transcode`](../utf_transcode.md)       | Converts the text encoding while preserving styles and grouping.       |
 | [`measure_wrap`](../measure_wrap.md)      | Measures explicit lines and wrap opportunities.                        |
 | [`word_wrap`](../word_wrap.md)              | Wraps text into lines by display width while preserving styles.         |
 | [Styled string utilities](../string-utilities.md) | Split, trim, compare, change case, or align styled values.              |

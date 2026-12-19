@@ -1,5 +1,6 @@
 #include "tjg/color/styled_text.hpp"
 #include "tjg/color/bits/strip_ansi-style_text.hpp"
+#include "tjg/utf_transcode.hpp"
 #include "test-support.h"
 
 #include <stdexcept>
@@ -926,4 +927,246 @@ TEST(styled_text_test, for_each_visits_utf_graphemes_within_spans) {
   EXPECT_EQ(seen, (std::vector<std::u8string_view>{u8"e\u0301", u8"x\u0301",
                                                   u8"!"}));
   u8styled_text{}.for_each([](std::u8string_view) { ADD_FAILURE(); });
+}
+
+namespace {
+
+template<typename Char>
+void check_span_callbacks() {
+  using namespace tjg::color;
+  using node = basic_styled_text<Char>;
+  using view = std::basic_string_view<Char>;
+  const auto first = node{text<Char>("ab"), bold()};
+  const auto second = node{text<Char>("cd"), underline()};
+  const auto third = node{text<Char>("ef"), italic()};
+  auto value = first + absolute(second + third);
+  value.style(fg(term_color::red));
+  const auto original = value;
+  const auto cached = value.text_view();
+
+  auto spans = std::vector<view>{};
+  std::as_const(value).for_each_span([&](view span) { spans.push_back(span); });
+  ASSERT_EQ(spans.size(), 3u);
+  EXPECT_EQ(spans[0], first.text_view());
+  EXPECT_EQ(spans[1], second.text_view());
+  EXPECT_EQ(spans[2], third.text_view());
+
+  auto styles = std::vector<text_style>{};
+  value.for_each_span([&](view, const text_style& style) {
+    styles.push_back(style);
+  });
+  ASSERT_EQ(styles.size(), 3u);
+  EXPECT_EQ(styles, (std::vector<text_style>{fg(term_color::red).bold(),
+                                   absolute(underline()), absolute(italic())}));
+
+  auto units = std::vector<text_style>{};
+  value.for_each([&](auto, const text_style& style = {}) {
+    units.push_back(style);
+  });
+  EXPECT_EQ(units, (std::vector<text_style>{styles[0], styles[0],
+                    styles[1], styles[1], styles[2], styles[2]}));
+  auto unit_copy = value;
+  unit_copy.transform([](auto unit, const text_style& style = {}) -> Char {
+    if (style.is_underline()) return Char{'*'};
+    if constexpr (std::same_as<decltype(unit), Char>) return unit;
+    else return unit.front();
+  });
+  EXPECT_EQ(unit_copy.text_view(), text<Char>("ab**ef"));
+  EXPECT_EQ(value.text_view().data(), cached.data());
+
+  EXPECT_EQ(&value.transform_spans([](view span) { return span; }), &value);
+  EXPECT_EQ(value.text_view().data(), cached.data());
+  EXPECT_TRUE(strictly_equal(value, original));
+
+  value.transform_spans([](view span, const text_style& style) -> view {
+    return style.is_underline() ? span.substr(1) : span;
+  });
+  auto expected = first + absolute(node{text<Char>("d"), underline()} + third);
+  expected.style(fg(term_color::red));
+  EXPECT_TRUE(strictly_equal(value, expected));
+  EXPECT_EQ(value.text_view(), text<Char>("abdef"));
+  auto current = std::vector<view>{};
+  value.for_each_span([&](view span) { current.push_back(span); });
+  ASSERT_EQ(current.size(), 3u);
+  EXPECT_EQ(current[0].data(), spans[0].data());
+  EXPECT_EQ(current[2].data(), spans[2].data());
+  EXPECT_EQ(original.text_view(), text<Char>("abcdef"));
+
+  value.transform_spans([](view span) { return span.front(); });
+  EXPECT_EQ(value.text_view(), text<Char>("ade"));
+  value.transform_spans([](view span) {
+    return span.front() == Char{'d'} ? std::basic_string<Char>{}
+                                   : std::basic_string<Char>{span};
+  });
+  EXPECT_EQ(value.text_view(), text<Char>("ae"));
+  const auto empty = std::basic_string<Char>{};
+  value.transform_spans([&](view) { return empty.c_str(); });
+  EXPECT_TRUE(value.empty());
+  EXPECT_TRUE(value.text_view().empty());
+  value.for_each_span([](view) { ADD_FAILURE(); });
+  value.transform_spans([](view) { ADD_FAILURE(); return Char{'x'}; });
+}
+
+} // namespace
+
+TEST(styled_text_test, span_callbacks_for_all_character_types) {
+  check_span_callbacks<char>();
+  check_span_callbacks<wchar_t>();
+  check_span_callbacks<char8_t>();
+  check_span_callbacks<char16_t>();
+  check_span_callbacks<char32_t>();
+}
+
+TEST(styled_text_test, unit_callbacks_receive_effective_style_per_grapheme) {
+  using namespace tjg::color;
+  auto value = underlay(bg(term_color::blue),
+                      bold(u8"e\u0301!") + absolute(underline(u8"\u754c?")));
+  auto seen = std::vector<std::u8string_view>{};
+  auto styles = std::vector<text_style>{};
+  value.for_each([&](std::u8string_view cluster, const text_style& style) {
+    seen.push_back(cluster);
+    styles.push_back(style);
+  });
+  EXPECT_EQ(seen, (std::vector<std::u8string_view>{u8"e\u0301", u8"!",
+                                                  u8"\u754c", u8"?"}));
+  const auto inherited = bg(term_color::blue).bold();
+  const auto isolated = absolute(underline());
+  EXPECT_EQ(styles, (std::vector<text_style>{inherited, inherited,
+                                            isolated, isolated}));
+  value.transform([](std::u8string_view cluster, const text_style& style)
+    -> std::u8string_view
+  {
+    return style.is_bold() && cluster == u8"e\u0301" ? u8"E\u0301" : cluster;
+  });
+  const auto expected = underlay(bg(term_color::blue),
+                     bold(u8"E\u0301!") + absolute(underline(u8"\u754c?")));
+  EXPECT_TRUE(strictly_equal(value, expected));
+}
+
+TEST(styled_text_test, transform_spans_preserves_text_when_callback_throws) {
+  using namespace tjg::color;
+  auto value = styled_text{"ab", bold()} + styled_text{"cd", underline()};
+  const auto original = value;
+  const auto cached = value.text_view();
+  EXPECT_THROW(value.transform_spans([](std::string_view,
+                                        const text_style& style) {
+    if (style.is_underline()) throw std::runtime_error{"callback failed"};
+    return "AB";
+  }), std::runtime_error);
+  EXPECT_TRUE(strictly_equal(value, original));
+  EXPECT_EQ(value.text_view().data(), cached.data());
+}
+
+TEST(styled_text_test, span_callbacks_prefer_effective_style_and_restore_groups) {
+  using namespace tjg::color;
+  using enum term_color;
+  const auto root_style = fg(red).bg(blue).bold();
+  const auto isolated_style = absolute(fg(green).italic());
+  auto value = underline("a")
+             + underlay(isolated_style, styled_text{"b"} + bold("c"))
+             + styled_text{"d", fg(yellow)};
+  value.style(root_style);
+
+  auto seen = std::vector<text_style>{};
+  value.for_each_span([&](std::string_view, const text_style& style = {}) {
+    seen.push_back(style);
+  });
+  EXPECT_EQ(seen, (std::vector<text_style>{text_style{root_style}.underline(),
+                    isolated_style, text_style{isolated_style}.bold(),
+                    text_style{root_style}.fg(yellow)}));
+
+  const auto old_view = value.text_view();
+  const auto before = value;
+  value.transform_spans([](std::string_view span, const text_style& style = {}) {
+    return style.is_absolute() ? std::string_view{""} : span;
+  });
+  EXPECT_EQ(value.text_view(), "ad");
+  EXPECT_EQ(before.text_view(), "abcd");
+  EXPECT_NE(value.text_view().data(), old_view.data());
+  EXPECT_EQ(value.style(), root_style);
+}
+
+namespace {
+
+template<typename Char, typename From = Char>
+auto transcoding_fixture() -> tjg::color::basic_styled_text<Char> {
+  using namespace tjg::color;
+  using node = basic_styled_text<Char>;
+  // The source encoding may already have substituted unrepresentable text.
+  const auto encode = [](std::u32string_view value) {
+    return tjg::utf_transcode<Char>(tjg::utf_transcode<From>(value));
+  };
+  const auto first = node{encode(
+              std::u32string_view{U"A\0\u00e9\u754c\U0001f600", 5}), bold()};
+  const auto second = node{encode(U"e\u0301"), underline()};
+  const auto empty = node{encode(U"\x1b[0m"), italic()};
+  const auto group = underlay(bg(term_color::blue),
+                             first + absolute(second + empty));
+  return strip_ansi(group + node{encode(U"end")});
+}
+
+template<typename To, typename From>
+void check_styled_transcode() {
+  using namespace tjg::color;
+  const auto source = transcoding_fixture<From>();
+  const auto cached = source.text_view();
+  auto converted = tjg::color::utf_transcode<To>(source);
+  static_assert(std::same_as<decltype(converted), basic_styled_text<To>>);
+  EXPECT_TRUE(strictly_equal(converted, (transcoding_fixture<To, From>())));
+  EXPECT_TRUE(strictly_equal(source, transcoding_fixture<From>()));
+  EXPECT_EQ(source.text_view().data(), cached.data());
+
+  const auto empty = basic_styled_text<From>{}.style(absolute(bold()));
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<To>(empty),
+                          basic_styled_text<To>{}.style(absolute(bold()))));
+
+  // 0xff is valid in Latin-1 and malformed in UTF-8. A lone surrogate is
+  // malformed in UTF-16 and UTF-32.
+  constexpr auto unit = std::same_as<From, char> || std::same_as<From, char8_t>
+                      ? 0xff : 0xd800;
+  const auto units = std::basic_string<From>{static_cast<From>(unit),
+                                             From{0}, From{'x'}};
+  const auto input = basic_styled_text<From>{units, underline()};
+  const auto expected = basic_styled_text<To>{tjg::utf_transcode<To>(units),
+                                               underline()};
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<To>(input), expected));
+}
+
+template<typename From>
+void check_styled_transcode_from() {
+  check_styled_transcode<char, From>();
+  check_styled_transcode<wchar_t, From>();
+  check_styled_transcode<char8_t, From>();
+  check_styled_transcode<char16_t, From>();
+  check_styled_transcode<char32_t, From>();
+}
+
+} // namespace
+
+TEST(styled_text_test, utf_transcode_preserves_structure_and_encoding_rules) {
+  check_styled_transcode_from<char>();
+  check_styled_transcode_from<wchar_t>();
+  check_styled_transcode_from<char8_t>();
+  check_styled_transcode_from<char16_t>();
+  check_styled_transcode_from<char32_t>();
+}
+
+TEST(styled_text_test, utf_transcode_keeps_span_boundaries) {
+  using namespace tjg::color;
+  const auto source = bold(std::u8string{char8_t{0xc2}})
+                    + underline(std::u8string{char8_t{0xa2}});
+  const auto utf8 = tjg::color::utf_transcode<char8_t>(source);
+  EXPECT_TRUE(strictly_equal(utf8, source));
+  const auto utf32 = tjg::color::utf_transcode<char32_t>(source);
+  EXPECT_TRUE(strictly_equal(utf32, bold(U"\ufffd") + underline(U"\ufffd")));
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<char>(source),
+                            bold("?") + underline("?")));
+  EXPECT_EQ(source.plain_text(), (std::u8string{char8_t{0xc2}, char8_t{0xa2}}));
+
+  const auto latin1 = bold("\xc2") + underline("\xa2");
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<char8_t>(latin1),
+                            bold(u8"\u00c2") + underline(u8"\u00a2")));
+  EXPECT_TRUE(strictly_equal(tjg::color::utf_transcode<char32_t>(latin1),
+                            bold(U"\u00c2") + underline(U"\u00a2")));
+  EXPECT_EQ(latin1.plain_text(), "\xc2\xa2");
 }
