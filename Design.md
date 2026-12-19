@@ -1,6 +1,6 @@
 # Design overview
 
-[Coordination home](README.md) · Updated December 18, 2026.
+[Coordination home](README.md) · Updated December 19, 2026.
 
 {color} lets callers compose styled text and control how it appears on a
 destination. Keep simple uses concise and let applications choose when to
@@ -70,19 +70,18 @@ Account for typed runtime argument stores and styled writers. Keep
 `format()` unchanged and apply any build policy consistently to the library
 and consumers. This option is deferred.
 
-## Table formatter proposal
+## Table formatter on feat/Table
 
-The proposed `table(data)` takes a rectangular two-dimensional collection
-of styled text. Aim for useful automatic layout with few controls. Callers
-can underline headings or underlay backgrounds on their cells. Preserve
-these styles through wrapping and alignment. The existing WrapTable demo
-lays out its own cells and provides a useful comparison.
+`tjg::color::table(data)` borrows a multipass range of rows of styled
+text. Keep the data alive through rendering. The longest row determines
+the column count. Missing cells are empty. A table with no columns emits
+nothing. Callers style headings and cell backgrounds themselves.
 
 ### Format specification
 
 ```text
 table-spec  ::= ['#' | '='] [width] {'|' column-spec}
-column-spec ::= [[fill] align] [width]
+column-spec ::= [[fill] align] [width] ['.' indent]
 align       ::= '<' | '>' | '^'
 ```
 
@@ -105,11 +104,11 @@ and `-`, replacing `-` with `=` in the heading rule. With Unicode output,
 use single box lines and mixed junctions for the double heading rule.
 
 ```text
-+------+-----+   ┌──────┬─────┐
-|Name  |Count|   │Name  │Count│
-+======+=====+   ╞══════╪═════╡
-|A     |    3|   │A     │    3│
-+------+-----+   └──────┴─────┘
++------+-------+   ┌──────┬───────┐
+| Name | Count |   │ Name │ Count │
++======+=======+   ╞══════╪═══════╡
+| A    |     3 |   │ A    │     3 │
++------+-------+   └──────┴───────┘
 ```
 
 The initial width is the overall display budget, including borders and
@@ -118,15 +117,28 @@ automatic sizing. Positive widths request cell space in display columns.
 Use ordinary string alignment and fill syntax. For example, `.<20` pads on
 the right with dots and `0>8` pads on the left with zeros.
 
-### Layout ideas and open questions
+Widths and hanging indents accept nested replacement fields. The parser
+reserves `|` as a separator. It validates surplus specifications and ignores
+them during layout. Unspecified columns use automatic width, left alignment,
+space fill and no indent. The constexpr parser caches eight specifications
+without allocation and reparses only the overflow. Rendering allocates
+temporary vectors for column layout and the current row's lines.
 
-Start with an 80-column budget like `wrapped()`, left and top alignment,
-and two spaces between borderless columns. Consider measuring cells with
-`measure_wrap()`, allocating widths separately from rendering, then using
-`word_wrap()` and aligning each line. Keep UTF graphemes within their spans.
+### Layout
 
-Decide whether requested widths may shrink, how to handle insufficient
-space and the four-column wrapping minimum, and what to do with ragged
-rows or excess specifications. Also open are dynamic widths, stream
-support, heading padding, and parsing a literal `|` as a fill character.
-The formatter is a proposal. Implementation awaits Terry's instructions.
+The default soft limit is 80 display columns. Stream insertion accepts a
+positive `std::setw()` as the limit. Columns have three spaces between them.
+Borders replace the middle space with a vertical line and add a line and
+one space at each outer edge.
+
+Start each automatic column at its longest explicit line from
+`measure_wrap()`. Preserve empty columns and their separators even at zero
+width. Shrink the widest automatic columns together down to four columns
+or their natural width, whichever is smaller. Preserve fixed widths.
+Allow overflow when necessary and leave unused space when the table fits.
+
+Top-align cells and align each physical line independently. Below four
+columns, truncate each explicit line at a display-symbol boundary. Otherwise
+wrap and apply `.N` spaces of hanging indent only if at least four columns
+remain for text. Preserve style spans and grapheme boundaries. Keep final
+column padding and omit the trailing newline.

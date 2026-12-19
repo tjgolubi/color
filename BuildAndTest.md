@@ -2,7 +2,7 @@
 
 [Document map](README.md) · [Workflow](Workflow.md)
 
-Updated December 18, 2026.
+Updated December 19, 2026.
 
 ## Requirements and standard build
 
@@ -397,6 +397,19 @@ has the identical candidate tree. Its
 jobs all passed, including GCC ASan/UBSan. The
 [guide workflow](https://github.com/tjgolubi/color/actions/runs/50433209195)
 built and published the guide.
+
+## Table formatter validation
+
+On `feat/Table` at `c310a0e`, all 29 local CTest targets passed with GCC
+in Debug mode and warnings treated as errors. The eight cases in
+`test/table-test.cc` cover layout, wrapping, truncation, Unicode, styles,
+streams, dynamic dimensions and specifications beyond the cache.
+
+Run the focused target with `ctest --test-dir build -R '^table-test$' -V`.
+The guide built locally and the examples matched their documented output.
+The link map for the narrow-only demo showed only the format, table and
+narrow word-wrap objects from the library. No Unicode tables were linked.
+Platform CI and guide publication are unverified for this feature branch.
 
 ## Current `dev` validation
 

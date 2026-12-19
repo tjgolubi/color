@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated December 18, 2026.
+Updated December 19, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -31,6 +31,12 @@ the demo context. The user guide covers styled text; do not create a separate
 in styled UTF text must fit entirely within one text span.
 
 ## Current handoff
+
+The pushed feature branch `feat/Table` at `c310a0e` adds `table(data)` for
+styled cells. It is based on `fe45dce` and remains separate from `dev`.
+See the [table design](Design.md#table-formatter-on-feattable) and
+[local validation](BuildAndTest.md#table-formatter-validation). The branch
+includes `demo/AutoTable.cpp` and the reference in `doc/ref/color/table.md`.
 
 The local and pushed `dev` tips match at
 `fe45dcee555721990677701383c9054ad0c8cb0a`. It replaces `TJG_THROW` with
@@ -122,7 +128,7 @@ It also incorporates the formatting review and removes three redundant
 append and concatenation overloads. For a vector on the right of styled
 text, pass an explicit string view. See [Design.md](Design.md) for the
 conversion rules, embedded footprint goal, deferred UTF-8 output option,
-and proposed table format specification.
+and table format specification on `feat/Table`.
 
 All 27 local CTest entries, all nine demo syntax checks, and the guide build
 passed with the restored aliases. All nine platform CI jobs passed on amended
