@@ -33,9 +33,15 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`a93d18d6e9ea54245d44f9e84f3473f7baadfb2d`. Three successive squash
-commits integrate the encoding-aware text APIs, the policy-based backslash
-codec, and styled-text span callbacks:
+`fe45dcee555721990677701383c9054ad0c8cb0a`. It replaces `TJG_THROW` with
+the inline function template `tjg::detail::Throw()`, preserving the thrown
+exception type and, with exceptions disabled, the diagnostic and original
+call-site location before aborting. All 28 local tests and the guide build
+passed. All nine platform CI jobs and guide publication passed on the
+amended commit.
+
+Three preceding squash commits integrate the encoding-aware text APIs,
+the policy-based backslash codec, and styled-text span callbacks:
 
 - `704e0db` integrates `ref/CharLatin1` at `5157370`, with the subsequent
   restoration of concrete styled-text aliases. The initial integration at

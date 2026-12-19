@@ -161,9 +161,12 @@ output code unit. That bridge was removed because it added indirect calls
 to iterator-dependent rendering. Keep those paths templated in headers;
 discuss and measure performance tradeoffs before replacing them.
 
-`TJG_THROW` remains a single-argument macro. Use parentheses for exception
-constructors with multiple arguments so the preprocessor treats the
-expression as one argument. A `Throw()` helper was discussed only.
+Use `tjg::detail::Throw()` from `<tjg/bits/error-support.hpp>` for exception
+reporting. The inline function template forwards its argument when
+exceptions are enabled. With exceptions disabled, it reports `what()` and
+the original call-site source location through `assert_fail()` before
+aborting. The function replaces the former `TJG_THROW` macro and supports
+braced exception constructors with multiple arguments.
 
 Mark non-throwing operations `noexcept`. Use the existing
 `TJG_NOEXCEPT_UNLESS_BAD_ALLOC` policy where allocation failure is the sole

@@ -400,22 +400,36 @@ built and published the guide.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `a93d18d6e9ea54245d44f9e84f3473f7baadfb2d`,
-tree `657f57f28d3daeb9e97ba030824f02e4d7cbeab5`. It integrates TransformSpans
-as a single squash with parent `e990828bb4830df814fd9612cdee8913f620e051`,
-and exactly matches the tested `c7b236d` candidate tree.
+Verified for `dev` commit `fe45dcee555721990677701383c9054ad0c8cb0a`,
+tree `1bfc5c40740c553699ac3054c61124fe92b7006d`. It replaces `TJG_THROW`
+with the inline function template `tjg::detail::Throw()`.
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50434596272)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50434596381)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50434596296)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/50434596271) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50436411071)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50436411052)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50436411062)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50436411070) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
+
+The local refactor passed all 28 CTest entries and the guide build using
+`build.bash` on MSYS2 GCC 16.2. An isolated `-fno-exceptions` probe verified
+that `Throw()` emits the caller's file and line and the exception message
+before terminating.
+
+The preceding TransformSpans integration at
+`a93d18d6e9ea54245d44f9e84f3473f7baadfb2d`, tree
+`657f57f28d3daeb9e97ba030824f02e4d7cbeab5`, exactly matches the tested
+`c7b236d` candidate tree. All nine platform jobs passed on
+[Linux](https://github.com/tjgolubi/color/actions/runs/50434596272),
+[macOS](https://github.com/tjgolubi/color/actions/runs/50434596381), and
+[Windows](https://github.com/tjgolubi/color/actions/runs/50434596296).
+The [guide workflow](https://github.com/tjgolubi/color/actions/runs/50434596271)
+built and published the guide.
 
 The preceding integrations passed CI at `e990828` (NewBs, see above) and
 `704e0db4cfe66554d780ee86e172cecdb9e47109` (amended CharLatin1, tree

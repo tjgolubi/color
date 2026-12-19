@@ -158,10 +158,13 @@ identical output to version 31. These examples are unchanged in version 33.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/50434596271)
-for `dev` commit `a93d18d`. The publication includes the encoding-aware
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/50436411070)
+for `dev` commit `fe45dce`. The publication includes the encoding-aware
 formatting and printing, mixed-character construction, append, transcoding,
 concrete aliases, backslash codec, and styled-text span callback documentation.
+It also updates the word-wrap failure description for the `Throw()`
+refactor. Showcase version 33 and its pinned comparison sources remain
+appropriate because the refactor leaves the public examples unchanged.
 
 The [beta guide build](https://github.com/tjgolubi/color/actions/runs/50060183935)
 passed at `beta/TaskWarrior` commit `c36d8cb`. It includes span traversal,
