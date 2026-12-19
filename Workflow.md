@@ -138,7 +138,7 @@ limitation and workaround.
 The shared formatting and printing foundation belongs in
 `<tjg/format.hpp>` and `<tjg/print.hpp>`, with general implementation
 details in `<tjg/bits/>`. Keep those headers independent of color headers.
-The CharLatin1 candidate's compile-time-checked format strings and runtime
+The compile-time-checked format strings and runtime
 argument stores carry the destination character type. Format results
 have the format string's character type. On narrow output destinations,
 `char` format strings select Latin-1 and all Unicode format strings

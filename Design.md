@@ -4,10 +4,10 @@
 
 {color} lets callers compose styled text and control how it appears on a
 destination. Keep simple uses concise and let applications choose when to
-pay for Unicode processing. The sections below distinguish the CharLatin1
-candidate from proposed extensions.
+pay for Unicode processing. The sections below describe the integrated
+CharLatin1 design and proposed extensions.
 
-## Text and output on ref/CharLatin1
+## Text and output on dev
 
 Each grapheme cluster in styled UTF text belongs entirely to one text span.
 Transcode spans independently and preserve their styles and enclosing groups.

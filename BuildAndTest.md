@@ -113,7 +113,7 @@ not visual review or deployment; record those checks separately.
 ## CharLatin1 candidate validation
 
 `ref/CharLatin1` starts from `dev` at
-`3fa0c46ac168a92773623a967a3f7049f53ae07c`. The local and pushed tips
+`3fa0c46ac168a92773623a967a3f7049f53ae07c`. The candidate's local and pushed tips
 match at `5157370171d8b3253763ed73c44b3cf123dabf2d`. Its sole parent is
 `72f6ac0d7a8178b2a0f15593fcf202ac12ddf0fa`. The squash tree
 `23a954a21f1bbefb6bef0493e0feb7bd481db320` exactly matches
@@ -129,7 +129,8 @@ candidate commit, including GCC ASan/UBSan.
 | [Color guide](https://github.com/tjgolubi/color/actions/runs/50316364262) | Python 3.14 guide build                                                    | 1/1 passed |
 
 These were manually dispatched feature-branch workflows. Guide publication
-was skipped as configured. Integration into `dev` remains pending.
+was skipped as configured. The candidate was squash-merged into `dev` at
+`5767446`; see [current dev validation](#current-dev-validation).
 
 On the staged squash tree, Linux GCC 14.2 with libstdc++, CMake 3.31.6,
 Debug, C++23 required, `TJG_TEST=ON`, and `TJG_WERROR=ON` passed all 27
@@ -233,7 +234,7 @@ for the two affected test declarations under MSVC, with Clang excluded from
 the guard. The tests continue running and retain default deduction coverage
 on other compilers. Both Windows configurations passed at `72f6ac0`.
 
-Styled transcoding now exists on `ref/CharLatin1` as well as
+Styled transcoding now exists on `dev` as well as
 `feat/TransformSpans` and `beta/TaskWarrior`. Reconcile the overlapping
 implementations and tests during integration, preserving the Latin-1 rules,
 then validate the combined tree.
@@ -346,19 +347,26 @@ guide check at `e0d8aec` and integration into `dev` remain pending.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `3fa0c46ac168a92773623a967a3f7049f53ae07c`.
+Verified for `dev` commit `5767446d52ae284a2cd180b3c4da3111ca3461e1`.
+This is the single squash commit integrating `ref/CharLatin1`, with parent
+`3fa0c46ac168a92773623a967a3f7049f53ae07c`. Its tree
+`23a954a21f1bbefb6bef0493e0feb7bd481db320` matches the validated candidate
+at `5157370171d8b3253763ed73c44b3cf123dabf2d` exactly.
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------------------------------- |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/48865724876)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/48865724778)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/48865724856)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/48865724802) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50424569166)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed                          |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50424569075)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed                          |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50424569128)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed                          |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50424569340) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed                          |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
+
+The previous `dev` baseline `3fa0c46` also passed all nine platform jobs
+and published its guide before the CharLatin1 integration.
 
 The `try/Transform` candidate at `5ff7a32b22a9995347ab0bea5b40f7a17e9bcda6`
 passed manually dispatched [Linux](https://github.com/tjgolubi/color/actions/runs/48863932940),
@@ -540,7 +548,8 @@ current `dev` commit. The published
 [`println()` reference](https://tjgolubi.github.io/color/ref/color/println.html)
 covers all three destinations, including the ostream overload without a
 whole-message style. The [styled output guide](https://tjgolubi.github.io/color/print.html)
-explains terminal detection and shows the namespace alias for ostream calls.
+explains terminal detection, encoding selection, and qualified `tjg::println()`
+calls to an ostream.
 Publication instructions are in `support/color-pages.md`.
 
 ## Workflow triggers

@@ -47,9 +47,11 @@ to the walkthrough, source download, GitHub source, and the `tagged()` API
 reference. Keep the marketing copy focused on visible results and examples.
 The homepage explains that {color} print functions keep colors and emphasis
 on terminals and produce plain text when output is redirected. It shows
-`clr::println(os, ...)` for the ostream overload and links to the guide
-example. Detailed SGR and `println()` behavior belongs in the library
-documentation.
+`tjg::println(os, ...)` for the ostream overload and links to the guide
+example. The homepage also explains that `tjg::format()` returns text in
+the format string's character type and that Unicode format strings select
+UTF-8 output on narrow destinations. Detailed SGR and `println()` behavior
+belongs in the library documentation.
 The getting-started
 section links to installation instructions, the API reference, and the guide's
 demo index. It documents CMake 3.31 and linking the static archive using
@@ -103,7 +105,7 @@ cropped terminal screenshot with `Request ID: 002a — completed`.
 `dist/assets/tagged-demo.png` matches `demo/Tagged.png` (1040 × 698).
 
 All nine demo downloads in `dist/examples/` match `dev` at
-`2bc71495055fb9cfb4c70fd4243d1c3225bdf2e4`. That directory also contains
+`5767446d52ae284a2cd180b3c4da3111ca3461e1`. That directory also contains
 the site's quick-start program. The result page displays excerpts
 from `Result42Compare.cpp`. The three dashboard pages show complete sources
 using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`, or
@@ -112,7 +114,7 @@ downloads, and source links together after an accepted demo update.
 
 ## Last recorded public deployment
 
-Sites confirmed that version 30 succeeded on December 10, 2026 at 9:20 p.m.
+Sites confirmed that version 31 succeeded on December 18, 2026 at 7:35 p.m.
 CST. The source commit was pushed and the matching archive was saved before
 deployment. Sites metadata confirmed the public audience.
 
@@ -120,29 +122,35 @@ deployment. Sites metadata confirmed the public audience.
 | ---------------- | ----------------------------------------------------------------------------------- |
 | Site URL         | https://color-kit-cpp23.tjgolubi.chatgpt.site                                       |
 | Project ID       | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02`                                          |
-| Version          | 30                                                                                  |
-| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_9e1de3208f9c819180503fc2d2d5c15b` |
-| Deployment ID    | `appgdep_6b1b6be64f5081918a320ff1b8c3e221`                                          |
-| Source commit    | `0d1999db6908320a4f492017a2b443de3af44cf2`                                          |
+| Version          | 31                                                                                  |
+| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_f7b028305d1c819194d487da11eeefc8` |
+| Deployment ID    | `appgdep_6b25df641cdc8191bf721820ae3b05f7`                                          |
+| Source commit    | `191732df95b24dd02d018eea4ec364ec40e98765`                                          |
 | Audience         | Public                                                                              |
 
 ## Verification and current handoff
 
-The StringUtil update verified the nine downloads byte for byte against
-`2bc7149`, checked all 66 table comparison excerpts and their line ranges,
-and checked the embedded Tagged example. The ostream comparison centers
-Status with `tjg::color::center()`. The existing screenshots were reused.
+The CharLatin1 website update verified all nine downloads byte for byte
+against `5767446` and checked all 66 table comparison excerpts and their
+line ranges. The embedded Tagged example and pinned GitHub source links
+were refreshed. The ostream comparison centers Status with
+`tjg::color::center()`. The existing screenshots were reused. The five
+pages passed checks of 85 local links and assets.
 
 At `#string-utilities`, the homepage explains the plain and styled utilities
 and links to the guide and reference. The example trims and brackets `東京`,
 centers it in a 10-column cyan field, and prints plain `Ready` on the next
-line. The example compiled and ran. The preview markup was checked for
-both rows and cyan across the label padding.
+line. It now composes mixed-character styled text and uses a UTF-8 format
+string. Both it and the revised quick-start program compiled and ran with
+MSYS2 GCC against the integrated archive, producing the expected text and
+alignment. The local preview returned HTTP 200 before publication.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/48865724802)
-for `dev` commit `3fa0c46`. The publication includes the
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/50424569340)
+for `dev` commit `5767446`. The publication includes the encoding-aware
+formatting and printing, mixed-character construction, append, transcoding,
+and alias-template documentation, as well as the
 [`transform()` reference](https://tjgolubi.github.io/color/ref/color/styled_text/basic_styled_text/transform.html)
 and the
 [`for_each()` reference](https://tjgolubi.github.io/color/ref/color/styled_text/basic_styled_text/for-each.html).
@@ -167,18 +175,16 @@ template, and the MSVC default-deduction workaround. It also incorporates
 the simplified demo programs and walkthroughs. Terry confirmed that the
 existing screenshots still match, and the four simplified Unicode demos
 produced identical output in local comparisons. Guide publication was
-skipped for the feature branch. The live guide and marketing site reflect their
-previous verified deployments.
+skipped for the feature branch.
 
 The reviewed CharLatin1 squash at `5157370` passed both the local guide build
 and the [GitHub guide workflow](https://github.com/tjgolubi/color/actions/runs/50316364262).
-The updated [append reference source](https://github.com/tjgolubi/color/blob/5157370171d8b3253763ed73c44b3cf123dabf2d/doc/ref/color/styled_text/basic_styled_text/operator-addition-assignment.md)
+The updated [append reference source](https://github.com/tjgolubi/color/blob/5767446d52ae284a2cd180b3c4da3111ca3461e1/doc/ref/color/styled_text/basic_styled_text/operator-addition-assignment.md)
 shows how to append a contiguous range through a string view. Guide
 publication was skipped for this feature branch.
 
-When this candidate is integrated and a website refresh is authorized,
-update the homepage and comparison excerpts, demo downloads, and source
-links together. The new output examples use `tjg::print()` and
+Version 31 refreshes the homepage and comparison excerpts, demo downloads,
+and source links together. The output examples use `tjg::print()` and
 `tjg::println()` for both individual styled arguments and an enclosing
 style. Unicode table and prose examples use UTF-8 format strings, retain
 `u8` prefixes on literals containing Unicode characters, and use ordinary
@@ -196,7 +202,7 @@ The guide has six tabs named Overview, Text Styles, Styled Text, Styled
 Formatting, Unicode, and API Reference.
 The published [Styled Formatting page](https://tjgolubi.github.io/color/format.html#low-level-sgr-formatting)
 ends with Low-level SGR formatting and links its first mention of SGR in the
-section text to the Select Graphic Rendition reference. Showcase version 30
+section text to the Select Graphic Rendition reference. Showcase version 31
 remains current. See [BuildAndTest.md](BuildAndTest.md#current-dev-validation)
 for the guide and CI results.
 
