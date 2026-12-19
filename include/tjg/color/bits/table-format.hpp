@@ -291,11 +291,11 @@ struct table_formatter {
 
     // Each rule supplies its left edge, crossing, right edge and stroke.
     constexpr bool ascii = std::same_as<encoding, char>;
-    constexpr auto top      = ascii ? U"+++-" : U"┌┬┐─";
-    constexpr auto middle   = ascii ? U"+++-" : U"├┼┤─";
-    constexpr auto bottom   = ascii ? U"+++-" : U"└┴┘─";
-    constexpr auto heading  = ascii ? U"+++=" : U"╞╪╡═";
-    constexpr auto vertical = ascii ? U'|' : U'│';
+    constexpr auto top      = ascii ? U"+++-" : U"\u250c\u252c\u2510\u2500";
+    constexpr auto middle   = ascii ? U"+++-" : U"\u251c\u253c\u2524\u2500";
+    constexpr auto bottom   = ascii ? U"+++-" : U"\u2514\u2534\u2518\u2500";
+    constexpr auto heading  = ascii ? U"+++=" : U"\u255e\u256a\u2561\u2550";
+    constexpr auto vertical = ascii ? U'|' : U'\u2502';
 
     const auto glyph = [&](char32_t cp, std::size_t n = 1) {
       if constexpr (std::same_as<Out, char> && !ascii) {

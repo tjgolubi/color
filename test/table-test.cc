@@ -78,7 +78,8 @@ TEST(table_test, unicode_cells_and_output) {
   EXPECT_EQ(tjg::format(U"{:|2|1}", report), U"\u6771  e\u0301\nB   C");
   EXPECT_EQ(tjg::format(L"{:|2|1}", report), L"\u6771  e\u0301\nB   C");
   EXPECT_EQ(tjg::format("{:#|1|1}", report).substr(0, 5), "+-+-+");
-  EXPECT_NE(tjg::format(u8"{:=}", report).find(u8"╞═══╪══╡"),
+  EXPECT_NE(tjg::format(u8"{:=}", report).find(
+              u8"\u255e\u2550\u2550\u2550\u256a\u2550\u2550\u2561"),
             std::u8string::npos);
   std::wostringstream os;
   os << report;
@@ -138,7 +139,11 @@ TEST(table_test, column_spacing) {
   EXPECT_EQ(tjg::format("{:#{}.{}|3|3}", report, 20, 3),
             "+-----+-----+\n| ABC | DEF |\n+-----+-----+");
   EXPECT_EQ(tjg::format(u8"{:#.3}", report),
-            u8"┌─────┬─────┐\n│ ABC │ DEF │\n└─────┴─────┘");
+            u8"\u250c\u2500\u2500\u2500\u2500\u2500"
+            u8"\u252c\u2500\u2500\u2500\u2500\u2500\u2510\n"
+            u8"\u2502 ABC \u2502 DEF \u2502\n"
+            u8"\u2514\u2500\u2500\u2500\u2500\u2500"
+            u8"\u2534\u2500\u2500\u2500\u2500\u2500\u2518");
   EXPECT_EQ(std::format("{0:#20.{1}}", report, 4),
             "+------+------+\n|  ABC |  DEF |\n+------+------+");
   EXPECT_THROW((void)std::vformat("{:#.0}", std::make_format_args(report)),
