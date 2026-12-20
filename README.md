@@ -33,11 +33,12 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`ff52c749ad60c094cd1241c5dd8555421fb619d2`. It integrates `feat/TableSpec`
-at `8d21d7e`, amended to include the revised demos, guide, and AutoTable
-screenshot. It adds indentation-aware `measure_wrap()`, content-derived
-column minimums, natural-width `*`, explicit minimum and maximum widths,
-and `!` truncation. The shared wrapping and measurement rules keep commas
+`a5cc7f9d14c2e0406b3c8b7110c24ef7207835eb`. It integrates `feat/TableSpec`
+at `8d21d7e`, amended to include the revised demos, guide, AutoTable
+screenshot, and the new TableDemoAuto dashboard. It adds indentation-aware
+`measure_wrap()`, content-derived column minimums, natural-width `*`,
+explicit minimum and maximum widths, and `!` truncation. The shared wrapping
+and measurement rules keep commas
 and decimal points between digits within a word. All nine platform jobs
 and guide publication passed on the amended commit.
 
@@ -286,17 +287,22 @@ overloads and the indexed `cube` and `gray` types. `term_color::gray` is the
 preferred name for terminal palette slot 8, with `term_color::bright_black`
 available as an alias. The user guide explains styling
 with nested groups, uses shorter styling expressions, and includes an SGR
-format-and-parse walkthrough. The repository includes ten demos.
+format-and-parse walkthrough. The repository includes eleven demos.
+TableDemoAuto uses a 7×4 matrix of UTF-8 styled cells, applies column and row
+styles with `underlay()`, and prints the dashboard using one `table()` call.
+Its fixed widths, alignment, spacing, and explicit truncation produce the
+same plain-text output as TableDemo.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 35 incorporates encoding-aware formatting and
+Marketing site version 36 incorporates encoding-aware formatting and
 printing, mixed-character styled text, span callbacks, the backslash codec,
 and the updated demos. It shows a
 cyan-padded UTF-8 label above a plain status line. The AutoTable section
 shows automatic column layout with Terry's screenshot and revised source,
 and the Tagged section explains combined emphasis tags. The comparison
-pages align the revised dashboard demos in seven sections. The ten demo
-downloads match `dev` at `ff52c74`.
+pages align the revised dashboard demos in seven sections. The new automatic
+table comparison aligns TableDemo and TableDemoAuto in five sections. The
+eleven demo downloads match `dev` at `a5cc7f9`.
 The ostream comparison uses
 `tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`

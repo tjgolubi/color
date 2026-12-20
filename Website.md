@@ -33,7 +33,9 @@ leading with CI status, implementation details, or long feature inventories.
 The homepage quickly shows a small complete program printing "The result is
 42 bytes." with an underlined sentence and red number; expected output is
 immediately below the code. It also shows simple status and emphasis examples.
-The homepage shows the dashboard and WrapTable screenshots. At `#auto-table`,
+The homepage shows the dashboard and WrapTable screenshots. The dashboard
+section links to the comparison of explicit row formatting and automatic
+table generation from a cell matrix. At `#auto-table`,
 the AutoTable example shows automatic sizing, Unicode borders, a double
 heading rule, alignment, a hanging indent, and reverse video on the final
 task. The actual terminal screenshot shows the layout and styled padding.
@@ -74,7 +76,7 @@ demo index. It documents CMake 3.31 and linking the static archive using
 
 - `comparisons.html`: the small sentence example, with three code blocks side
   by side for raw C++23 sequences, {fmt} restoration, and {color} nesting.
-  It links to all three table comparison pages. `#table` remains a landing
+  It links to all four table comparison pages. `#table` remains a landing
   point for those links and the WrapTable showcase. The C++23 explanation
   identifies SGR (Select Graphic Rendition) and links to the Wikipedia section
   on SGR.
@@ -82,10 +84,15 @@ demo index. It documents CMake 3.31 and linking the static archive using
 - `fmt-vs-color.html`: complete {fmt} and {color} table programs side by side.
 - `ostream-vs-format.html`: {color} ostream and formatting table programs side
   by side, with stream and formatting width behavior explained.
+- `table-vs-format.html`: TableDemo and TableDemoAuto side by side, showing
+  explicit row formatting and automatic generation from a 7×4 cell matrix.
+  It links to the new guide walkthrough and table format reference.
 
-Each table page aligns seven corresponding source sections: setup, cell
-layout, row formatting, status constants, note composition, dashboard rows,
-and the final Request ID example. The
+The first three table pages align seven corresponding source sections:
+setup, cell layout, row formatting, status constants, note composition,
+dashboard rows, and the final Request ID example. The automatic-table page aligns five
+sections: setup with row formatting, status constants, note composition,
+dashboard rows or matrix formatting, and the final Request ID example. The
 table screenshot and column labels stay pinned above the code while scrolling.
 Each code block has a copy button, and each program is available as a download.
 Individual blocks scroll horizontally on narrow screens. Compact viewport
@@ -119,17 +126,18 @@ cropped terminal screenshot with `Request ID: 002a — completed`.
 `dist/assets/tagged-demo.png` matches `demo/Tagged.png` (1040 × 698).
 `dist/assets/auto-table.png` matches `demo/AutoTable.png` (381 × 153).
 
-All ten demo downloads in `dist/examples/` match `dev` at
-`ff52c749ad60c094cd1241c5dd8555421fb619d2`. That directory also contains
+All eleven demo downloads in `dist/examples/` match `dev` at
+`a5cc7f9d14c2e0406b3c8b7110c24ef7207835eb`. That directory also contains
 the site's quick-start program. The result page displays excerpts
-from `Result42Compare.cpp`. The three dashboard pages show complete sources
-using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`, or
-`TableDemoOstream.cpp`. Refresh copied code, section boundaries, line labels,
-downloads, and source links together after an accepted demo update.
+from `Result42Compare.cpp`. The four dashboard pages show complete sources
+using `TableDemo.cpp` alongside `TableDemoCpp.cpp`, `TableDemoFmt.cpp`,
+`TableDemoOstream.cpp`, or `TableDemoAuto.cpp`. Refresh copied code, section
+boundaries, line labels, downloads, and source links together after an
+accepted demo update.
 
 ## Last recorded public deployment
 
-Sites confirmed that version 35 succeeded on December 20, 2026 at 2:58 p.m.
+Sites confirmed that version 36 succeeded on December 20, 2026 at 3:24 p.m.
 CST. The source commit was pushed and the matching archive was saved before
 deployment. Sites metadata confirmed the public audience.
 
@@ -137,22 +145,23 @@ deployment. Sites metadata confirmed the public audience.
 | ---------------- | ----------------------------------------------------------------------------------- |
 | Site URL         | https://color-kit-cpp23.tjgolubi.chatgpt.site                                       |
 | Project ID       | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02`                                          |
-| Version          | 35                                                                                  |
-| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_b283037c0ed48191af2cf127835911b3` |
-| Deployment ID    | `appgdep_6b2841815330819194914c7d74b2385b`                                          |
-| Source commit    | `be29e7c534c3a8a1af1fad94f37d05141f59f88e`                                          |
+| Version          | 36                                                                                  |
+| Saved version ID | `appgprj_6afbd589fbb08191b3ab25ed2fb0dc02~appgver_44987fb2ae5881919368aa314aa44028` |
+| Deployment ID    | `appgdep_6b284792fc44819193e37d98abf49744`                                          |
+| Source commit    | `34358939ec98d130c1595116ac32a60c196ab348`                                          |
 | Audience         | Public                                                                              |
 
 ## Verification and current handoff
 
-The version 35 website update verified all ten downloads byte for byte
-against `ff52c74` and checked all 42 table comparison excerpts, including
+The version 36 website update verified all eleven downloads byte for byte
+against `a5cc7f9` and checked all 52 table comparison excerpts, including
 their line ranges and reconstruction of the complete sources. The pinned
-source links reference the integrated `dev` commit. The four dashboard
-demos produced identical plain-text output. The five pages passed checks
-of 90 local links and assets. The new AutoTable screenshot matches the
-library image byte for byte. The local preview returned HTTP 200 for the
-homepage, comparison page, and screenshot.
+source links reference the integrated `dev` commit. The five dashboard
+demos produced identical plain-text output. The six pages passed checks
+of 112 local links and assets. The local preview returned HTTP 200 for the
+homepage, comparison directory, new comparison page, and new source
+download. The AutoTable screenshot carried forward from version 35 matches
+the library image byte for byte.
 
 The span callback and codec examples compiled and ran with MSYS2 GCC and the
 integrated archive. The span callback example produced `READY / Set`.
@@ -167,18 +176,19 @@ centers it in a 10-column cyan field, and prints plain `Ready` on the next
 line. It uses `u8styled_text` for the UTF-8 label and a UTF-8 format
 string. For version 32, both it and the quick-start program compiled and
 ran with MSYS2 GCC against the integrated archive, producing byte-for-byte
-identical output to version 31. These examples are unchanged in version 35.
+identical output to version 31. These examples are unchanged in version 36.
 
 The [GitHub Pages user guide](https://tjgolubi.github.io/color/) and API
 reference were published by the
-[guide workflow](https://github.com/tjgolubi/color/actions/runs/50678311611)
-for `dev` commit `ff52c74`. The publication includes the encoding-aware
+[guide workflow](https://github.com/tjgolubi/color/actions/runs/50681025278)
+for `dev` commit `a5cc7f9`. The publication includes the encoding-aware
 formatting and printing, mixed-character construction, append, transcoding,
 concrete aliases, backslash codec, and styled-text span callback documentation.
 It also includes the `Throw()` refactor, combined emphasis in shorthand
 tags, automatic styled tables, configurable table spacing, column width
 bounds and truncation, indent-aware measurement, numeric punctuation rules,
-and the revised demo walkthroughs and AutoTable screenshot.
+the revised demo walkthroughs and AutoTable screenshot, and the new
+TableDemoAuto walkthrough and cross-references.
 
 The [beta guide build](https://github.com/tjgolubi/color/actions/runs/50060183935)
 passed at `beta/TaskWarrior` commit `c36d8cb`. It includes span traversal,
@@ -228,7 +238,7 @@ The guide has six tabs named Overview, Text Styles, Styled Text, Styled
 Formatting, Unicode, and API Reference.
 The published [Styled Formatting page](https://tjgolubi.github.io/color/format.html#low-level-sgr-formatting)
 ends with Low-level SGR formatting and links its first mention of SGR in the
-section text to the Select Graphic Rendition reference. Showcase version 35
+section text to the Select Graphic Rendition reference. Showcase version 36
 remains current. See [BuildAndTest.md](BuildAndTest.md#current-dev-validation)
 for the guide and CI results.
 

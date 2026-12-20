@@ -458,31 +458,35 @@ overload encodings, explicit and dynamic bounds, natural widths, forced
 minimums, truncation, and punctuation between digits.
 
 The feature fast-forwarded onto `dev` at `8d21d7e`, where all nine
-platform jobs and guide publication also passed. The amended commit
-`ff52c74` incorporates demo and documentation changes, and its independent
-CI results are recorded below.
+platform jobs and guide publication also passed. The first amended commit
+`ff52c74` incorporated demo and documentation changes and passed all eleven
+CI jobs. The second amendment adds TableDemoAuto and its documentation.
+Its independent CI results are recorded below.
 
 ## Current `dev` validation
 
-Verified for `dev` commit `ff52c749ad60c094cd1241c5dd8555421fb619d2`,
-tree `1540a185036ecb79cfb4653e38f22ee06ecbdff4`. It amends the
+Verified for `dev` commit `a5cc7f9d14c2e0406b3c8b7110c24ef7207835eb`,
+tree `a5e0d0e6e900866b456ba50d6c5f495a1d23bbbc`. It amends the
 TableSpec integration to include the revised demos, documentation, and
-AutoTable screenshot. Its parent is `5dabf330443952b976039e7d3a68249f11e78cc8`.
+AutoTable screenshot, including the new TableDemoAuto program.
+Its parent is `5dabf330443952b976039e7d3a68249f11e78cc8`.
 All nine platform jobs passed. The guide built and published to GitHub Pages.
 
 | Workflow                                                                  | Configurations                                                             | Jobs | Result |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---: | ------ |
-| [Linux](https://github.com/tjgolubi/color/actions/runs/50678311585)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
-| [macOS](https://github.com/tjgolubi/color/actions/runs/50678311610)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
-| [Windows](https://github.com/tjgolubi/color/actions/runs/50678311615)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
-| [Color guide](https://github.com/tjgolubi/color/actions/runs/50678311611) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
+| [Linux](https://github.com/tjgolubi/color/actions/runs/50681025282)       | GCC 14 and Clang 20/libc++ Debug and Release, plus GCC 14 Debug ASan/UBSan |    5 | Passed |
+| [macOS](https://github.com/tjgolubi/color/actions/runs/50681025307)       | LLVM 20/libc++ Debug and Release                                           |    2 | Passed |
+| [Windows](https://github.com/tjgolubi/color/actions/runs/50681026129)     | MSVC v143 x64 Debug and Release                                            |    2 | Passed |
+| [Color guide](https://github.com/tjgolubi/color/actions/runs/50681025278) | Python 3.14 build and GitHub Pages publication                             |    2 | Passed |
 
 The platform jobs configure, build, and run the TJG suite in C++23 mode
 with warnings treated as errors. Matrix fail-fast is disabled. The results
 apply to this exact commit.
 
-The four dashboard demos built locally with warnings as errors and
-produced identical plain-text output. AutoTable built and ran with the
+All five dashboard demos built locally with warnings as errors and
+produced identical plain-text output. TableDemoAuto builds through the
+demo Makefile and its new guide section and cross-references were verified
+in the generated HTML. AutoTable built and ran with the
 revised example, and the guide's generated image matched the new
 `demo/AutoTable.png` byte for byte.
 
@@ -689,7 +693,9 @@ workflow for that branch. GitHub Pages publishes from pushes to `dev`.
 
 From the library checkout root, `make -C demo WrapTable && ./demo/WrapTable`
 builds and runs the wrapping demo. `make -C demo run` builds and runs all
-ten demos. `make -C demo Tagged && ./demo/Tagged` runs the tagged-prose
+eleven demos. `make -C demo TableDemoAuto && ./demo/TableDemoAuto` runs
+the automatically formatted dashboard.
+`make -C demo Tagged && ./demo/Tagged` runs the tagged-prose
 demo. `Result42Compare`
 and `TableDemoFmt` require a built copy of {fmt}. The Makefile builds and links the
 color archive, using `TJG_BUILD=../build` and `TJG_LIB=$(TJG_BUILD)/libcolor.a`
