@@ -17,26 +17,44 @@ struct wrap_measurement {
   std::size_t line_count{};
 };
 
-[[nodiscard]] auto measure_wrap(std::string_view text) -> wrap_measurement;
-[[nodiscard]] auto measure_wrap(std::wstring_view text) -> wrap_measurement;
-[[nodiscard]] auto measure_wrap(std::u8string_view text) -> wrap_measurement;
-[[nodiscard]] auto measure_wrap(std::u16string_view text) -> wrap_measurement;
-[[nodiscard]] auto measure_wrap(std::u32string_view text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::wstring_view text, std::size_t indent = 0)
+  -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::u8string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::u16string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::u32string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
 template<TextCodeUnit Char>
 [[nodiscard]]
-auto measure_wrap(const std::basic_string<Char>& text) -> wrap_measurement;
+auto measure_wrap(const std::basic_string<Char>& text, std::size_t indent = 0)
+  -> wrap_measurement;
 template<TextCodeUnit Char>
-[[nodiscard]] auto measure_wrap(const Char* text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(const Char* text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 } // tjg
 
 namespace tjg::color {
 
-auto measure_wrap(const styled_text& text) -> tjg::wrap_measurement;
-auto measure_wrap(const wstyled_text& text) -> tjg::wrap_measurement;
-auto measure_wrap(const u8styled_text& text) -> tjg::wrap_measurement;
-auto measure_wrap(const u16styled_text& text) -> tjg::wrap_measurement;
-auto measure_wrap(const u32styled_text& text) -> tjg::wrap_measurement;
+auto measure_wrap(const styled_text& text, std::size_t indent = 0)
+  -> tjg::wrap_measurement;
+auto measure_wrap(const wstyled_text& text, std::size_t indent = 0)
+  -> tjg::wrap_measurement;
+auto measure_wrap(const u8styled_text& text, std::size_t indent = 0)
+  -> tjg::wrap_measurement;
+auto measure_wrap(const u16styled_text& text, std::size_t indent = 0)
+  -> tjg::wrap_measurement;
+auto measure_wrap(const u32styled_text& text, std::size_t indent = 0)
+  -> tjg::wrap_measurement;
 
 } // tjg::color
 ```
@@ -50,16 +68,22 @@ the call.
 
 Measures text using the normalization and break rules of
 [`word_wrap()`](word_wrap.md). The three width fields count display columns.
-Measurements exclude hanging indent. The input remains unchanged.
+The optional hanging indent counts toward the widths of potential
+continuation words and hyphenated pieces, and nonblank explicit lines
+after the first. The first word or piece on the first explicit line
+starts without the indent.
+The line count is independent of indentation. The input remains unchanged.
 
 | Member | Meaning |
 | --- | --- |
-| `longest_word` | Widest span between ordinary or ideographic breaks. Visible and soft hyphens stay within the word. A soft hyphen takes zero columns here. |
-| `longest_hyphenated` | Widest piece when visible and soft hyphen breaks are allowed. A break at a soft hyphen includes one column for the displayed hyphen. |
-| `longest_line` | Width of the widest explicit line after trimming trailing spaces. |
+| `longest_word` | Width required to preserve words, including applicable indentation. Visible and soft hyphens stay within the word. A soft hyphen takes zero columns here. |
+| `longest_hyphenated` | Width required to preserve pieces between permitted hyphen breaks, including applicable indentation and the displayed hyphen at a soft-hyphen break. |
+| `longest_line` | Width of the widest explicit line after trimming trailing spaces, including applicable indentation. |
 | `line_count` | Number of explicit lines, including leading and interior blank lines. Trailing blank lines are ignored. |
 
 No-break spaces and forced splits do not create measurement boundaries.
+Commas and periods between digits do not create word or hyphenated-piece
+boundaries. For example, `1,234.56` measures eight columns as one word.
 For plain and styled input alike, Latin-1 `char` text and `wchar_t` text count
 one column per retained code unit. The `char8_t`, `char16_t`, and `char32_t`
 overloads count grapheme display widths. Both functions use the display-symbol
@@ -73,6 +97,9 @@ one, and discarded controls contribute none.
 const auto [word, piece, line, count] =
   tjg::measure_wrap(u8"ab\u00adcd\n東京");
 // word == 4, piece == 3, line == 4, count == 2
+
+const auto m = tjg::measure_wrap("extraordinary cat", 4);
+// m.longest_word == 13, m.longest_line == 17
 ```
 
 ## See also

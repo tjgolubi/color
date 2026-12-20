@@ -478,7 +478,9 @@ It returns `longest_word`,
 words intact. The second measures the widest piece with hyphen breaks allowed.
 In `longest_hyphenated`, breaking at a soft hyphen adds one column for the
 visible hyphen. `longest_line` and `line_count` measure explicit lines.
-Trailing whitespace and blank lines at the end are ignored. Once you choose
+Pass a second argument, such as `measure_wrap(text, 4)`, to include
+hanging indentation in the applicable widths. Trailing whitespace and
+blank lines at the end are ignored. Once you choose
 a width, `word_wrap()` returns the actual lines at that width. See the
 [`measure_wrap` reference](ref/color/styled_text/measure_wrap.md) for the
 four measurements and their units.
@@ -512,6 +514,8 @@ with a hyphen that inherits the preceding character's style.
 
 Breaks can also follow punctuation, except opening punctuation and quotation
 marks, including apostrophes. Punctuation stays on the preceding line.
+Commas and periods between digits stay inside the number, so a value such
+as `1,234.56` moves intact if it fits on the next line.
 
 Newlines force line breaks. A no-break space (`U+00A0`) takes one column and
 keeps adjacent text together if it fits on a full line. In an oversized group,
@@ -593,6 +597,10 @@ By default, bordered tables use only the border between cells, and
 borderless tables use two spaces. Specify an overall `.3`, as in
 `{:={}.3|>3|^|<0.2}`, to put a space on each side of the borders.
 Specify `.0` for adjacent cells in a borderless table.
+Automatic columns shrink to a minimum based on their longest hyphenated
+piece. Use `*` for natural width, a range such as `8-24` for minimum and
+maximum widths, or `12-` and `-24` for one bound. Append `!` to truncate
+each explicit line instead of wrapping.
 Run the [AutoTable demo](demos.md) to see the styles.
 
 ### Debug output

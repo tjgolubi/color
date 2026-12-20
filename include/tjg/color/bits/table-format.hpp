@@ -57,6 +57,15 @@ struct table_specs {
   using spec = string_format_specs<Out>;
   using context = std::basic_format_parse_context<Out>;
 
+  struct column_spec {
+    spec field = default_column_spec<Out>();
+    std::size_t maximum{};
+    int maximum_arg = -1;
+    bool range      = false;
+    bool natural    = false;
+    bool truncate   = false;
+  };
+
   table_border border = default_table_border;
   spec overall = [] {
     auto result = spec{};
@@ -64,7 +73,7 @@ struct table_specs {
     result.precision = 2;
     return result;
   }();
-  std::array<spec, column_cache_capacity> columns{};
+  std::array<column_spec, column_cache_capacity> columns{};
   std::size_t count{};
   view overflow{};
   int first_auto = -1;
@@ -86,7 +95,7 @@ struct table_specs {
     { return !text.empty() && text.front() >= '0' && text.front() <= '9'; }
 
     constexpr auto number() -> int {
-      if (!digit()) standard_format_error("expected table width or indent");
+      if (!digit()) standard_format_error("expected table dimension");
       int n = 0;
       do {
         const auto d = static_cast<int>(text.front() - '0');
@@ -118,8 +127,9 @@ struct table_specs {
       }
     } // dimension
 
-    constexpr auto column() -> spec {
-      auto result = default_column_spec<Out>();
+    constexpr auto column() -> column_spec {
+      auto result = column_spec{};
+      auto& field = result.field;
       if (text.empty() || text.front() == '|' || text.front() == '}')
         return result;
       const auto align = [](Out ch) {
@@ -142,17 +152,33 @@ struct table_specs {
           }
         }();
         if (size < text.size() && align(text[size])) {
-          result.set_fill(text.substr(0, size));
+          field.set_fill(text.substr(0, size));
           text.remove_prefix(size);
         }
         if (align(text.front())) {
-          result.alignment = static_cast<char>(text.front());
+          field.alignment = static_cast<char>(text.front());
           text.remove_prefix(1);
         }
       }
-      if (digit() || (!text.empty() && text.front() == '{'))
-        dimension(result.width, result.width_arg);
-      if (take('.')) dimension(result.precision, result.precision_arg);
+      if (take('*')) {
+        result.natural = true;
+      } else {
+        const auto has_dimension = [&] {
+          return digit() || (!text.empty() && text.front() == '{');
+        };
+        const bool has_lower = has_dimension();
+        if (has_lower) dimension(field.width, field.width_arg);
+        if (take('-')) {
+          result.range = true;
+          if (!has_lower || has_dimension())
+            dimension(result.maximum, result.maximum_arg);
+          if (field.width_arg < 0 && result.maximum_arg < 0
+              && result.maximum && field.width > result.maximum)
+            standard_format_error("table minimum exceeds maximum");
+        }
+      }
+      if (take('!')) result.truncate = true;
+      else if (take('.')) dimension(field.precision, field.precision_arg);
       return result;
     }
   }; // reader
@@ -232,6 +258,10 @@ struct table_formatter {
     // Layout storage belongs to this rendering, never to the formatter.
     struct column {
       spec field;
+      std::size_t maximum{};
+      bool natural  = false;
+      bool fixed    = false;
+      bool truncate = false;
       std::vector<cell> lines;
       cell blank;
     };
@@ -239,15 +269,16 @@ struct table_formatter {
     auto widths = std::vector<table_width>(count);
     typename options::reader extra{specs.overflow, nullptr, specs.first_auto};
     for (std::size_t i = 0; i < count; ++i) {
-      auto field = default_column_spec<Out>();
+      auto column_spec = typename options::column_spec{};
       if (i < specs.count) {
         if (i < specs.columns.size()) {
-          field = specs.columns[i];
+          column_spec = specs.columns[i];
         } else {
           if (i > specs.columns.size()) extra.take('|');
-          field = extra.column();
+          column_spec = extra.column();
         }
       }
+      const auto& field = column_spec.field;
       if constexpr (!CharType<encoding>) {
         if (field.fill().front() != Out{' '}) {
           const auto cp = [&] {
@@ -260,16 +291,47 @@ struct table_formatter {
             standard_format_error("table fill must occupy one column");
         }
       }
-      cols[i].field = resolve(field);
-      const auto width = cols[i].field.width;
-      widths[i] = {width, width != 0};
+      auto& col  = cols[i];
+      col.field  = resolve(field);
+      auto upper = spec{};
+      upper.width = column_spec.maximum;
+      upper.width_arg = column_spec.maximum_arg;
+      col.maximum  = resolve(upper).width;
+      col.natural  = column_spec.natural;
+      col.fixed    = !column_spec.range && !col.natural && col.field.width != 0;
+      col.truncate = column_spec.truncate;
+      if (col.maximum && col.field.width > col.maximum)
+        standard_format_error("table minimum exceeds maximum");
     }
     for (auto&& row : rows) {
       std::size_t i = 0;
       for (const auto& value : row) {
-        auto& col = widths[i++];
-        if (!col.fixed)
-          col.width = std::max(col.width, measure_wrap(value).longest_line);
+        const auto& col = cols[i];
+        auto& width = widths[i++];
+        if (!col.fixed) {
+          const auto measured = measure_wrap(value, col.field.precision);
+          width.width = std::max(width.width, measured.longest_line);
+          width.minimum = std::max(width.minimum, measured.longest_hyphenated);
+        }
+      }
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto& col = cols[i];
+      auto& width = widths[i];
+      if (col.fixed) {
+        width = {col.field.width, col.field.width};
+      } else if (col.natural) {
+        width.minimum = width.width;
+      } else {
+        const auto natural = width.width;
+        const auto lower   = col.field.width;
+        const auto minimum = lower ? lower
+                           : std::min(natural, std::max(min_wrap_width,
+                                                        width.minimum));
+        width.width = std::max(lower, natural);
+        if (col.maximum)
+          width.width = std::min(width.width, col.maximum);
+        width.minimum = std::min(minimum, width.width);
       }
     }
     fit_table(widths, overall.width, gap, bordered);
@@ -337,7 +399,7 @@ struct table_formatter {
         const auto& value = *it;
         col.blank.style(value.style());
         const auto width = col.field.width;
-        col.lines = width < min_wrap_width
+        col.lines = col.truncate || width < min_wrap_width
                   ? truncate_table_lines(value, width)
                   : wrap_for_formatting(value, width, col.field.precision);
         height = std::max(height, col.lines.size());

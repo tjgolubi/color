@@ -160,4 +160,52 @@ TEST(table_test, column_spacing) {
   EXPECT_EQ(tjg::format("{:#.2}", table(single)),
             "+--+\n| X|\n+--+");
 }
+
+TEST(table_test, column_width_bounds) {
+  const styled_text rows[][2] = {{"abcdefgh ij", "12345678 90"}};
+  const auto report = table(rows);
+  EXPECT_EQ(tjg::format("{:10}", report), "abcdefgh  12345678\nij        90      ");
+  EXPECT_EQ(tjg::format("{:1|*|*}", report), "abcdefgh ij  12345678 90");
+  EXPECT_EQ(tjg::format("{:1|3-|3-}", report), tjg::format("{:1|4|4}", report));
+  EXPECT_EQ(tjg::format("{:1|-3|-2}", report), "abc  12");
+  EXPECT_EQ(tjg::format("{:1|0-3|0-2}", report), "abc  12");
+  EXPECT_EQ(tjg::format("{:20|12-15|4-6!}", report),
+            "abcdefgh ij   123456");
+  EXPECT_EQ(tjg::format("{:20|{}-{}|{}-{}!}", report, 12, 15, 4, 6),
+            tjg::format("{:20|12-15|4-6!}", report));
+  EXPECT_EQ(tjg::format("{:1|12-0|0-0}", report),
+            tjg::format("{:1|12-|0}", report));
+  EXPECT_THROW((void)std::vformat("{:|12-4}", std::make_format_args(report)),
+               std::format_error);
+  EXPECT_THROW(tjg::format("{:|{}-{}}", report, 12, 4), std::format_error);
+
+  const styled_text words[][2] = {{"abcd efgh", "X"}};
+  EXPECT_EQ(tjg::format("{:1|0.4|*}", table(words)),
+            "abcd      X\n    efgh   ");
+  const styled_text uneven[][2] = {{"aa aa aa", "bb bb bb"}};
+  EXPECT_EQ(tjg::format("{:13|4-8!|4-8!}", table(uneven)),
+            "aa aa   bb bb");
+}
+
+TEST(table_test, column_truncation) {
+  const styled_text rows[][2] = {{"abcd efgh\n12345678", "X"}};
+  const auto report = table(rows);
+  EXPECT_EQ(tjg::format("{:|<5!|1}", report), "abcd   X\n12345   ");
+  EXPECT_EQ(tjg::format("{:|<{}!|1}", report, 5),
+            tjg::format("{:|<5!|1}", report));
+  EXPECT_THROW((void)std::vformat("{:|5!.2}", std::make_format_args(report)),
+               std::format_error);
+  EXPECT_THROW((void)std::vformat("{:|5.2!}", std::make_format_args(report)),
+               std::format_error);
+  const styled_text columns[][9] = {
+    {"1", "2", "3", "4", "5", "6", "7", "8", "abcdefgh"}};
+  EXPECT_EQ(tjg::format("{:|||||||||{}-{}!}", table(columns), 4, 5),
+            "1  2  3  4  5  6  7  8  abcde");
+  const u8styled_text unicode[][1] = {
+    {bold(u8"abc") + underline(u8"e\u0301\u6771x")}};
+  const u8styled_text prefix[][1] = {
+    {bold(u8"abc") + underline(u8"e\u0301")}};
+  EXPECT_EQ(tjg::format(u8"{:|5!}", table(unicode)),
+            tjg::format(u8"{:|5}", table(prefix)));
+}
 } // namespace

@@ -49,6 +49,7 @@ punctuation = set()
 letters = set()
 opening = set()
 word_characters = set()
+decimal_digits = set()
 for points, category in general_categories(root / "UnicodeData.txt"):
     if category.startswith("P"):
         punctuation.update(points)
@@ -58,6 +59,8 @@ for points, category in general_categories(root / "UnicodeData.txt"):
         letters.update(points)
     if category[0] in "LNM":
         word_characters.update(points)
+    if category == "Nd":
+        decimal_digits.update(points)
 wrap_punctuation = punctuation - opening - props["Quotation_Mark"]
 
 lines = [
@@ -75,6 +78,7 @@ for name, points in (("wrap_spaces", props["White_Space"]),
                      ("wrap_punctuation", wrap_punctuation),
                      ("wrap_ideographic", line_break["ID"]),
                      ("word_characters", word_characters),
+                     ("decimal_digits", decimal_digits),
                      ("punctuation", punctuation),
                      ("letters", letters)):
     lines += ["", f"inline constexpr wrap_range {name}[] = {{"]

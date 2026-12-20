@@ -25,13 +25,14 @@ Missing cells are empty. A table with no columns produces no output.
 
 ```text
 table-spec  ::= ['#' | '='] [width] ['.' spacing] {'|' column-spec}
-column-spec ::= [[fill] align] [width] ['.' indent]
+column-spec ::= [[fill] align] [width-spec] ['!' | '.' indent]
 align       ::= '<' | '>' | '^'
+width-spec  ::= '*' | width | width '-' [width] | '-' width
 ```
 
 The first width is a soft limit in display columns, including borders and
 separators. It defaults to 80. A narrower table keeps its natural width.
-A wider table can exceed the limit when the minimum widths require it.
+A wider table exceeds the limit when its resolved minimum widths require it.
 
 - With no flag, the table has no borders or horizontal rules.
 - `#` puts a border around the table and a rule between logical rows.
@@ -71,22 +72,49 @@ Extra specifications must parse but do not add columns. The separator
 - `<`, `>`, and `^` align each physical line left, right, or center.
   Supply a single fill character before the alignment, as in `.<12`.
   Choose a fill that occupies one display column.
-- A positive column width fixes the space for cell contents. Zero or
-  omitted width uses the longest explicit line measured by
-  [`measure_wrap()`](styled_text/measure_wrap.md). An empty automatic
-  column keeps its separators even when its width is zero.
-- To fit the limit, the widest automatic columns shrink together. Each
-  stops at four columns or its natural width, whichever is smaller.
-  Fixed widths are preserved.
-- Columns at least four places wide use the wrapping rules of
-  [`wrapped()`](wrapped.md). Narrower columns truncate each explicit line
-  at a display-symbol boundary. UTF graphemes stay within their text spans.
+- A positive single column width fixes the space for cell contents.
+  Zero or omitted width selects automatic sizing. Use `*` for the
+  natural width, `12-` for a minimum of 12, `-24` for a maximum of 24,
+  or `12-24` for both bounds.
+- Columns at least four places wide normally use the wrapping rules of
+  [`wrapped()`](wrapped.md). Append `!` to truncate each explicit line
+  at a display-symbol boundary, as in `|<30!`. Narrower columns always
+  truncate. UTF graphemes stay within their text spans and retained styles
+  are preserved.
 - `.N` reserves N spaces on continuation lines. If fewer than four columns
-  would remain for text, the formatter ignores that indent.
-- Widths, spacing and indents accept nested replacement fields, including
+  would remain for text, the formatter ignores that indent. The `!`
+  suffix and a hanging indent are mutually exclusive.
+- Widths, bounds, spacing and indents accept nested replacement fields, including
   indexed fields. Follow the usual rules for automatic or manual argument
   indexing.
   Invalid syntax and invalid dynamic dimensions produce `std::format_error`.
+
+### Column width allocation
+
+Each column has a minimum and an ideal width. Let L be the maximum
+`longest_line` and H the maximum `longest_hyphenated` across its cells,
+measured with the column's hanging indent using
+[`measure_wrap()`](styled_text/measure_wrap.md). The default minimum M
+is `min(L, max(4, H))`.
+
+| Column spec | Minimum | Ideal |
+| --- | ---: | ---: |
+| Omitted or `0` | M | L |
+| `*` | L | L |
+| `12` | 12 | 12 |
+| `12-` | 12 | max(12, L) |
+| `-24` | min(M, 24) | min(L, 24) |
+| `12-24` | 12 | clamp(L, 12, 24) |
+
+Zero bounds are unspecified. A nonzero minimum greater than a nonzero
+maximum is a format error. A flexible column also has a minimum of four
+or its ideal width, whichever is smaller. Empty and naturally short
+columns keep their smaller widths, and fixed widths or explicit maxima
+below four are permitted.
+
+To fit the requested table width, the widest flexible columns shrink
+together within their resolved bounds. All minimums are honored even if
+the table must overflow. Surplus space beyond the ideal widths is unused.
 
 For example, all five dimensions in the following format string are dynamic.
 
@@ -96,6 +124,16 @@ tjg::println(u8"{:#{}.{}|>{}|<{}.{}}", table(data), 42, 3, 4, 0, 2);
 
 The overall width is 42, spacing is 3, the first column is four columns
 wide, and the second uses automatic width with a two-column hanging indent.
+
+```cpp
+tjg::println("{:80|>*|8-24|4-}", table(data));
+tjg::println("{:{}.{}|>*|{}-{}!|{}-.{}}",
+             table(data), 100, 2, 8, 24, 12, 4);
+```
+
+The first column stays at its natural width. The second has bounds of
+8 and 24, and the last has a minimum of 4 in the first example or 12 in
+the dynamic example. The dynamic example truncates the second column.
 
 Cells start at the top of their row. Shorter cells receive padding up to
 the height of the tallest cell. Formatting includes the final column's

@@ -155,6 +155,77 @@ TEST(WrapMeasurement, ExplicitUtfEncodingsAgree) {
   }
 } // ExplicitUtfEncodingsAgree
 
+TEST(WrapMeasurement, HangingIndent) {
+  const auto check = []<typename Char>(std::basic_string<Char> input) {
+    const auto verify = [](const auto& measured) {
+      EXPECT_EQ(measured.longest_word, 13u);
+      EXPECT_EQ(measured.longest_hyphenated, 13u);
+      EXPECT_EQ(measured.longest_line, 17u);
+      EXPECT_EQ(measured.line_count, 1u);
+    };
+    verify(tjg::measure_wrap(input, 4));
+    verify(tjg::measure_wrap(input.c_str(), 4));
+    verify(tjg::measure_wrap(std::basic_string_view<Char>{input}, 4));
+    verify(measure_wrap(basic_styled_text<Char>{input}, 4));
+  };
+  check(ascii<char>("extraordinary cat"));
+  check(ascii<wchar_t>("extraordinary cat"));
+  check(ascii<char8_t>("extraordinary cat"));
+  check(ascii<char16_t>("extraordinary cat"));
+  check(ascii<char32_t>("extraordinary cat"));
+
+  const auto text = styled_text{"self-", underline()} + "determined\n\ncat";
+  const auto measured = measure_wrap(text, 4);
+  EXPECT_EQ(measured.longest_word, 15u);
+  EXPECT_EQ(measured.longest_hyphenated, 14u);
+  EXPECT_EQ(measured.longest_line, 15u);
+  EXPECT_EQ(measured.line_count, 3u);
+  const auto blank = tjg::measure_wrap("\n  \n", 4);
+  EXPECT_EQ(blank.longest_line, 0u);
+  EXPECT_EQ(blank.longest_hyphenated, 0u);
+  EXPECT_EQ(blank.line_count, 0u);
+  const auto later = tjg::measure_wrap("\nabcde\n", 4);
+  EXPECT_EQ(later.longest_word, 9u);
+  EXPECT_EQ(later.longest_hyphenated, 9u);
+  EXPECT_EQ(later.longest_line, 9u);
+  EXPECT_EQ(later.line_count, 2u);
+  const auto soft = tjg::measure_wrap(u8"abc\u00addefg", 2);
+  EXPECT_EQ(soft.longest_word, 7u);
+  EXPECT_EQ(soft.longest_hyphenated, 6u);
+  EXPECT_EQ(soft.longest_line, 7u);
+}
+
+TEST(WrapMeasurement, NumericPunctuation) {
+  const auto check = []<typename Char>(std::basic_string<Char> input) {
+    using string = std::basic_string<Char>;
+    using text = basic_styled_text<Char>;
+    const auto expected = std::vector<string>{
+      ascii<Char>("ab"), ascii<Char>("1,234.56")};
+    EXPECT_EQ(tjg::word_wrap(input, 8), expected);
+    EXPECT_EQ(plain(word_wrap(text{input}, 8)), expected);
+    const auto measured = tjg::measure_wrap(input);
+    EXPECT_EQ(measured.longest_word, 8u);
+    EXPECT_EQ(measured.longest_hyphenated, 8u);
+    EXPECT_EQ(measure_wrap(text{input}).longest_word, 8u);
+    EXPECT_EQ(tjg::measure_wrap(input, 2).longest_word, 10u);
+    EXPECT_EQ(tjg::word_wrap(ascii<Char>("12.abc"), 4),
+              (std::vector<string>{ascii<Char>("12."), ascii<Char>("abc")}));
+    EXPECT_EQ(tjg::word_wrap(ascii<Char>("abc,12"), 4),
+              (std::vector<string>{ascii<Char>("abc,"), ascii<Char>("12")}));
+  };
+  check(ascii<char>("ab 1,234.56"));
+  check(ascii<wchar_t>("ab 1,234.56"));
+  check(ascii<char8_t>("ab 1,234.56"));
+  check(ascii<char16_t>("ab 1,234.56"));
+  check(ascii<char32_t>("ab 1,234.56"));
+
+  const auto unicode = u8"abc \u0663.\u0661\u0664";
+  EXPECT_EQ(tjg::word_wrap(unicode, 6),
+            (std::vector<std::u8string>{u8"abc", u8"\u0663.\u0661\u0664"}));
+  EXPECT_EQ(tjg::measure_wrap(unicode).longest_word, 4u);
+  EXPECT_EQ(tjg::measure_wrap(unicode).longest_hyphenated, 4u);
+}
+
 TYPED_TEST(WordWrap, AsciiAndPhysicalLines) {
   using Char = TypeParam;
   using text = basic_styled_text<Char>;
