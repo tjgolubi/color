@@ -22,8 +22,10 @@ struct wrap_measurement {
 };
 
 /// Measures narrow text using the normalization and break rules of word_wrap().
-/// Widths are counted in code units. Measurements exclude hanging indentation.
-[[nodiscard]] auto measure_wrap(std::string_view text) -> wrap_measurement;
+/// Widths are counted in code units. Measurements include the optional indent.
+[[nodiscard]]
+auto measure_wrap(std::string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /**
  * Wraps narrow text into owning strings using code-unit widths.
@@ -43,7 +45,9 @@ auto word_wrap(std::string_view text, std::size_t width, std::size_t indent=0)
 
 /// Measures wide text using the normalization and break rules of word_wrap().
 /// Widths are counted in code units.
-[[nodiscard]] auto measure_wrap(std::wstring_view text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::wstring_view text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Wraps wide text into owning wide strings using code-unit widths.
 /// Width and hanging indent follow the narrow word_wrap() overload.
@@ -53,7 +57,9 @@ auto word_wrap(std::wstring_view text, std::size_t width, std::size_t indent=0)
 
 /// Measures UTF-8 text by grapheme display width using the break rules of
 /// word_wrap(), before automatic wrapping.
-[[nodiscard]] auto measure_wrap(std::u8string_view text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::u8string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Wraps UTF-8 text into owning strings by grapheme display width.
 /// Width and hanging indent follow the narrow word_wrap() overload.
@@ -63,7 +69,9 @@ auto word_wrap(std::u8string_view text, std::size_t width, std::size_t indent=0)
 
 /// Measures UTF-16 text by grapheme display width using the break rules of
 /// word_wrap(), before automatic wrapping.
-[[nodiscard]] auto measure_wrap(std::u16string_view text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::u16string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Wraps UTF-16 text into owning strings by grapheme display width.
 /// Width and hanging indent follow the narrow word_wrap() overload.
@@ -73,7 +81,9 @@ auto word_wrap(std::u16string_view text, std::size_t width, std::size_t indent=0
 
 /// Measures UTF-32 text by grapheme display width using the break rules of
 /// word_wrap(), before automatic wrapping.
-[[nodiscard]] auto measure_wrap(std::u32string_view text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(std::u32string_view text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Wraps UTF-32 text into owning strings by grapheme display width.
 /// Width and hanging indent follow the narrow word_wrap() overload.
@@ -84,13 +94,14 @@ auto word_wrap(std::u32string_view text, std::size_t width, std::size_t indent=0
 /// Measures the complete string through the matching string-view overload.
 template<TextCodeUnit Char>
 [[nodiscard]]
-auto measure_wrap(const std::basic_string<Char>& text) -> wrap_measurement
-{ return tjg::measure_wrap(std::basic_string_view<Char>{text}); }
+auto measure_wrap(const std::basic_string<Char>& text, std::size_t indent = 0)
+  -> wrap_measurement
+{ return tjg::measure_wrap(std::basic_string_view<Char>{text}, indent); }
 
 /// Measures a null-terminated string through the matching string-view overload.
 template<TextCodeUnit Char>
-[[nodiscard]] auto measure_wrap(const Char* text) -> wrap_measurement
-{ return tjg::measure_wrap(std::basic_string_view<Char>{text}); }
+[[nodiscard]] auto measure_wrap(const Char* text, std::size_t indent = 0) -> wrap_measurement
+{ return tjg::measure_wrap(std::basic_string_view<Char>{text}, indent); }
 
 /// Wraps the complete string through the matching string-view overload.
 template<TextCodeUnit Char>

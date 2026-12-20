@@ -15,7 +15,7 @@ constexpr auto notes_color   = std::string_view{"37;48;2;75;0;130"};
 
 // A leading reset replaces inherited styling for the warning.
 constexpr auto critical_style =
-    std::string_view{"0;1;5;38;2;255;0;0;48;2;255;255;255"};
+                        std::string_view{"0;1;5;38;2;255;0;0;48;2;255;255;255"};
 
 struct span {
   std::string_view text;
@@ -76,7 +76,7 @@ auto render_cell(cell parts, int width, alignment align,
   append_sgr(out, "0");
   if (!row.empty()) append_sgr(out, row);
   return out;
-}
+} // render_cell
 
 // Each field has equal width and precision.
 // Long content is truncated; short content is padded.
@@ -86,54 +86,52 @@ void print_row(cell service,
                cell notes,
                std::string_view row = {})
 {
-  using std::print;
-  using std::println;
   using enum alignment;
-  println("{} {} {} {}\x1b[0m",
+  std::println("{} {} {} {}\x1b[0m",
                render_cell(service, 16, left,   service_color, row),
                render_cell(status,  12, center, status_color,  row),
                render_cell(latency, 12, right,  latency_color, row),
                render_cell(notes,   30, left,   notes_color,   row));
-}
+} // print_row
 
 } // local
 
 int main() {
-  using std::println;
-  println("SYSTEM HEALTH DASHBOARD\n");
+  using namespace std::string_view_literals;
+  const auto bright_green = "92"sv;
+  const auto yellow       = "33"sv;
+  const auto bright_red   = "91"sv;
+  const auto red_on_cyan  = "31;46"sv;
+  const auto green        = "32"sv;
+  const auto aquamarine   = "38;2;127;255;212"sv;
+  const auto rgb_yellow   = "38;2;255;255;0"sv;
 
-  // Column headings inherit bold and underline from the row.
-  constexpr auto bold_underline = std::string_view{"1;4"};
-  print_row({{"Service"}}, {{"Status"}}, {{"Latency"}}, {{"Notes"}}, bold_underline);
+  const auto ok   = cell{{"OK",   bright_green}};
+  const auto warn = cell{{"WARN", yellow}};
+  const auto fail = cell{{"FAIL", bright_red}};
 
-  // Normal row.
-  const auto ok = cell{{"OK", "92"}};
-  const auto nas_note = cell{{"All", "31;46"}, {" volumes "}, {"healthy", "32"}};
-  print_row({{"NAS"}}, ok, {{"12 ms"}}, nas_note);
+  const auto nas_note = cell{{"All", red_on_cyan}, {" volumes "},
+                             {"healthy", green}};
+  const auto vpn_note = cell{{"Encrypted "}, {"connection", aquamarine}};
+  const auto backup_note =
+                        cell{{"Slow", rgb_yellow}, {" - retry scheduled"}};
+  const auto db_note =  cell{{"Connection refused: "},
+                            {"CRITICAL!", critical_style},
+                            {" Database service is unavailable"}};
 
-  // UTF-8 display widths: "東京" is 6 bytes but 4 terminal columns.
-  // "Café" is 5 bytes but 4 terminal columns.
-  print_row({{"東京 NAS"}}, ok, {{"9 ms"}}, {{"Café 東京: all systems normal"}});
+  constexpr auto bold_underline = "1;4"sv;
+  constexpr auto bold           = "1"sv;
+  constexpr auto faint          = "2"sv;
 
-  // Two fragments with different foreground colors.
-  const auto vpn_note = cell{{"Encrypted "}, {"connection", "38;2;127;255;212"}};
-  print_row({{"VPN"}}, ok, {{"38 ms"}}, vpn_note);
+  std::println("SYSTEM HEALTH DASHBOARD\n");
 
-  // Bold row with an independently colored warning.
-  const auto warn = cell{{"WARN", "33"}};
-  const auto backup_note = cell{{"Slow", "38;2;255;255;0"}, {" - retry scheduled"}};
-  print_row({{"Backup"}}, warn, {{"215 ms"}}, backup_note, "1");
+  print_row({{"Service"}}   , {{"Status"}} , {{"Latency"}}, {{"Notes"}}, bold_underline);
+  print_row({{"NAS"}}       , ok           ,   {{"12 ms"}}, nas_note);
+  print_row({{"東京 NAS"}}  , ok           ,    {{"9 ms"}}, {{"Café 東京: all systems normal"}});
+  print_row({{"VPN"}}       , ok           ,   {{"38 ms"}}, vpn_note);
+  print_row({{"Backup"}}    , warn         ,  {{"215 ms"}}, backup_note,            bold);
+  print_row({{"Database"}}  , fail         ,      {{"--"}}, db_note,                bold);
+  print_row({{"Old server"}}, {{"OFFLINE"}},      {{"--"}}, {{"Maintenance mode"}}, faint);
 
-  // An absolute red-on-white fragment within the Notes column.
-  const auto fail = cell{{"FAIL", "91"}};
-  const auto db_note = cell{{"Connection refused: "},
-                           {"CRITICAL!", critical_style},
-                           {" Database service is unavailable"}};
-  print_row({{"Database"}}, fail, {{"--"}}, db_note, "1");
-
-  // Faint row emphasis, retaining the column backgrounds.
-  print_row({{"Old server"}}, {{"OFFLINE"}}, {{"--"}}, {{"Maintenance mode"}}, "2");
-
-  // Style only the hexadecimal ID; the suffix uses the surrounding style.
-  println("\nRequest ID: \x1b[96m{:04x}\x1b[0m — completed", 42);
+  std::println("\nRequest ID: \x1b[96m{:04x}\x1b[0m — completed", 42);
 } // main

@@ -34,22 +34,22 @@ template auto truncate_table_lines(
 
 namespace tjg {
 
-auto measure_wrap(std::u8string_view text) -> wrap_measurement
-{ return color::detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(std::u8string_view text, std::size_t indent) -> wrap_measurement
+{ return color::detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(std::u8string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::u8string>
 { return color::detail::styled_text_word_wrapper::wrap(text, width, indent); }
 
-auto measure_wrap(std::u16string_view text) -> wrap_measurement
-{ return color::detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(std::u16string_view text, std::size_t indent) -> wrap_measurement
+{ return color::detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(std::u16string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::u16string>
 { return color::detail::styled_text_word_wrapper::wrap(text, width, indent); }
 
-auto measure_wrap(std::u32string_view text) -> wrap_measurement
-{ return color::detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(std::u32string_view text, std::size_t indent) -> wrap_measurement
+{ return color::detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(std::u32string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::u32string>
@@ -59,14 +59,14 @@ auto word_wrap(std::u32string_view text, std::size_t width, std::size_t indent)
 
 namespace tjg::color {
 
-auto measure_wrap(const u8styled_text& text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(const u8styled_text& text, std::size_t indent) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text, indent); }
 
-auto measure_wrap(const u16styled_text& text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(const u16styled_text& text, std::size_t indent) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text, indent); }
 
-auto measure_wrap(const u32styled_text& text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(const u32styled_text& text, std::size_t indent) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(const u8styled_text& text, std::size_t width, std::size_t indent)
   -> std::vector<u8styled_text>

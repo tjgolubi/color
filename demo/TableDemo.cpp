@@ -50,43 +50,32 @@ void print_row(u8styled_text service,
 } // local
 
 int main() {
-  tjg::println("SYSTEM HEALTH DASHBOARD\n");
-
-  // Column headings inherit bold and underline from the row.
-  print_row("Service", "Status", "Latency", "Notes", clr::bold().underline());
-
-  // Normal row.
-  const styled_text ok{"OK", fg(tc::bright_green)};
-  const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
-                      + " volumes " + styled_text{"healthy", fg(tc::green)};
-  print_row("NAS", ok, "12 ms", nas_note);
-
-  // UTF-8 display widths: "東京" is 6 bytes but 4 terminal columns.
-  // "Café" is 5 bytes but 4 terminal columns.
-  print_row(u8"東京 NAS", ok, "9 ms", u8"Café 東京: all systems normal");
-
-  // Two fragments with different foreground colors.
-  const styled_text vpn_note = "Encrypted "
-                      + styled_text{"connection", fg(rgb::aquamarine)};
-  print_row("VPN", ok, "38 ms", vpn_note);
-
-  // Bold row with an independently colored warning.
+  const styled_text ok  {"OK"  , fg(tc::bright_green)};
   const styled_text warn{"WARN", fg(tc::yellow)};
-  const styled_text backup_note = styled_text{"Slow", fg(rgb::yellow)}
-                         + " - retry scheduled";
-  print_row("Backup", warn, "215 ms", backup_note, bold());
-
-  // An absolute red-on-white fragment within the Notes column.
   const styled_text fail{"FAIL", fg(tc::bright_red)};
+
+  const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
+                     + " volumes " + styled_text{"healthy", fg(tc::green)};
+  const styled_text vpn_note = "Encrypted "
+                     + styled_text{"connection", fg(rgb::aquamarine)};
+  const styled_text backup_note = styled_text{"Slow", fg(rgb::yellow)}
+                     + " - retry scheduled";
   const styled_text db_note = "Connection refused: "
                      + styled_text{"CRITICAL!", critical_style}
                      + " Database service is unavailable";
-  print_row("Database", fail, "--", db_note, bold());
 
-  // Faint row emphasis, retaining the column backgrounds.
-  print_row("Old server", "OFFLINE", "--", "Maintenance mode", faint());
+  auto bold_underline = clr::bold().underline();
 
-  // Style only the hexadecimal ID; the suffix uses the surrounding style.
+  tjg::println("SYSTEM HEALTH DASHBOARD\n");
+
+  print_row("Service"   , "Status" , "Latency", "Notes"       , bold_underline);
+  print_row("NAS"       , ok       ,   "12 ms", nas_note);
+  print_row(u8"東京 NAS", ok       ,    "9 ms", u8"Café 東京: all systems normal");
+  print_row("VPN"       , ok       ,   "38 ms", vpn_note);
+  print_row("Backup"    , warn     ,  "215 ms", backup_note       , bold());
+  print_row("Database"  , fail     ,      "--", db_note           , bold());
+  print_row("Old server", "OFFLINE",      "--", "Maintenance mode", faint());
+
   tjg::println(u8"\nRequest ID: {:04x} — completed",
                styled(42, fg(tc::bright_cyan)));
 } // main

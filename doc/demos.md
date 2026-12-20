@@ -12,6 +12,7 @@ prints the same styled note at different widths and alignments.
 | [AutoTable][auto-table]           | Format [styled tables](styled.md#tables) with automatic column sizing.        |
 | [WrapTable][wrap-table]            | [Walkthrough](wrap-table.md) of wrapping and aligning styled cells.          |
 | [TableDemo][table-demo]            | [Walkthrough](table-demo.md) of a colored dashboard with fixed-width fields. |
+| [TableDemoAuto][table-auto]        | [Generate the dashboard from a cell matrix](table-demo.md#generate-the-dashboard-from-a-cell-matrix). |
 | [TableDemoOstream][table-ostream]  | Render the dashboard with stream insertion and a [centered Status column](table-demo.md#center-a-cell-with-stream-insertion). |
 | [TableDemoCpp][table-cpp]          | Render the dashboard with standard C++23 and raw SGR sequences.              |
 | [TableDemoFmt][table-fmt]          | Render the dashboard with {fmt}.                                             |
@@ -43,8 +44,9 @@ examples use `u8` format strings.
 [auto-table]: https://github.com/tjgolubi/color/blob/dev/demo/AutoTable.cpp
 [wrap-table]: https://github.com/tjgolubi/color/blob/dev/demo/WrapTable.cpp
 [table-demo]: https://github.com/tjgolubi/color/blob/dev/demo/TableDemo.cpp
+[table-auto]: https://github.com/tjgolubi/color/blob/dev/demo/TableDemoAuto.cpp
 [table-ostream]: https://github.com/tjgolubi/color/blob/dev/demo/TableDemoOstream.cpp
-[table-cpp]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemoCpp.cpp
-[table-fmt]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/TableDemoFmt.cpp
+[table-cpp]: https://github.com/tjgolubi/color/blob/dev/demo/TableDemoCpp.cpp
+[table-fmt]: https://github.com/tjgolubi/color/blob/dev/demo/TableDemoFmt.cpp
 [result-compare]: https://github.com/tjgolubi/color/blob/dev/demo/Result42Compare.cpp
-[demo-build]: https://github.com/tjgolubi/color/blob/c94e78f4048aba62f22599cebf44507c39a3c4fa/demo/README.md
+[demo-build]: https://github.com/tjgolubi/color/blob/dev/demo/README.md

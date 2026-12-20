@@ -88,45 +88,32 @@ void print_row(std::string_view service,
 } // local
 
 int main() {
-  fmt::println("SYSTEM HEALTH DASHBOARD\n");
+  const auto ok   = fg(tc::bright_green);
+  const auto warn = fg(tc::yellow);
+  const auto fail = fg(tc::bright_red);
 
-  // Column headings inherit bold and underline from the row.
-  print_row("Service", "Status", "Latency", {{"Notes"}}, fg(tc::white),
-            emphasis::bold | emphasis::underline);
-
-  // Normal row.
-  const auto ok = fg(tc::bright_green);
   const auto nas_note = note{{"All", fg(tc::red) | bg(tc::cyan)}, {" volumes "},
                             {"healthy", fg(tc::green) | notes_background}};
-  print_row("NAS", "OK", "12 ms", nas_note, ok);
-
-  // UTF-8 display widths: "東京" is 6 bytes but 4 terminal columns.
-  // "Café" is 5 bytes but 4 terminal columns.
-  print_row("東京 NAS", "OK", "9 ms", {{"Café 東京: all systems normal"}}, ok);
-
-  // Two fragments with different foreground colors.
   const auto vpn_note = note{{"Encrypted "},
                             {"connection", fg(rgb::aquamarine) | notes_background}};
-  print_row("VPN", "OK", "38 ms", vpn_note, ok);
-
-  // Bold row with an independently colored warning.
-  const auto warn = fg(tc::yellow);
   const auto backup_note = note{{"Slow", fg(rgb::yellow) | notes_background},
                                {" - retry scheduled"}};
-  print_row("Backup", "WARN", "215 ms", backup_note, warn, emphasis::bold);
-
-  // An absolute red-on-white fragment within the Notes column.
-  const auto fail = fg(tc::bright_red);
   const auto db_note = note{{"Connection refused: "},
-                           {"CRITICAL!", critical_style, true},
-                           {" Database service is unavailable"}};
-  print_row("Database", "FAIL", "--", db_note, fail, emphasis::bold);
+                            {"CRITICAL!", critical_style, true},
+                            {" Database service is unavailable"}};
 
-  // Faint row emphasis, retaining the column backgrounds.
-  print_row("Old server", "OFFLINE", "--", {{"Maintenance mode"}},
-            fg(tc::white), emphasis::faint);
+  auto bold_underline = emphasis::bold | emphasis::underline;
 
-  // Style only the hexadecimal ID; the suffix uses the surrounding style.
+  fmt::println("SYSTEM HEALTH DASHBOARD\n");
+
+  print_row("Service"   , "Status" , "Latency", {{"Notes"}}, fg(tc::white), bold_underline);
+  print_row("NAS"       , "OK"     ,   "12 ms", nas_note, ok);
+  print_row("東京 NAS"  , "OK"     ,    "9 ms", {{"Café 東京: all systems normal"}}, ok);
+  print_row("VPN"       , "OK"     ,   "38 ms", vpn_note, ok);
+  print_row("Backup"    , "WARN"   ,  "215 ms", backup_note, warn, emphasis::bold);
+  print_row("Database"  , "FAIL"   ,      "--", db_note, fail, emphasis::bold);
+  print_row("Old server", "OFFLINE",      "--", {{"Maintenance mode"}}, fg(tc::white), emphasis::faint);
+
   fmt::println("\nRequest ID: {:04x} — completed",
                styled(42, fg(tc::bright_cyan)));
 } // main

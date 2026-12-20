@@ -9,6 +9,7 @@
 #include "unicode_scalar.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <span>
 #include <stdexcept>
 
@@ -17,7 +18,8 @@
 namespace tjg::color::detail {
 
 enum class token_kind {
-  text, space, no_break_space, newline, punctuation, hyphen, ideographic
+  text, space, no_break_space, newline, punctuation, hyphen, ideographic,
+  numeric_separator
 };
 
 constexpr auto is_space(token_kind kind) noexcept -> bool {
@@ -29,6 +31,7 @@ struct token {
   std::size_t columns;
   token_kind kind;
   bool soft_hyphen_after = false;
+  bool digit = false;
 };
 
 inline auto trim_line(const std::vector<token>& tokens, std::size_t begin,
@@ -50,7 +53,10 @@ inline auto scan_word(const std::vector<token>& tokens, std::size_t begin,
     if (kind == token_kind::space) break;
     if (pos != begin && kind != token_kind::no_break_space) {
       const auto before = tokens[pos - 1].kind;
+      const bool numeric_break = before == token_kind::numeric_separator
+        && (!tokens[pos].digit || pos < 2 || !tokens[pos - 2].digit);
       if (before == token_kind::punctuation
+          || numeric_break
           || (break_at_hyphens && before == token_kind::hyphen))
       { break; }
     }
@@ -70,11 +76,16 @@ constexpr auto soft_hyphen_break(const token& before, const token& after)
   noexcept -> bool
 { return before.soft_hyphen_after && after.kind != token_kind::no_break_space; }
 
-inline auto measure_tokens(const std::vector<token>& tokens) noexcept
+inline auto measure_tokens(const std::vector<token>& tokens,
+                           std::size_t indent) noexcept
   -> wrap_measurement
 {
   auto measured = wrap_measurement{};
   auto explicit_lines = std::size_t{0};
+  const auto total = [](std::size_t width, std::size_t prefix) {
+    return width + std::min(prefix, std::numeric_limits<std::size_t>::max()
+                                  - width);
+  };
   for (std::size_t begin = 0; begin < tokens.size();) {
     auto end = begin;
     while (end < tokens.size() && tokens[end].kind != token_kind::newline)
@@ -85,6 +96,7 @@ inline auto measure_tokens(const std::vector<token>& tokens) noexcept
       measured.line_count = explicit_lines;
 
     auto columns = std::size_t{0};
+    auto word_indent = explicit_lines == 1 ? std::size_t{0} : indent;
     for (auto pos = begin; pos < line_end;) {
       if (is_space(tokens[pos].kind)) {
         columns += tokens[pos++].columns;
@@ -94,30 +106,37 @@ inline auto measure_tokens(const std::vector<token>& tokens) noexcept
       auto segment = std::size_t{0};
       auto piece = std::size_t{0};
       auto widest_piece = std::size_t{0};
+      auto piece_indent = word_indent;
       while (pos < word_end) {
         const auto& symbol = tokens[pos++];
         segment += symbol.columns;
         piece += symbol.columns;
         columns += symbol.columns;
         if (pos == word_end || ideographic_break(symbol, tokens[pos])) {
-          measured.longest_word = std::max(measured.longest_word, segment);
-          widest_piece = std::max(widest_piece, piece);
+          const auto word_width = total(segment, word_indent);
+          measured.longest_word = std::max(measured.longest_word, word_width);
+          widest_piece = std::max(widest_piece, total(piece, piece_indent));
           measured.longest_hyphenated = std::max(measured.longest_hyphenated,
-                                               std::min(widest_piece, segment));
+                                            std::min(widest_piece, word_width));
           segment = 0;
           piece = 0;
           widest_piece = 0;
+          word_indent = piece_indent = indent;
         } else if (tokens[pos].kind != token_kind::no_break_space) {
           if (symbol.kind == token_kind::hyphen) {
-            widest_piece = std::max(widest_piece, piece);
+            widest_piece = std::max(widest_piece, total(piece, piece_indent));
             piece = 0;
+            piece_indent = indent;
           } else if (soft_hyphen_break(symbol, tokens[pos])) {
-            widest_piece = std::max(widest_piece, piece + 1);
+            widest_piece = std::max(widest_piece, total(piece + 1, piece_indent));
             piece = 0;
+            piece_indent = indent;
           }
         }
       }
     }
+    if (line_end != begin && explicit_lines > 1)
+      columns = total(columns, indent);
     measured.longest_line = std::max(measured.longest_line, columns);
     begin = end < tokens.size() ? end + 1 : end;
   }
@@ -321,6 +340,16 @@ struct styled_text_word_wrapper {
       }
       if (kind == token_kind::punctuation && (cp == '-' || cp == 0x2010))
         kind = token_kind::hyphen;
+      else if (cp == '.' || cp == ',')
+        kind = token_kind::numeric_separator;
+      auto digit = cp >= '0' && cp <= '9';
+      if constexpr (!CharType<Char>) {
+        if ((kind == token_kind::text || kind == token_kind::ideographic)
+            && cp >= 0x80
+            && tjg::detail::unicode::contains(
+              tjg::detail::unicode::decimal_digits, cp))
+          digit = true;
+      }
       const auto offset = normalized ? normalized->size()
                         : static_cast<std::size_t>(source.data() - view.data());
       const auto size = normalized && kind == token_kind::space
@@ -334,7 +363,7 @@ struct styled_text_word_wrapper {
       const auto columns = kind == token_kind::newline ? 0
                          : kind == token_kind::space   ? 1
                          : display_width(symbol);
-      tokens.push_back({offset, size, columns, kind});
+      tokens.push_back({offset, size, columns, kind, false, digit});
     }
   } // tokenize_clean
 
@@ -441,7 +470,9 @@ struct styled_text_word_wrapper {
   } // reconstruct
 
   template<StyledChar Char>
-  static auto measure(const basic_styled_text<Char>& text) -> wrap_measurement {
+  static auto measure(const basic_styled_text<Char>& text, std::size_t indent)
+    -> wrap_measurement
+  {
     auto tokens  = std::vector<token>{};
     auto pending = std::vector<std::span<const basic_styled_text<Char>>>{};
     auto nodes   = std::span{&text, 1};
@@ -461,7 +492,7 @@ struct styled_text_word_wrapper {
         nodes = node._children;
       }
     }
-    return measure_tokens(tokens);
+    return measure_tokens(tokens, indent);
   } // measure
 
   static void validate_width(std::size_t width, std::size_t indent) {
@@ -476,10 +507,12 @@ struct styled_text_word_wrapper {
   } // validate_width
 
   template<StyledChar Char>
-  static auto measure(std::basic_string_view<Char> text) -> wrap_measurement {
+  static auto measure(std::basic_string_view<Char> text, std::size_t indent)
+    -> wrap_measurement
+  {
     auto tokens = std::vector<token>{};
     tokenize<Char>(text, tokens, nullptr);
-    return measure_tokens(tokens);
+    return measure_tokens(tokens, indent);
   } // measure
 
   template<StyledChar Char>
@@ -529,7 +562,7 @@ struct styled_text_word_wrapper {
 
 }; // styled_text_word_wrapper
 
-// Narrow cells keep explicit line breaks. Consume the rest of each line
+// Truncated cells keep explicit line breaks. Consume the rest of each line
 // after the first symbol that doesn't fit, even if later symbols would.
 template<StyledChar Char>
 auto truncate_table_lines(const basic_styled_text<Char>& cell, std::size_t width)

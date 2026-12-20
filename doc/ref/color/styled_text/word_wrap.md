@@ -99,6 +99,12 @@ keeps apostrophes within contractions. Eligible punctuation remains on the
 preceding line with no added hyphen. These are break preferences, not a full
 Unicode line-breaking implementation.
 
+An ASCII comma or period between digits stays within the number. For
+example, `1,234.56` moves intact to the next line if it fits there.
+Narrow and wide text recognize ASCII digits. Explicit UTF text also
+recognizes Unicode decimal digits. Oversized numbers can still be split
+using the ordinary forced-break rules.
+
 A word or punctuation-delimited portion that fits the line's content width
 moves to the next line if it cannot fit the remaining space. For an oversized
 portion, choose the last fitting soft-hyphen or ideographic break. A soft

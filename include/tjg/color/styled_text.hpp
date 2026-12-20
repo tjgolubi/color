@@ -874,23 +874,34 @@ template<StyledChar Char>
  * columns. Longest hyphenated measures the widest piece with hyphen breaks
  * allowed, including the rendered hyphen when breaking at a soft hyphen.
  * No-break spaces and forced splits do not create measurement boundaries.
+ * Commas and periods between digits stay within the word.
  * Longest line and line count use explicit line breaks. Interior blank lines
- * count, and trailing spaces and blank lines are ignored. These measurements
- * do not include indent.
+ * count, and trailing spaces and blank lines are ignored. The optional
+ * hanging indent contributes to widths where applicable.
  */
-[[nodiscard]] auto measure_wrap(const styled_text& text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(const styled_text& text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Measures wide styled text using code-unit widths.
-[[nodiscard]] auto measure_wrap(const wstyled_text& text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(const wstyled_text& text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Measures UTF-8 styled text using grapheme display widths.
-[[nodiscard]] auto measure_wrap(const u8styled_text& text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(const u8styled_text& text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Measures UTF-16 styled text using grapheme display widths.
-[[nodiscard]] auto measure_wrap(const u16styled_text& text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(const u16styled_text& text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /// Measures UTF-32 styled text using grapheme display widths.
-[[nodiscard]] auto measure_wrap(const u32styled_text& text) -> wrap_measurement;
+[[nodiscard]]
+auto measure_wrap(const u32styled_text& text, std::size_t indent = 0)
+  -> wrap_measurement;
 
 /**
  * Wraps text into unpadded display lines, preserving nested and absolute styles.

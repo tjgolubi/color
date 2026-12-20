@@ -23,9 +23,9 @@ with foreground and background colors. The Notes column uses
 [`bg()`](ref/color/text_style/text_style/bg.md) with
 [`rgb::indigo`](ref/color/colors/rgb/rgb-constants.md). The cell helper uses
 [`underlay()`](ref/color/styled_text/underlay.md) so explicit colors in a
-`u8styled_text` cell take precedence. Both dashboard demos use UTF-8 styled
-text so column padding follows display width. ASCII cell arguments convert
-to UTF-8 when passed to the row helper.
+`u8styled_text` cell take precedence. The three {color} dashboard demos use
+UTF-8 styled text so column padding follows display width. ASCII cell
+arguments convert to UTF-8 when passed to the row helper.
 
 ```cpp
 namespace clr = tjg::color;
@@ -45,8 +45,7 @@ auto cell(u8styled_text text, text_style column) -> u8styled_text {
 }
 
 const styled_text nas_note = styled_text{"All", fg(tc::red).bg(tc::cyan)}
-              + " volumes "
-              + styled_text{"healthy", fg(tc::green)};
+                     + " volumes " + styled_text{"healthy", fg(tc::green)};
 ```
 
 With `cell(nas_note, notes_color)`, `All` keeps its red foreground and cyan
@@ -80,6 +79,30 @@ The heading row combines [`bold()`](ref/color/text_style/bold.md) and
 row uses bold, and the Old server row uses
 [`faint()`](ref/color/text_style/faint.md). Relative cell contents inherit
 that emphasis while retaining their explicit colors and column backgrounds.
+
+The dashboard programs group their named status values and styled notes
+near the start of `main()`. The calls that print the rows then appear
+together in display order. Here is the corresponding block in TableDemo.
+
+```cpp
+auto bold_underline = clr::bold().underline();
+
+tjg::println("SYSTEM HEALTH DASHBOARD\n");
+
+print_row("Service"   , "Status" , "Latency", "Notes"       , bold_underline);
+print_row("NAS"       , ok       ,   "12 ms", nas_note);
+print_row(u8"東京 NAS", ok       ,    "9 ms", u8"Café 東京: all systems normal");
+print_row("VPN"       , ok       ,   "38 ms", vpn_note);
+print_row("Backup"    , warn     ,  "215 ms", backup_note       , bold());
+print_row("Database"  , fail     ,      "--", db_note           , bold());
+print_row("Old server", "OFFLINE",      "--", "Maintenance mode", faint());
+```
+
+TableDemoCpp names the equivalent SGR parameters using string views.
+TableDemoFmt groups its foreground styles and styled note fragments in
+the same order, and TableDemoOstream groups the styled cell values.
+TableDemoAuto stores those values in a cell matrix. All five programs
+produce the same dashboard text and alignment.
 
 ## Protect an absolute span
 
@@ -136,5 +159,66 @@ out        << std::left << std::setw(16)
 Applying `cell()` after centering gives the padding the same column
 background as the text. The other cells use `std::setw()` with left or
 right alignment. Long cells keep their full text.
+
+## Generate the dashboard from a cell matrix
+
+[TableDemoAuto](https://github.com/tjgolubi/color/blob/dev/demo/TableDemoAuto.cpp)
+uses [`table()`](ref/color/table.md) to format the entire dashboard at once.
+The seven rows and four columns form a matrix of `u8styled_text` values.
+The contents retain their individual styles, including the absolute
+`CRITICAL!` warning.
+
+```cpp
+u8styled_text cells[7][4] = {
+  {"Service"   , "Status" , "Latency", "Notes"},
+  {"NAS"       , ok       ,   "12 ms", nas_note},
+  {u8"東京 NAS", ok       ,    "9 ms", u8"Café 東京: all systems normal"},
+  {"VPN"       , ok       ,   "38 ms", vpn_note},
+  {"Backup"    , warn     ,  "215 ms", backup_note},
+  {"Database"  , fail     ,      "--", db_note},
+  {"Old server", "OFFLINE",      "--", "Maintenance mode"}
+}; // cells
+```
+
+Define the column colors and row emphasis separately from the cell contents.
+Use `underlay()` to apply both styles to every cell while preserving its
+explicit colors and absolute styles.
+
+```cpp
+constexpr text_style column_style[] = {
+  fg(tc::white).bg(rgb::dark_blue),
+  fg(tc::white).bg(rgb::dark_green),
+  fg(tc::white).bg(rgb::dark_golden_rod),
+  fg(tc::white).bg(rgb::indigo)
+};
+
+constexpr text_style row_style[] = {
+  bold().underline(), {}, {}, {}, bold(), bold(), faint()
+};
+
+for (auto row = 0; row < 7; ++row) {
+  for (auto col = 0; col < 4; ++col)
+    cells[row][col].underlay(column_style[col]).underlay(row_style[row]);
+}
+```
+
+One format string supplies the alignment and fixed width of each column.
+The overall `.1` leaves one space between columns, with no borders.
+Each `!` truncates long cells to their specified width instead of wrapping.
+The formatter supplies the padding and row breaks, and `println()` adds
+the final newline.
+
+```cpp
+tjg::println(u8"{:.1|<16!|^12!|>12!|<30!}", clr::table(cells));
+```
+
+The table produces the same text and alignment as the fixed-width dashboard.
+Cell padding carries the cell's style, and the spaces between columns use
+the enclosing style. To try this version, build and run it directly.
+
+```sh
+make -C demo TableDemoAuto
+./demo/TableDemoAuto
+```
 
 See the [Demos page](demos.md) for the other dashboard implementations.

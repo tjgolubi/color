@@ -25,6 +25,7 @@ Ideographic (`ID`) line-break class from `LineBreak.txt`. Punctuation break
 preferences exclude opening punctuation and quotation marks. The same table
 provides the Letter, Number, and Mark categories for `tagged()` emphasis
 boundaries, including ranges expressed as `First` and `Last` records.
+Decimal digit ranges (category `Nd`) support numeric punctuation in wrapping.
 
 To regenerate `src/GraphemeData.hpp`, download the following files from the
 same Unicode version into one directory, then run

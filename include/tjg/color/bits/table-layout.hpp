@@ -12,7 +12,7 @@ namespace tjg::color::detail {
 
 struct table_width {
   std::size_t width{};
-  bool fixed{};
+  std::size_t minimum{};
 };
 
 void fit_table(std::span<table_width> columns, std::size_t budget,

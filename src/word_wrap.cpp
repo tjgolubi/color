@@ -28,15 +28,15 @@ template auto truncate_table_lines(
 
 namespace tjg {
 
-auto measure_wrap(std::string_view text) -> wrap_measurement
-{ return color::detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(std::string_view text, std::size_t indent) -> wrap_measurement
+{ return color::detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(std::string_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::string>
 { return color::detail::styled_text_word_wrapper::wrap(text, width, indent); }
 
-auto measure_wrap(std::wstring_view text) -> wrap_measurement
-{ return color::detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(std::wstring_view text, std::size_t indent) -> wrap_measurement
+{ return color::detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(std::wstring_view text, std::size_t width, std::size_t indent)
   -> std::vector<std::wstring>
@@ -46,11 +46,11 @@ auto word_wrap(std::wstring_view text, std::size_t width, std::size_t indent)
 
 namespace tjg::color {
 
-auto measure_wrap(const styled_text& text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(const styled_text& text, std::size_t indent) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text, indent); }
 
-auto measure_wrap(const wstyled_text& text) -> wrap_measurement
-{ return detail::styled_text_word_wrapper::measure(text); }
+auto measure_wrap(const wstyled_text& text, std::size_t indent) -> wrap_measurement
+{ return detail::styled_text_word_wrapper::measure(text, indent); }
 
 auto word_wrap(const styled_text& text, std::size_t width, std::size_t indent)
   -> std::vector<styled_text>
