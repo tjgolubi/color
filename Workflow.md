@@ -2,7 +2,7 @@
 
 [Document map](README.md)
 
-Updated December 19, 2026.
+Updated December 20, 2026.
 
 ## Authorization and scope
 
@@ -279,6 +279,11 @@ permalinks until intentionally refreshing them, rather than changing every
 link merely because a documentation commit changes HEAD.
 
 ## User-guide terminology and review
+
+During exploration of demo programs, wait for Terry's instruction to revise
+the walkthroughs, screenshots, and website after the demo changes are ready.
+Feature documentation and API reference updates can proceed independently
+when authorized.
 
 Use {color}'s print functions in examples that print styled arguments.
 Prefer passing the styled values directly so printing can suppress generated

@@ -1,6 +1,6 @@
 # Color coordination
 
-Updated December 19, 2026.
+Updated December 20, 2026.
 
 These documents provide continuity between conversations about
 [`tjgolubi/color`](https://github.com/tjgolubi/color). Keep them current as
@@ -33,12 +33,20 @@ in styled UTF text must fit entirely within one text span.
 ## Current handoff
 
 The local and pushed `dev` tips match at
-`5dabf330443952b976039e7d3a68249f11e78cc8`. It integrates `feat/Table`
-at `7026fbc` as one squash with an identical tree. All nine platform
-jobs and guide publication passed. The formatter provides automatic and
-fixed widths, alignment, wrapping, hanging indents, configurable spacing,
-and ASCII or Unicode borders. See the [table design](Design.md#table-formatter)
-and [candidate validation](BuildAndTest.md#table-formatter-validation).
+`ff52c749ad60c094cd1241c5dd8555421fb619d2`. It integrates `feat/TableSpec`
+at `8d21d7e`, amended to include the revised demos, guide, and AutoTable
+screenshot. It adds indentation-aware `measure_wrap()`, content-derived
+column minimums, natural-width `*`, explicit minimum and maximum widths,
+and `!` truncation. The shared wrapping and measurement rules keep commas
+and decimal points between digits within a word. All nine platform jobs
+and guide publication passed on the amended commit.
+
+The preceding `5dabf33` integrates `feat/Table` at `7026fbc` as one
+squash with an identical tree and passed CI and guide publication.
+The formatter provides alignment, wrapping, hanging indents, configurable
+spacing, and ASCII or Unicode borders. See the
+[table design](Design.md#table-formatter) and
+[candidate validation](BuildAndTest.md#table-formatter-validation).
 
 The preceding fast-forward integration of `fix/Tagged` at `c6f8ff1`
 allows emphasis-only tags such as `<bold italic>`. Its tests cover all five
@@ -281,12 +289,14 @@ with nested groups, uses shorter styling expressions, and includes an SGR
 format-and-parse walkthrough. The repository includes ten demos.
 `build.bash` runs the regression suite and builds the HTML guide.
 
-Marketing site version 34 incorporates encoding-aware formatting and
+Marketing site version 35 incorporates encoding-aware formatting and
 printing, mixed-character styled text, span callbacks, the backslash codec,
 and the updated demos. It shows a
 cyan-padded UTF-8 label above a plain status line. The AutoTable section
-shows automatic column layout, and the Tagged section explains combined
-emphasis tags. The ten demo downloads match `dev` at `5dabf33`.
+shows automatic column layout with Terry's screenshot and revised source,
+and the Tagged section explains combined emphasis tags. The comparison
+pages align the revised dashboard demos in seven sections. The ten demo
+downloads match `dev` at `ff52c74`.
 The ostream comparison uses
 `tjg::color::center()` for Status.
 The user guide and API reference are published from the current `dev`
@@ -406,7 +416,9 @@ styled text.
 
 `display_width()` measures field width for strings, views, and styled text.
 `measure_wrap()` reports the longest word, longest hyphenated piece, longest
-explicit line, and line count after wrap normalization.
+explicit line, and line count after wrap normalization. Its optional
+hanging indent is included where applicable. Commas and periods between
+digits remain within a word.
 
 `word_wrap()` returns unpadded owning lines, in the corresponding string type
 for plain input or in the input styled-text type for styled input. It takes a

@@ -1,6 +1,6 @@
 # Design overview
 
-[Coordination home](README.md) · Updated December 19, 2026.
+[Coordination home](README.md) · Updated December 20, 2026.
 
 {color} lets callers compose styled text and control how it appears on a
 destination. Keep simple uses concise and let applications choose when to
@@ -85,14 +85,15 @@ nothing. Callers style headings and cell backgrounds themselves.
 
 ```text
 table-spec  ::= ['#' | '='] [width] ['.' spacing] {'|' column-spec}
-column-spec ::= [[fill] align] [width] ['.' indent]
+column-spec ::= [[fill] align] [width-spec] ['!' | '.' indent]
 align       ::= '<' | '>' | '^'
+width-spec  ::= '*' | width | width '-' [width] | '-' width
 ```
 
 ```cpp
 tjg::println("{}", table(data));
 tjg::println("{:#80.3|<20|^12|>8}", table(data));
-tjg::println(u8"{:=80.3|<20|^12|>8}", table(data));
+tjg::println(u8"{:=80.3|<12-24|^*|>8!}", table(data));
 ```
 
 | Flag   | Effect                                                         |
@@ -121,7 +122,7 @@ automatic sizing. Positive widths request cell space in display columns.
 Use ordinary string alignment and fill syntax. For example, `.<20` pads on
 the right with dots and `0>8` pads on the left with zeros.
 
-Widths, spacing, and hanging indents accept nested replacement fields.
+Widths, bounds, spacing, and hanging indents accept nested replacement fields.
 The parser reserves `|` as a separator. It validates surplus specifications
 and ignores them during layout. Unspecified columns use automatic width,
 left alignment, space fill and no indent. The constexpr parser caches eight
@@ -140,14 +141,45 @@ after the border into left and right cell padding, giving any extra space
 to the left. Apply the same padding at the outer borders. Borderless
 tables have no outer spacing.
 
-Start each automatic column at its longest explicit line from
-`measure_wrap()`. Preserve empty columns and their separators even at zero
-width. Shrink the widest automatic columns together down to four columns
-or their natural width, whichever is smaller. Preserve fixed widths.
-Allow overflow when necessary and leave unused space when the table fits.
+Measure cells using their column's hanging indent. Let L be the maximum
+`longest_line` and H the maximum `longest_hyphenated` across its cells.
+The default minimum M is `min(L, max(4, H))`.
+
+| Width spec |   Minimum |          Ideal |
+| ---------- | --------: | -------------: |
+| Omitted/0  |         M |              L |
+| `*`        |         L |              L |
+| `12`       |        12 |             12 |
+| `12-`      |        12 |     max(12, L) |
+| `-24`      | min(M,24) |      min(L,24) |
+| `12-24`    |        12 | clamp(L,12,24) |
+
+Zero means unspecified for bounds. Reject a nonzero lower bound greater
+than a nonzero upper bound. Enforce a floor of `min(4, ideal)` for flexible
+columns, preserving smaller natural widths and explicit maxima. A binary
+search selects the largest common cap that fits the resolved bounds,
+then distributes remaining columns without exceeding their ideals.
+Preserve every minimum, even when the result overflows the requested
+width. Leave surplus space beyond ideal widths unused.
 
 Top-align cells and align each physical line independently. Below four
-columns, truncate each explicit line at a display-symbol boundary. Otherwise
-wrap and apply `.N` spaces of hanging indent only if at least four columns
+columns, or when the column specification ends in `!`, truncate each
+explicit line at a display-symbol boundary. Otherwise wrap and apply `.N`
+spaces of hanging indent only if at least four columns
 remain for text. Preserve style spans and grapheme boundaries. Keep final
 column padding and omit the trailing newline.
+
+### Measurement and numeric punctuation
+
+`measure_wrap()` accepts a hanging indent for all five character types,
+for plain and styled text. Measure the first word or hyphenated piece on
+the first explicit line without that indent. Include it for subsequent
+words, pieces, and nonblank explicit lines where applicable. Blank lines
+remain empty and the explicit line count is unchanged. Retain the same
+normalization and break rules in measurement and wrapping.
+
+An ASCII comma or period between digits stays inside the word. Narrow
+and wide text recognize ASCII digits, while explicit UTF text also
+recognizes Unicode decimal digits (category Nd). Use the shared token
+scanner so both measurement and actual wrapping agree. Oversized numeric
+words remain subject to forced splitting.
